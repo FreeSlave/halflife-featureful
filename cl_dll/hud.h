@@ -114,9 +114,7 @@ struct HUDLIST
 
 //
 //-----------------------------------------------------
-#if USE_VGUI
 #include "voice_status.h" // base voice handling class
-#endif
 #include "hud_spectator.h"
 
 //
@@ -603,7 +601,7 @@ private:
 	int DrawPain( float fTime );
 	int DrawDamage( float fTime );
 	void CalcDamageDirection( Vector vecFrom );
-	void UpdateTiles( float fTime, long bits );
+	void UpdateTiles(float fTime, int bits );
 };
 
 //
@@ -787,7 +785,7 @@ private:
 	cvar_t* hud_combattext_time;
 	cvar_t* hud_combattext_speed;
 
-	int lastSlot;
+	size_t lastSlot;
 	CombatText texts[8];
 };
 
@@ -815,6 +813,12 @@ struct inventory_t
 	}
 };
 
+struct tool_icon_t
+{
+	HSPRITE spr{0};
+	wrect_t rc;
+};
+
 #define MAX_ICONSPRITES 6
 
 class CHudStatusIcons : public CHudBase
@@ -823,6 +827,7 @@ public:
 	int Init() override;
 	int VidInit() override;
 	void Reset() override;
+	void InitHUDData() override;
 	int Draw( float flTime ) override;
 	int MsgFunc_StatusIcon( const char *pszName, int iSize, void *pbuf );
 	int MsgFunc_Inventory( const char *pszName, int iSize, void *pbuf );
@@ -831,7 +836,7 @@ public:
 	int MsgFunc_Radcans( const char *pszName, int iSize, void *pbuf );
 	int MsgFunc_Adrenalines( const char *pszName, int iSize, void *pbuf );
 
-	void EnableIcon(const char *pszIconName, unsigned char red, unsigned char green, unsigned char blue, bool allowDuplicate = false);
+	void EnableIcon(const char *pszIconName, unsigned char red, unsigned char green, unsigned char blue, int number = 0, bool allowDuplicate = false);
 	void DisableIcon(const char *pszIconName);
 private:
 	typedef struct
@@ -840,6 +845,7 @@ private:
 		HSPRITE spr;
 		wrect_t rc;
 		unsigned char r, g, b;
+		int number;
 	} icon_sprite_t;
 
 	icon_sprite_t m_IconList[MAX_ICONSPRITES];
@@ -848,6 +854,7 @@ public:
 	inventory_t m_radcan;
 	inventory_t m_adrenaline;
 	inventory_t m_InventoryList[MAX_INVENTORY_ITEMS];
+	tool_icon_t m_tools[32];
 };
 
 //
@@ -933,6 +940,29 @@ private:
 	int m_iMaxRowsPerWindow;
 };
 
+class CHudHint : public CHudBase
+{
+public:
+	struct Hint
+	{
+		std::string key;
+		std::string text;
+		float startTime;
+	};
+
+	int Init() override;
+	int VidInit() override;
+	int Draw(float time) override;
+	void Update(float flTime, float flTimeDelta);
+	int MsgFunc_HudHint(const char *pszName, int iSize, void *pbuf);
+
+private:
+	void ParseKbAct();
+	std::map<std::string, std::string> kbActMap;
+	std::vector<Hint> hints;
+	bool parsedKbAct;
+};
+
 struct FogProperties
 {
 	short r,g,b;
@@ -1005,6 +1035,14 @@ struct ClientFeatures
 {
 	ClientFeatures();
 
+	enum class VerticalAlign : unsigned short
+	{
+		DEFAULT,
+		MIDDLE,
+		BOTTOM,
+		TOP,
+	};
+
 	int hud_color;
 	bool hud_color_configurable;
 	ConfigurableBoundedValue hud_min_alpha;
@@ -1019,6 +1057,8 @@ struct ClientFeatures
 	int hud_color_nvg;
 	int hud_min_alpha_nvg;
 
+	ConfigurableBooleanValue hud_tools_below_cross;
+
 	FlashlightFeatures flashlight;
 
 	ConfigurableBooleanValue view_bob;
@@ -1026,6 +1066,7 @@ struct ClientFeatures
 	ConfigurableFloatValue rollangle;
 	ConfigurableBooleanValue weapon_wallpuff;
 	ConfigurableBooleanValue weapon_sparks;
+	ConfigurableBooleanValue weapon_watersplash;
 	ConfigurableBooleanValue gunsmoke;
 	ConfigurableBooleanValue muzzlelight;
 
@@ -1050,6 +1091,15 @@ struct ClientFeatures
 
 	char bucket_slot_sprite[MAX_SPRITE_NAME_LENGTH];
 	bool use_divider_sprite;
+	bool weaponmode_uses_hud_color;
+
+	VerticalAlign health_vertical_align;
+	VerticalAlign armor_vertical_align;
+	VerticalAlign weaponmode_vertical_align;
+
+	fixed_string<64> water_hit_splash;
+	fixed_string<64> water_hit_puff;
+	fixed_string<64> water_hit_ripple;
 
 	bool fullbright_textures;
 };
@@ -1108,6 +1158,7 @@ private:
 	int m_cachedMinAlpha; // cache per frame
 	int m_cachedHudColor;
 	int m_cachedTextColor;
+	std::string m_playerModel;
 	int m_forcedHudColor;
 	int m_forcedHudColorNoSuit;
 	int m_forcedHudColorCritical;
@@ -1133,6 +1184,7 @@ public:
 	int		m_iMaxRes;
 	int		m_iHudNumbersYOffset;
 	cvar_t  *m_pCvarDeveloper;
+	cvar_t  *m_pCvarCheats;
 	cvar_t  *m_pCvarZoomSensitivityRatio;
 	cvar_t  *m_pCvarStealMouse;
 	cvar_t	*m_pCvarDraw;
@@ -1152,6 +1204,8 @@ public:
 
 	cvar_t	*m_pCvarMOTDVGUI;
 	cvar_t	*m_pCvarScoreboardVGUI;
+
+	cvar_t	*m_pCvarHudToolsBelowCross;
 
 	int m_iFontHeight;
 	int DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, int b );
@@ -1230,8 +1284,10 @@ public:
 	bool ViewModelLagEnabled();
 	int CalcMinHUDAlpha();
 	bool DrawArmorNearHealth();
+	bool DrawToolsBelowCross();
 	bool WeaponWallpuffEnabled();
 	bool WeaponSparksEnabled();
+	bool WeaponWaterSplashEnabled();
 	bool GunSmokeEnabled();
 	bool MuzzleLightEnabled();
 	bool CustomFlashlightEnabled();
@@ -1244,6 +1300,7 @@ public:
 	inline bool ShouldUseZoomedCrosshair() { return m_inScope; }
 	bool CrosshairColorable();
 	bool ShouldHideViewModel();
+	bool InIronSight();
 private:
 	void ParseClientFeatures();
 	static bool ClientFeatureEnabled(cvar_t *cVariable, bool defaultValue);
@@ -1306,9 +1363,11 @@ public:
 	CHudMeter	m_Meter;
 	CHudMessageBox	m_MessageBox;
 	CHudCombatText	m_CombatText;
+	CHudHint m_HudHint;
 
 	void ParseModConfigs();
 	bool IsDeveloperModeOn();
+	bool CheatsOn();
 	void Init();
 	void VidInit();
 	void Think();
@@ -1380,6 +1439,9 @@ public:
 
 	fixed_vector<FakeMirror, 32> fakeMirrors;
 	bool HasActiveFakeMirrors() const;
+	const char* PlayerModel() const {
+		return m_playerModel.c_str();
+	}
 
 	HudSpriteRenderer hudRenderer;
 	bool hasHudScaleInEngine;

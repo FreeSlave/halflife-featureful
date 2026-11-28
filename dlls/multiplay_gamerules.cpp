@@ -29,9 +29,7 @@
 #include	"skilldata.h"
 #include	"game.h"
 #include	"items.h"
-#if !NO_VOICEGAMEMGR
 #include	"voice_gamemgr.h"
-#endif
 #include	"hltv.h"
 #include	"mapconfig.h"
 #include	"trains.h"
@@ -53,7 +51,6 @@ extern int g_teamplay;
 
 float g_flIntermissionStartTime = 0;
 
-#if !NO_VOICEGAMEMGR
 CVoiceGameMgr	g_VoiceGameMgr;
 
 class CMultiplayGameMgrHelper : public IVoiceGameMgrHelper
@@ -74,7 +71,6 @@ public:
 };
 
 static CMultiplayGameMgrHelper g_GameMgrHelper;
-#endif
 
 struct PlayerState
 {
@@ -227,9 +223,7 @@ static char g_changelevelName[cchMapNameMost];
 //*********************************************************
 CHalfLifeMultiplay::CHalfLifeMultiplay()
 {
-#if !NO_VOICEGAMEMGR
 	g_VoiceGameMgr.Init( &g_GameMgrHelper, gpGlobals->maxClients );
-#endif
 	RefreshSkillData();
 	m_flIntermissionEndTime = 0;
 	g_flIntermissionStartTime = 0;
@@ -300,10 +294,8 @@ CHalfLifeMultiplay::CHalfLifeMultiplay()
 
 bool CHalfLifeMultiplay::ClientCommand( CBasePlayer *pPlayer, const char *pcmd )
 {
-#if !NO_VOICEGAMEMGR
 	if( g_VoiceGameMgr.ClientCommand( pPlayer, pcmd ) )
 		return true;
-#endif
 	return CGameRules::ClientCommand( pPlayer, pcmd );
 }
 
@@ -386,9 +378,7 @@ extern cvar_t mp_chattime;
 //=========================================================
 void CHalfLifeMultiplay::Think()
 {
-#if !NO_VOICEGAMEMGR
 	g_VoiceGameMgr.Update( gpGlobals->frametime );
-#endif
 
 	///// Check game rules /////
 	static int last_frags;
@@ -547,9 +537,7 @@ bool CHalfLifeMultiplay::GetNextBestWeapon( CBasePlayer *pPlayer, CBasePlayerWea
 //=========================================================
 bool CHalfLifeMultiplay::ClientConnected( edict_t *pEntity, const char *pszName, const char *pszAddress, char szRejectReason[128] )
 {
-#if !NO_VOICEGAMEMGR
 	g_VoiceGameMgr.ClientConnected( pEntity );
-#endif
 	return true;
 }
 
@@ -657,6 +645,7 @@ void CHalfLifeMultiplay::ClientDisconnected( edict_t *pClient )
 					GETPLAYERUSERID( pPlayer->edict() ) );
 			}
 
+			pPlayer->ReleaseTank();
 			pPlayer->RemoveAllItems( STRIP_ALL_ITEMS );// destroy all of the players weapons and items
 		}
 	}
@@ -728,6 +717,8 @@ void CHalfLifeMultiplay::PlayerSpawn( CBasePlayer *pPlayer )
 
 	iOldAutoWepSwitch = pPlayer->m_iAutoWepSwitch;
 	pPlayer->m_iAutoWepSwitch = 1;
+
+	pPlayer->m_playerSpawnTriggered = false;
 
 	if (IsCoOp() && keepinventory.value && RestorePlayerState(pPlayer))
 		return;
@@ -882,7 +873,7 @@ void CHalfLifeMultiplay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, 
 	const char *tau = "tau_cannon";
 	const char *gluon = "gluon gun";
 
-	if( pevInflictor )
+	if (!pVictim->m_inSuicide && pevInflictor)
 	{
 		if( pKiller->flags & FL_CLIENT )
 		{
@@ -916,6 +907,8 @@ void CHalfLifeMultiplay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, 
 		killer_weapon_name += 8;
 	else if( strncmp( killer_weapon_name, "func_", 5 ) == 0 )
 		killer_weapon_name += 5;
+	else if( strncmp( killer_weapon_name, "crossbow_bolt", 13 ) == 0 )
+		killer_weapon_name = "bolt";
 
 	MESSAGE_BEGIN( MSG_ALL, gmsgDeathMsg );
 		WRITE_BYTE( killer_index );						// the killer

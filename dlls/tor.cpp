@@ -55,7 +55,8 @@ public:
 
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("tor"); }
+	const char* DefaultModel() override { return "models/Tor.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("tor_health"); }
 	void SetYawSpeed() override;
 	int DefaultClassify() override {
 		return CLASS_ALIEN_MILITARY;
@@ -73,7 +74,6 @@ public:
 	bool CheckRangeAttack2(float flDot, float flDist) override;
 	bool CheckMeleeAttack1(float flDot, float flDist) override;
 	bool CheckMeleeAttack2(float flDot, float flDist) override;
-	int LookupActivity(int activity) override;
 	DamageInfo DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr) override;
 	void DeathNotice(entvars_t* pevChild) override;
 	void ReportAIState(ALERT_TYPE level) override;
@@ -92,8 +92,8 @@ public:
 	void AlertSound() override;
 	void IdleSound() override;
 
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
 
 	CUSTOM_SCHEDULES
 
@@ -483,31 +483,8 @@ void CTor::HandleAnimEvent(MonsterEvent_t* pEvent)
 
 Schedule_t* CTor::GetSchedule()
 {
-	if( HasConditions( bits_COND_HEAR_SOUND ) )
-	{
-		CSound *pSound = PBestSound();
-
-		ASSERT( pSound != NULL );
-		if( pSound && ( pSound->m_iType & bits_SOUND_DANGER ) )
-		{
-			return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
-		}
-	}
-
-	switch( m_MonsterState )
-	{
-	case MONSTERSTATE_ALERT:
-	case MONSTERSTATE_IDLE:
-	case MONSTERSTATE_HUNT:
-	{
-		Schedule_t* utilitySchedule = GetUtilitySchedule();
-		if (utilitySchedule)
-			return utilitySchedule;
-		break;
-	}
-	default:
-		break;
-	}
+	if (ShouldCoverFromDanger())
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
 	return CFollowingMonster::GetSchedule();
 }
 
@@ -652,21 +629,6 @@ bool CTor::CheckMeleeAttack2(float flDot, float flDist)
 	return CheckMeleeAttackImpl(flDot, flDist, params, true);
 }
 
-int CTor::LookupActivity(int activity)
-{
-	ASSERT(activity != 0);
-	void* pmodel = GET_MODEL_PTR(ENT(pev));
-
-	/*switch (activity) {
-	case ACT_RANGE_ATTACK1:
-	{
-		return ::LookupActivityWithOffset(pmodel, pev, activity, 1);
-	}
-	default:*/
-		return ::LookupActivity(pmodel, pev, activity);
-	//}
-}
-
 DamageInfo CTor::DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr)
 {
 	DamageInfo damageInfo = inputDamageInfo;
@@ -714,13 +676,13 @@ void CTor::Spawn()
 {
 	Precache();
 
-	SetMyModel("models/Tor.mdl");
+	SetMyModel();
 	SetMySize();
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
-	SetMyHealth( GetSkillValue("tor_health") );
+	SetMyHealth();
 	pev->view_ofs = Vector(0, 0, 0);// position of the eyes relative to monster's origin.
 	SetMyFieldOfView(VIEW_FIELD_WIDE);
 	m_MonsterState = MONSTERSTATE_NONE;
@@ -734,7 +696,7 @@ void CTor::Precache()
 {
 	CFollowingMonster::Precache();
 
-	PrecacheMyModel("models/Tor.mdl");
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(attackSoundScript);
 	RegisterAndPrecacheSoundScript(idleSoundScript);
@@ -792,12 +754,12 @@ void CTor::IdleSound()
 	EmitSoundScript(idleSoundScript);
 }
 
-void CTor::PlayUseSentence() {
-	EmitSoundScript(useSoundScript);
+bool CTor::PlayUseSentence() {
+	return EmitSoundScript(useSoundScript);
 }
 
-void CTor::PlayUnUseSentence() {
-	EmitSoundScript(unuseSoundScript);
+bool CTor::PlayUnUseSentence() {
+	return EmitSoundScript(unuseSoundScript);
 }
 
 void CTor::SlamAttack()
@@ -843,9 +805,9 @@ bool CTor::GetSummonPos(Vector& pos)
 
 	for (int i = 0; i < attempts; i++) {
 		// random point on circle
-		float c = RANDOM_FLOAT(0, 2*M_PI);
-		float x = cos(c) * SUMMON_DISTANCE;
-		float y = sin(c) * SUMMON_DISTANCE;
+		float c = RANDOM_FLOAT(0, 2*M_PI_F);
+		float x = std::cos(c) * SUMMON_DISTANCE;
+		float y = std::sin(c) * SUMMON_DISTANCE;
 		float z = startPos.z + (m_summonMaxSize.z - m_summonMinSize.z)*0.5f + RANDOM_FLOAT(0.0f, SUMMON_HEIGHT);
 
 		const Vector checkPos = pev->origin + Vector(x, y, z);

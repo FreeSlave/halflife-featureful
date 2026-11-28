@@ -147,7 +147,8 @@ public:
 	void Spawn() override;
 	int GetDefaultVoicePitch() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("human_grunt_ally"); }
+	const char* DefaultModel() override { return "models/hgrunt_opfor.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("hgrunt_ally_health"); }
 	void SetYawSpeed() override;
 	int  DefaultISoundMask() override;
 	int  DefaultClassify() override;
@@ -162,7 +163,7 @@ public:
 	bool CheckRangeAttack1( float flDot, float flDist ) override;
 	bool CheckRangeAttack2( float flDot, float flDist ) override;
 	bool CheckMeleeAttack1( float flDot, float flDist ) override;
-	int TalkFriendCategory() override { return TALK_FRIEND_SOLDIER; }
+	short AlertFriendsDefaultPolicy() override { return ALERT_FRIENDS_ON_DEATH_IF_NOT_IN_COMBAT; }
 	void PlayCallForMedic() override;
 	void PrescheduleThink() override;
 	bool ShouldAnticipateLanding();
@@ -198,7 +199,7 @@ public:
 	const char* DefaultSentenceGroup(int group) override;
 
 	bool FOkToSpeak();
-	void JustSpoke();
+	void JustSpoke() override;
 
 	void DropMyItems(bool isGibbed);
 	CBaseEntity* DropMyItem(const char *entityName, const Vector &vecGunPos, const Vector &vecGunAngles, bool isGibbed);
@@ -253,7 +254,7 @@ public:
 protected:
 	void PerformKick(int eventIndex, float kickDamage);
 	void PrecacheCommon();
-	void SpawnHelper(const char* defaultModel, float defaultHealth);
+	void SpawnHelper();
 	void SpeakCaughtEnemy();
 
 	virtual bool HasWeaponEquiped();
@@ -302,7 +303,8 @@ public:
 	void Spawn() override;
 	int GetDefaultVoicePitch() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("human_grunt_medic"); }
+	const char* DefaultModel() override { return "models/hgrunt_medic.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("medic_ally_health"); }
 	const char* DefaultDisplayName() override { return "Medic Grunt"; }
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
 	bool CheckRangeAttack1 ( float flDot, float flDist ) override;
@@ -446,7 +448,7 @@ bool CHFGrunt::FOkToSpeak()
 //=========================================================
 void CHFGrunt::JustSpoke()
 {
-	CTalkMonster::g_talkWaitTime = gpGlobals->time + RANDOM_FLOAT(1.5, 2.0);
+	CTalkMonster::JustSpoke();
 	m_iSentence = -1;
 }
 //=========================================================
@@ -635,7 +637,7 @@ Schedule_t	slFGruntCombatFace[] =
 		bits_COND_CAN_RANGE_ATTACK1		|
 		bits_COND_CAN_RANGE_ATTACK2,
 		0,
-		"Combat Face"
+		"FGrunt Combat Face"
 	},
 };
 
@@ -1841,7 +1843,7 @@ void CHFGrunt::Spawn()
 {
 	Precache();
 
-	SpawnHelper("models/hgrunt_opfor.mdl", GetSkillValue("hgrunt_ally_health"));
+	SpawnHelper();
 
 	if ( m_iHead <= -2 )
 	{
@@ -1908,15 +1910,15 @@ void CHFGrunt::Spawn()
 	TalkMonsterInit();
 }
 
-void CHFGrunt::SpawnHelper(const char *defaultModel, float defaultHealth)
+void CHFGrunt::SpawnHelper()
 {
-	SetMyModel(defaultModel);
+	SetMyModel();
 	SetMySize();
 
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_RED );
-	SetMyHealth( defaultHealth );
+	SetMyHealth();
 	pev->view_ofs		= Vector ( 0, 0, 50 );// position of the eyes relative to monster's origin.
 	SetMyFieldOfView(VIEW_FIELD_WIDE); // NOTE: we need a wide field of view so npc will notice player and say hello
 	m_MonsterState		= MONSTERSTATE_NONE;
@@ -1938,8 +1940,7 @@ void CHFGrunt::SpawnHelper(const char *defaultModel, float defaultHealth)
 //=========================================================
 void CHFGrunt::Precache()
 {
-	PrecacheMyModel("models/hgrunt_opfor.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
@@ -1961,7 +1962,7 @@ void CHFGrunt::Precache()
 	TalkInit();
 
 	CTalkMonster::Precache();
-	RegisterTalkMonster();
+	RegisterTalkMonster(true, true);
 }
 
 void CHFGrunt::PrecacheCommon()
@@ -2418,31 +2419,23 @@ Schedule_t* CHFGrunt::PrioritizedSchedule()
 	}
 
 	// grunts place HIGH priority on running away from danger sounds.
-	if ( HasConditions(bits_COND_HEAR_SOUND) )
+	if (ShouldCoverFromDanger())
 	{
-		CSound *pSound = PBestSound();
+		// dangerous sound nearby!
 
-		ASSERT( pSound != NULL );
-		if ( pSound)
+		//!!!KELLY - currently, this is the grunt's signal that a grenade has landed nearby,
+		// and the grunt should find cover from the blast
+		// good place for "SHIT!" or some other colorful verbal indicator of dismay.
+		// It's not safe to play a verbal order here "Scatter", etc cause
+		// this may only affect a single individual in a squad.
+
+		if (FOkToSpeak())
 		{
-			if (pSound->m_iType & bits_SOUND_DANGER)
-			{
-				// dangerous sound nearby!
-
-				//!!!KELLY - currently, this is the grunt's signal that a grenade has landed nearby,
-				// and the grunt should find cover from the blast
-				// good place for "SHIT!" or some other colorful verbal indicator of dismay.
-				// It's not safe to play a verbal order here "Scatter", etc cause
-				// this may only affect a single individual in a squad.
-
-				if (FOkToSpeak())
-				{
-					PlayGruntSentence(TLK_GREN);
-				}
-				return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
-			}
+			PlayGruntSentence(TLK_GREN);
 		}
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
 	}
+
 	return NULL;
 }
 
@@ -2732,7 +2725,6 @@ void CTalkMonsterRepel::PrepareBeforeSpawn(CBaseEntity *pEntity)
 class CHFGruntRepel : public CTalkMonsterRepel
 {
 public:
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("human_grunt_ally"); }
 	void KeyValue(KeyValueData* pkvd) override;
 	const char* TrooperName() override {
 		return "monster_human_grunt_ally";
@@ -2776,7 +2768,6 @@ void CHFGruntRepel::PrepareBeforeSpawn(CBaseEntity *pEntity)
 class CMedicRepel : public CHFGruntRepel
 {
 public:
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("human_grunt_medic"); }
 	const char* TrooperName() override {
 		return "monster_human_medic_ally";
 	}
@@ -2787,7 +2778,6 @@ LINK_ENTITY_TO_CLASS( monster_medic_ally_repel, CMedicRepel )
 class CTorchRepel : public CTalkMonsterRepel
 {
 public:
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("human_grunt_torch"); }
 	const char* TrooperName() override {
 		return "monster_human_torch_ally";
 	}
@@ -2804,7 +2794,6 @@ class CDeadFGrunt : public CDeadMonster
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/hgrunt_opfor.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("human_grunt_ally"); }
 	int	DefaultClassify() override { return	CLASS_PLAYER_ALLY_MILITARY; }
 
 	void KeyValue( KeyValueData *pkvd ) override;
@@ -2901,8 +2890,9 @@ public:
 	void Spawn() override;
 	int GetDefaultVoicePitch() override { return 95; }
 	void Precache() override;
+	const char* DefaultModel() override { return "models/hgrunt_torch.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("torch_ally_health"); }
 	void Activate() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("human_grunt_torch"); }
 	const char* DefaultDisplayName() override { return "Torch Grunt"; }
 	void HandleAnimEvent( MonsterEvent_t* pEvent ) override;
 	int LookupActivity(int activity) override;
@@ -2980,7 +2970,7 @@ void CTorch::Spawn()
 {
 	Precache();
 
-	SpawnHelper("models/hgrunt_torch.mdl", GetSkillValue("torch_ally_health"));
+	SpawnHelper();
 
 	if (!pev->weapons)
 		pev->weapons = TORCH_EAGLE;
@@ -3002,8 +2992,7 @@ void CTorch::Spawn()
 
 void CTorch::Precache()
 {
-	PrecacheMyModel("models/hgrunt_torch.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript, CHFGrunt::painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript, CHFGrunt::dieSoundScript);
@@ -3012,8 +3001,12 @@ void CTorch::Precache()
 	RegisterAndPrecacheSoundScript(desertEagleSoundScript, NPC::desertEagleSoundScript);
 	RegisterAndPrecacheSoundScript(desertEagleReloadSoundScript, NPC::desertEagleReloadSoundScript);
 
-	PRECACHE_SOUND("fgrunt/torch_light.wav");
-	PRECACHE_SOUND("fgrunt/torch_cut_loop.wav");
+	if (!ShouldAutoPrecacheSounds())
+	{
+		// Used in model from Opposing Force
+		PRECACHE_SOUND("fgrunt/torch_light.wav");
+		PRECACHE_SOUND("fgrunt/torch_cut_loop.wav");
+	}
 
 	RegisterVisual(beamVisual);
 	RegisterVisual(dynLightVisual);
@@ -3023,7 +3016,7 @@ void CTorch::Precache()
 
 	TalkInit();
 	CTalkMonster::Precache();
-	RegisterTalkMonster();
+	RegisterTalkMonster(true, true);
 }
 
 void CTorch::Activate()
@@ -3311,7 +3304,6 @@ class CDeadTorch : public CDeadMonster
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/hgrunt_torch.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("human_grunt_torch"); }
 	int	DefaultClassify() override { return	CLASS_PLAYER_ALLY_MILITARY; }
 
 	const char* getPos(int pos) const override;
@@ -3735,7 +3727,7 @@ void CMedic::Spawn()
 {
 	Precache();
 
-	SpawnHelper("models/hgrunt_medic.mdl", GetSkillValue("medic_ally_health"));
+	SpawnHelper();
 	SetBodyGroupNumbers();
 
 	if (!pev->weapons)
@@ -3771,8 +3763,7 @@ void CMedic::Spawn()
 
 void CMedic::Precache()
 {
-	PrecacheMyModel("models/hgrunt_medic.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript, CHFGrunt::painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript, CHFGrunt::dieSoundScript);
@@ -3789,7 +3780,7 @@ void CMedic::Precache()
 
 	TalkInit();
 	CTalkMonster::Precache();
-	RegisterTalkMonster();
+	RegisterTalkMonster(true, true);
 	RegisterMedic();
 
 	if (pev->modelindex)
@@ -4081,7 +4072,6 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/hgrunt_medic.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("human_grunt_medic"); }
 	const char* getPos(int pos) const override;
 	static const char *m_szPoses[3];
 

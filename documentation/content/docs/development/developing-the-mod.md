@@ -14,17 +14,14 @@ Most mapping or resource-handling tutorials you can find for Half-Life are proba
 
 ## FGD
 
-There're currently two fgds distributed with the sample mod (and in the dev-only package):
+We strive to support all modern level editors for Half-Life. The FGD format is slightly different for each level editor, so we distribute several FGDs in the sample mod (and in the dev-only package):
 
-* **halflife_featureful.fgd** - FGD for JACK level editor.
-* **halflife_featureful-tb.fgd** - FGD for Trenchbroom level editor.
+* **halflife_featureful.fgd** - FGD for [JACK](https://developer.valvesoftware.com/wiki/J.A.C.K.).
+* **halflife_featureful-tb.fgd** - FGD for [Trenchbroom](https://developer.valvesoftware.com/wiki/TrenchBroom).
+* **halflife_featureful-nr.fgd** - FGD for [NetRadiant-Custom](https://developer.valvesoftware.com/wiki/NetRadiant-Custom).
 
 {{% hint warning %}}
-**zhlt.fgd** which is specific to vhlt/zhlt map compilers is not distributed with the Featureful SDK. Don't forget to add it to the fgd list in JACK!
-{{% /hint %}}
-
-{{% hint info %}}
-As Trenchbroom can't specify multiple fgds per profile you would need to manually add the contents of **zhlt.fgd** into **halflife_featureful-tb.fgd** in case you're using the vhlt/zhlt map compilers and want to use their special features.
+**zhlt.fgd** which is specific to vhlt/zhlt map compilers is not distributed with the Featureful SDK. Don't forget to add it to the fgd list in the level editor!
 {{% /hint %}}
 
 ## Recommendations
@@ -52,10 +49,13 @@ Featureful SDK introduces some new console commands designed to aid the develope
 * `dump_ammo_types` - report registered ammo types.
 * `dump_ammo_types_client` - report ammo types as known to the client (should be the same as `dump_ammo_types`).
 * `dump_materials` - report registered texture materials. See [Materials]({{< ref materials >}}).
-* `dump_precached_models` and `dump_precached_sounds` - show the count and the list of precached models (including sprites and brush models) or sounds. Useful to keep track of the number of precached resources and to see what's exactly is being precached.
+* `dump_precached_models` and `dump_precached_sounds` - show the count and the list of precached models (including sprites and brush models) or sounds. Useful to keep track of the number of precached resources and to see what exactly is being precached. Xash3D-FWGS has built-in `modellist` and `soundlist` commands serving the same purpose.
 * `dump_soundscripts` - report soundscripts. See [soundscript debugging]({{< ref "soundscripts/#debugging" >}}).
 * `dump_visuals` - report visuals. See [visuals debugging]({{< ref "visuals/#debugging" >}}).
 * `get_skill` - report skill values. See [skill variables]({{< ref "skill-variables" >}}).
 * `test_particles` - produce some particles. This is for ParticleMan testing.
 * Various commands for [monsters testing and debugging]({{< ref "monsters/#debugging" >}}).
 * `impulse 101` - gives all the enabled weapons to the player and some ammo for them. If player didn't have a suit it will also give a suit (and won't play a greeting sentence which proved to be very annoying if you use this command quite often).
+* `point_contents` - print the point contents type (empty, solid, water, etc.) at the given coordinates. E.g. `point_contents 0 0 0` will print the contents type of the point at the world origin.
+* `toggle_frozen` - toggle the "frozen" status on the player. See also: [trigger_playerfreeze]({{< ref trigger_playerfreeze >}}).
+* `reset_screenfade` - cancel any current screenfade. See also: [env_fade]({{< ref env_fade >}}).

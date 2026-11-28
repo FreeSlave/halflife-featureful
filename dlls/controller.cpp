@@ -53,6 +53,8 @@ public:
 
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/controller.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("controller_health"); }
 	void ClearBalls();
 	void UpdateOnRemove() override;
 	void SetYawSpeed() override;
@@ -361,14 +363,14 @@ void CController::Spawn()
 {
 	Precache();
 
-	SetMyModel( "models/controller.mdl" );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid		= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_FLY;
 	pev->flags		|= FL_FLY;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
-	SetMyHealth( GetSkillValue("controller_health") );
+	SetMyHealth();
 	pev->view_ofs		= Vector( 0.0f, 0.0f, -2.0f );// position of the eyes relative to monster's origin.
 	SetMyFieldOfView(VIEW_FIELD_FULL);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
@@ -383,8 +385,7 @@ void CController::Spawn()
 //=========================================================
 void CController::Precache()
 {
-	PrecacheMyModel( "models/controller.mdl" );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(idleSoundScript);
 	RegisterAndPrecacheSoundScript(alertSoundScript);
@@ -569,7 +570,7 @@ Vector Intersect( Vector vecSrc, Vector vecDst, Vector vecMove, float flSpeed )
 	else
 	{
 		t = b * b - 4.0f * a * c;
-		t = sqrt( t ) / ( 2.0f * a );
+		t = std::sqrt( t ) / ( 2.0f * a );
 		float t1 = -b +t;
 		float t2 = -b -t;
 
@@ -602,14 +603,14 @@ int CController::LookupFloat()
 	float y = DotProduct( gpGlobals->v_right, m_velocity );
 	float z = DotProduct( gpGlobals->v_up, m_velocity );
 
-	if( fabs( x ) > fabs( y ) && fabs( x ) > fabs( z ) )
+	if( std::fabs( x ) > std::fabs( y ) && std::fabs( x ) > std::fabs( z ) )
 	{
 		if( x > 0 )
 			return LookupSequence( "forward" );
 		else
 			return LookupSequence( "backward" );
 	}
-	else if( fabs( y ) > fabs( z ) )
+	else if( std::fabs( y ) > std::fabs( z ) )
 	{
 		if( y > 0 )
 			return LookupSequence( "right" );
@@ -1124,6 +1125,7 @@ class CControllerDead : public CDeadMonster
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/controller.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("controller_health")/2; }
 	int	DefaultClassify() override { return	CLASS_ALIEN_MILITARY; }
 
 	const char* getPos(int pos) const override;
@@ -1138,7 +1140,7 @@ LINK_ENTITY_TO_CLASS( monster_alien_controller_dead, CControllerDead )
 
 void CControllerDead::Spawn()
 {
-	SpawnHelper(BLOOD_COLOR_YELLOW, GetSkillValue("controller_health")/2);
+	SpawnHelper(BLOOD_COLOR_YELLOW);
 	MonsterInitDead();
 	pev->frame = 255;
 }
@@ -1243,7 +1245,7 @@ void CControllerHeadBall::Spawn()
 
 void CControllerHeadBall::Precache()
 {
-	RegisterVisualAsMineOwn(headBallVisual);
+	PrecacheEntityResourcesWithOwnVisual(headBallVisual);
 	RegisterVisual(headBallBeamVisual);
 	RegisterVisual(headBallLightVisual);
 	RegisterAndPrecacheSoundScript(electroSoundScript);
@@ -1427,7 +1429,7 @@ void CControllerZapBall::Spawn()
 
 void CControllerZapBall::Precache()
 {
-	RegisterVisualAsMineOwn(zapBallVisual);
+	PrecacheEntityResourcesWithOwnVisual(zapBallVisual);
 	RegisterAndPrecacheSoundScript(electroSoundScript);
 	SetMaxFrame();
 }

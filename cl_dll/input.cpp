@@ -30,9 +30,7 @@ extern "C"
 
 #include <set>
 
-#if USE_VGUI
 #include "vgui_TeamFortressViewport.h"
-#endif
 
 extern "C" 
 {
@@ -145,6 +143,7 @@ static struct {
 	bool onground = false;
 	bool inwater = false;
 	bool walking = true; // Movetype == MOVETYPE_WALK. Filters out noclip, being on ladder, etc.
+	bool onladder = false;
 } player;
 
 static void handle_autojump(usercmd_t* cmd)
@@ -164,19 +163,22 @@ static void handle_autojump(usercmd_t* cmd)
 		if (s_jump_was_down_last_frame && player.onground && !player.inwater && player.walking)
 			should_release_jump = true;
 
-		if (should_release_jump && !gHUD.m_onRope)
+		if (should_release_jump && !gHUD.m_onRope && !player.onladder)
+		{
 			cmd->buttons &= ~IN_JUMP;
+		}
 	}
 
 	s_jump_was_down_last_frame = ((cmd->buttons & IN_JUMP) != 0);
 }
 }
 
-void pm_update_player_info(int onground, int inwater, int walking)
+void pm_update_player_info(int onground, int inwater, int walking, bool onladder)
 {
 	autofuncs::player.onground = (onground != 0);
 	autofuncs::player.inwater = (inwater != 0);
 	autofuncs::player.walking = (walking != 0);
+	autofuncs::player.onladder = onladder;
 }
 
 /*
@@ -447,10 +449,8 @@ int DLLEXPORT HUD_Key_Event( int down, int keynum, const char *pszCurrentBinding
 			return 0;
 	}
 
-#if USE_VGUI
 	if (gViewPort)
 		return gViewPort->KeyInput(down, keynum, pszCurrentBinding);
-#endif
 	return 1;
 }
 
@@ -719,13 +719,11 @@ void IN_Impulse()
 void IN_ScoreDown()
 {
 	KeyDown( &in_score );
-#if USE_VGUI
 	if ( gEngfuncs.GetMaxClients() > 1 && gHUD.UseVguiScoreBoard() && gViewPort )
 	{
 		gViewPort->ShowScoreBoard();
 		return;
 	}
-#endif
 	if (gEngfuncs.GetMaxClients() > 1)
 		gHUD.m_Scoreboard.UserCmd_ShowScores();
 	else
@@ -735,12 +733,10 @@ void IN_ScoreDown()
 void IN_ScoreUp()
 {
 	KeyUp( &in_score );
-#if USE_VGUI
 	if ( gViewPort )
 	{
 		gViewPort->HideScoreBoard();
 	}
-#endif
 	if (gEngfuncs.GetMaxClients() > 1)
 		gHUD.m_Scoreboard.UserCmd_HideScores();
 	else
@@ -922,7 +918,7 @@ void DLLEXPORT CL_CreateMove( float frametime, struct usercmd_s *cmd, int active
 		if( spd != 0.0f )
 		{
 			// scale the 3 speeds so that the total velocity is not > cl.maxspeed
-			float fmov = sqrt( ( cmd->forwardmove * cmd->forwardmove ) + ( cmd->sidemove * cmd->sidemove ) + ( cmd->upmove * cmd->upmove ) );
+			float fmov = std::sqrt( ( cmd->forwardmove * cmd->forwardmove ) + ( cmd->sidemove * cmd->sidemove ) + ( cmd->upmove * cmd->upmove ) );
 
 			if( fmov > spd )
 			{
@@ -949,11 +945,9 @@ void DLLEXPORT CL_CreateMove( float frametime, struct usercmd_s *cmd, int active
 
 	autofuncs::handle_autojump(cmd);
 
-#if USE_VGUI
 	// If they're in a modal dialog, ignore the attack button.
 	if(GetClientVoiceMgr()->IsInSquelchMode())
 		cmd->buttons &= ~IN_ATTACK;
-#endif
 
 	// Using joystick?
 	if( in_joystick->value )

@@ -863,6 +863,15 @@ public:
 
 	bool IsAllowedToSpeak() override { return true; }
 	bool IsUsefulToDisplayHint(CBaseEntity *pPlayer) override {
+		if (m_toggle_state == TS_GOING_UP || m_toggle_state == TS_GOING_DOWN)
+			return false;
+
+		if (FBitSet(pev->spawnflags, SF_BUTTON_TOGGLE) && m_toggleAgainTime > gpGlobals->time)
+			return false;
+
+		if (m_toggle_state == TS_AT_TOP && !FBitSet(pev->spawnflags, SF_BUTTON_TOGGLE))
+			return false;
+
 		return !FBitSet(pev->spawnflags, SF_BUTTON_PLAYER_CANT_USE|SF_BUTTON_PLAYER_CANT_USE_OLD);
 	}
 
@@ -1250,7 +1259,7 @@ void CBaseButton::Spawn()
 	m_toggle_state = TS_AT_BOTTOM;
 	m_vecPosition1 = pev->origin;
 	// Subtract 2 from size because the engine expands bboxes by 1 in all directions making the size too big
-	m_vecPosition2	= m_vecPosition1 + ( pev->movedir * ( fabs( pev->movedir.x * ( pev->size.x - 2.0f ) ) + fabs( pev->movedir.y * ( pev->size.y - 2.0f ) ) + fabs( pev->movedir.z * ( pev->size.z - 2.0f ) ) - m_flLip ) );
+	m_vecPosition2	= m_vecPosition1 + ( pev->movedir * ( std::fabs( pev->movedir.x * ( pev->size.x - 2.0f ) ) + std::fabs( pev->movedir.y * ( pev->size.y - 2.0f ) ) + std::fabs( pev->movedir.z * ( pev->size.z - 2.0f ) ) - m_flLip ) );
 
 	// Is this a non-moving button?
 	if( ( ( m_vecPosition2 - m_vecPosition1 ).IsLengthLessThan(1.0f) ) || ( pev->spawnflags & SF_BUTTON_DONTMOVE ) )

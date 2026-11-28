@@ -77,8 +77,10 @@ class CHeadCrab : public CBaseMonster
 {
 public:
 	void Spawn() override;
-	void SpawnHelper(const char* modelName, float health);
+	void SpawnHelper();
 	void Precache() override;
+	const char* DefaultModel() override { return "models/headcrab.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("headcrab_health"); }
 	void RunTask ( Task_t *pTask ) override;
 	void StartTask ( Task_t *pTask ) override;
 	void SetYawSpeed () override;
@@ -100,6 +102,7 @@ public:
 		CBaseMonster::OnChangeSchedule(pNewSchedule);
 		m_leaping = false;
 	}
+	Schedule_t* GetSchedule() override;
 	Schedule_t* GetScheduleOfType ( int Type ) override;
 
 	virtual Schedule_t* GetLeapAttackSchedule();
@@ -139,10 +142,6 @@ public:
 	static const NamedSoundScript biteSoundScript;
 
 protected:
-	virtual void AttackSound() {
-		if( RANDOM_LONG(0,2) != 0 )
-			EmitSoundScript(attackSoundScript);
-	}
 	virtual void LeapSound() {
 		EmitSoundScript(leapSoundScript);
 	}
@@ -276,20 +275,20 @@ void CHeadCrab::SetYawSpeed()
 void CHeadCrab::Spawn()
 {
 	Precache();
-	SpawnHelper("models/headcrab.mdl", GetSkillValue("headcrab_health"));
+	SpawnHelper();
 	MonsterInit();
 }
 
-void CHeadCrab::SpawnHelper(const char *modelName, float health)
+void CHeadCrab::SpawnHelper()
 {
-	SetMyModel( modelName );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid		= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
 	pev->effects		= 0;
-	SetMyHealth( health );
+	SetMyHealth();
 	pev->view_ofs		= Vector( 0, 0, 20 );// position of the eyes relative to monster's origin.
 	pev->yaw_speed		= 5;//!!! should we put this in the monster's changeanim function since turn rates may vary with state/anim?
 	SetMyFieldOfView(0.5f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
@@ -302,8 +301,7 @@ void CHeadCrab::SpawnHelper(const char *modelName, float health)
 //=========================================================
 void CHeadCrab::Precache()
 {
-	PrecacheMyModel( "models/headcrab.mdl" );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(idleSoundScript);
 	RegisterAndPrecacheSoundScript(alertSoundScript);
@@ -327,7 +325,7 @@ void CHeadCrab::RunTask( Task_t *pTask )
 			if (m_fSequenceFinished)
 			{
 				TaskComplete();
-				SetTouch(nullptr);
+				RestoreTouchAfterLeapAttack();
 				m_IdealActivity = ACT_IDLE;
 				m_leaping = false;
 			}
@@ -452,15 +450,25 @@ void CHeadCrab::DeathSound()
 	EmitSoundScript(dieSoundScript);
 }
 
+Schedule_t* CHeadCrab::GetSchedule()
+{
+	if (ShouldCoverFromDanger())
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+	return CBaseMonster::GetSchedule();
+}
+
 Schedule_t *CHeadCrab::GetScheduleOfType( int Type )
 {
 	switch( Type )
 	{
 		case SCHED_CHASE_ENEMY_FAILED:
 		{
-			if (FBitSet(pev->flags, FL_ONGROUND) && m_hEnemy != 0 && HasConditions(bits_COND_SEE_ENEMY))
+			if (FBitSet(pev->flags, FL_ONGROUND) && m_hEnemy != 0 && HasConditions(bits_COND_SEE_ENEMY) && FBitSet(m_afCapability, bits_CAP_RANGE_ATTACK1))
 			{
-				return GetLeapAttackSchedule();
+				if (CanDoLeapForChase(m_hEnemy->pev->origin))
+				{
+					return GetLeapAttackSchedule();
+				}
 			}
 		}
 		break;
@@ -506,6 +514,8 @@ public:
 	void ApplyDefaultRenderProps(int overridenRenderProps) override;
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/baby_headcrab.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("babycrab_health"); }
 	const char* DefaultDisplayName() override { return "Baby Headcrab"; }
 	void SetYawSpeed() override;
 	float GetDamageAmount() override { return GetSkillValue("babycrab_dmg_bite"); }
@@ -560,14 +570,13 @@ void CBabyCrab::ApplyDefaultRenderProps(int overridenRenderProps)
 void CBabyCrab::Spawn()
 {
 	Precache();
-	SpawnHelper("models/baby_headcrab.mdl", GetSkillValue("babycrab_health"));
+	SpawnHelper();
 	MonsterInit();
 }
 
 void CBabyCrab::Precache()
 {
-	PrecacheMyModel( "models/baby_headcrab.mdl" );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	SoundScriptParamOverride paramOverride;
 	paramOverride.OverridePitchRelative(IntRange(140, 150));
@@ -627,7 +636,8 @@ class CShockRoach : public CHeadCrab
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("shockroach"); }
+	const char* DefaultModel() override { return "models/w_shock_rifle.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("shockroach_health"); }
 	const char* DefaultDisplayName() override { return "Shock Roach"; }
 	float GetDamageAmount() override { return GetSkillValue("shockroach_dmg_bite"); }
 	void LeapAttackTouch(CBaseEntity *pOther) override;
@@ -758,14 +768,14 @@ void CShockRoach::Spawn()
 {
 	Precache();
 
-	SetMyModel("models/w_shock_rifle.mdl");
+	SetMyModel();
 	SetMySize();
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_FLY;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
 	pev->effects = 0;
-	SetMyHealth( GetSkillValue("shockroach_health") );
+	SetMyHealth();
 	pev->view_ofs = Vector(0, 0, 20);// position of the eyes relative to monster's origin.
 	pev->yaw_speed = 5;//!!! should we put this in the monster's changeanim function since turn rates may vary with state/anim?
 	SetMyFieldOfView(0.5f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
@@ -803,10 +813,23 @@ void CShockRoach::Precache()
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 	RegisterAndPrecacheSoundScript(biteSoundScript);
 
-	PRECACHE_SOUND("shockroach/shock_walk.wav");
+	if (!ShouldAutoPrecacheSounds())
+	{
+		// Used in model from Opposing Force
+		PRECACHE_SOUND("shockroach/shock_walk.wav");
 
-	PrecacheMyModel("models/w_shock_rifle.mdl");
-	PrecacheMyGibModel();
+		PRECACHE_SOUND("shockroach/shock_idle1.wav");
+		PRECACHE_SOUND("shockroach/shock_idle2.wav");
+		PRECACHE_SOUND("shockroach/shock_idle3.wav");
+
+		PRECACHE_SOUND("shockroach/shock_angry.wav");
+		PRECACHE_SOUND("shockroach/shock_flinch.wav");
+		PRECACHE_SOUND("shockroach/shock_die.wav");
+		PRECACHE_SOUND("shockroach/shock_jump1.wav");
+		PRECACHE_SOUND("shockroach/shock_jump2.wav");
+	}
+
+	PrecacheEntityResources();
 }
 
 //=========================================================
@@ -921,7 +944,7 @@ TakeDamageResult CShockRoach::TakeDamage( entvars_t *pevInflictor, entvars_t *pe
 	DamageInfo dmgInfo = damageInfo;
 	if (IsStillSpawning())
 	{
-		dmgInfo.nonLethal = true;
+		dmgInfo.SetNonLethal();
 	}
 	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, dmgInfo );
 }

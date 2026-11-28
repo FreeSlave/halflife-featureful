@@ -9,6 +9,10 @@ Robogrunts act mostly the same way as human grunts, but they don't bleed and hav
 
 When die robogrunts play spark effects and explode after 2 seconds.
 
+### Parameters
+
+* See [monster_human_grunt]({{< ref "monster_human_grunt/#new-parameters" >}}).
+
 ### Skill variables
 
 * **sk_hgrunt_health** - monster's health.
@@ -38,6 +42,7 @@ When die robogrunts play spark effects and explode after 2 seconds.
 * **RGrunt.Shotgun** - shotgun fire. Derived from **NPC.Shotgun**
 * **RGrunt.Use** - start following the ally player.
 * **RGrunt.UnUse** - stop following the ally player.
+* **RGrunt.FriendlyFireComplaint** - hit by ally player. Empty by default.
 
 ### Entity template examples
 

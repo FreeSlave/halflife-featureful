@@ -25,6 +25,10 @@ The skill variable names might be confusing as pitdrones don't bite and don't ha
 
 `Race X Predator`
 
+### Default gib model
+
+**models/pit_drone_gibs.mdl**
+
 ### Default display name
 
 `Pit Drone`
@@ -39,15 +43,13 @@ The skill variable names might be confusing as pitdrones don't bite and don't ha
 * **PitDrone.AttackHit** - hitting something when attacking with both claws.
 * **PitDrone.Use** - start following the ally player. Derived from **PitDrone.Idle**
 * **PitDrone.UnUse** - stop following the ally player. Derived from **PitDrone.Alert**, but with a normal pitch.
-* **PitDrone.SpikeHitWorld** - when spike hits the world. Emitted from the spike projectile.
-* **PitDrone.SpikeHitBody** - when spike hits someone. Emitted from the spike projectile.
+* [pitdronespike soundscripts]({{< ref "pitdronespike/#soundscripts" >}})
 
 Note: the pitdrone uses a lot of sounds in the sequence events. These sounds can't be changed via soundscripts.
 
 ### Visuals
 
-* **Pitdrone.Spike** - spike projectile.
-* **Pitdrone.SpikeTrail** - a trail beam following the projectile.
+* [pitdronespike visuals]({{< ref "pitdronespike/#visuals" >}})
 * **Pitdrone.TinySpit** - sprites sprayed out of pitdrone head on spike attack.
 
 ### Attacks
@@ -124,6 +126,26 @@ The [check melee]({{< ref "entity-templates/#check_melee_attack1" >}}) rules and
     }
 }
 ```
+{{% /tab %}}
+
+{{% tab "Jumping" %}}
+
+Let pitdrones jump freely using the [jumping]({{< ref "entity-templates/#jumping" >}}) property.
+
+Note: the `jump` animation in the default **models/pit_drone.mdl** features some vertical motion by itself and also sets the vertical velocity via the animation event. So ideally it should be changed to a different animation; this is just an example.
+
+```json
+{
+    "monster_pitdrone": {
+        "jumping": {
+            "ability": true,
+            "start_sequence": "jump",
+            "start_frame_fraction": 0.25
+        }
+    }
+}
+```
+
 {{% /tab %}}
 
 {{% /tabs %}}

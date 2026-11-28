@@ -168,7 +168,9 @@ See [inheriting templates](#inheriting-templates).
 
 ### own_visual
 
-The [visual]({{< ref visuals >}}) definition or the name of the visual from the *templates/visuals.json* for the monster's own model. This allows to change the default model of the monsters belonging to the template, the model scale or, for example, make the monsters semi-transparent:
+The [visual]({{< ref visuals >}}) definition or the name of the visual from the *templates/visuals.json* for the entity's own model. This allows to change the default model of the entities belonging to the template, the model scale or, for example, make the entity semi-transparent.
+
+This works with most entities that set a studio model for themselves: monsters, items, projectiles, Xen plants, PS2 rechargers, [item_eyescanner]({{< ref item_eyescanner >}}), [item_generic]({{< ref item_generic >}}), [env_model]({{< ref env_model >}}), [env_modeltrain]({{< ref env_modeltrain >}}) and also [env_spritetrain]({{< ref env_spritetrain >}}).
 
 ```json
 {
@@ -198,6 +200,92 @@ The [visual]({{< ref visuals >}}) definition or the name of the visual from the 
     },
 }
 ```
+
+### gib_disposition
+
+An array of gib dispositions - allows to specify how many of which submodels should spawn and even allows spawning gibs of different models. Without a disposition defined the gib submodel is selected randomly, unless it's a **models/hgibs.mdl** - then the default gib disposition for human gibs is used (one skull at maximum; submodels for the rest of the gibs are selected in range `[1, 6]`).
+
+{{% hint warning %}}
+Setting a `Custom gib model` parameter on the entity instance completely disables gib disposition. Setting a custom model via `"gib_visual"` entity property doesn't affect the disposition.
+{{% /hint %}}
+
+Each array item can have the following properties:
+
+* `"count"` - the number of gibs to spawn. Non-negative integer or range. Default value is 1.
+* `"visual"` - the custom visual to apply to the gib. This allows to set a model different from the main monster gib model, or to set custom render parameters. The omitted properties are taken from the monster's `"gib_visual"` and default gib model for the monster.
+* `"min_body"` - minimum gib submodel. The default value is 0.
+* `"max_body"` - maximim gib submodel. If not set, it depends on the number of submodels in the model. The submodel will be randomized in range `[min_body, max_body]` for each spawned gib in this disposition.
+* `"body"` - an alternative to `"min_body"` and `"max_body"`. Just one integer number to define the required submodel.
+* `"position"` - where to spawn gibs. Possible values:
+    - `"box"` - somewhere in the monster's bounding volume. This is the default.
+    - `"head"` - at the eye position. Used by a human skull.
+* `"fly_away"` - how the gibs should move after spawn. Possible values:
+    - `"directed"` - depends on the attack direction. This is the default.
+    - `"random"` - randomized direction. Used by a human skull.
+* `"throw_at_player_chance"` - the chance of throwing the gib at the player's face (presumably for a spooky effect). This is used by a human skull. Default value is 0.0 (no chance). If the chance is passed, the `"fly_away"` property is ignored.
+* `"blood"` - the blood color (see [blood](#blood) for possible color values). The decals drawn when gib touches the world geometry depend on the blood color. If omitted, the gib blood color will depend on the monster's blood color.
+
+```json
+{
+    "monster_zombie": {
+        "gib_disposition": [
+            {
+                "count": 1,
+                "visual": {
+                    "model": "models/hgibs.mdl"
+                },
+                "body": 0,
+                "position": "head",
+                "fly_away": "random",
+                "throw_at_player_chance": 0.05,
+                "blood": "red"
+            },
+            {
+                "count": 2
+            },
+            {
+                "count": 2,
+                "visual": {
+                    "model": "models/hgibs.mdl"
+                },
+                "min_body": 1,
+                "max_body": 6,
+                "blood": "red"
+            }
+        ]
+    },
+    "human_gibs_no_skull": {
+        "gib_disposition": [
+            {
+                "count": 4,
+                "visual": {
+                    "model": "models/hgibs.mdl",
+                },
+                "min_body": 1,
+                "max_body": 6,
+                "blood": "red"
+            }
+        ]
+    },
+    "monster_alien_slave": {
+        "gib_disposition": [
+            {
+                "count": 4,
+            },
+            {
+                "count": 1,
+                "visual": {
+                    "model": "models/islave_gibs1.mdl"
+                }
+            }
+        ]
+    }
+}
+```
+
+In this example we make `monster_zombie` to spawn the human skull on gibbing (with same parameters as default skull), along with 2 default gibs for the monster and 2 more human non-skull gibs (i.e. 5 gibs in total).
+
+We also define the `"human_gibs_no_skull"` entity template that define the gib disposition for human gibs without a human skull. This is useful if you want to reuse the **models/hgibs.mdl** for the creatures without a human head (dogs, bears, etc.).
 
 ### classify
 
@@ -289,6 +377,7 @@ Most entities has their collision box to match the size. However some monsters r
 * monster_alien_grunt
 * monster_alien_tor
 * monster_apache
+* monster_archer
 * monster_babygarg
 * monster_bigmomma
 * monster_garganuta
@@ -344,6 +433,9 @@ In the following example we set the main blood color of zombie to red, and the h
 ```json
 {
     "monster_zombie": {
+        "gib_visual": {
+            "model": "models/agibs.mdl"
+        },
         "blood": {
             "color": "red",
             "by_hitgroup": [
@@ -356,6 +448,8 @@ In the following example we set the main blood color of zombie to red, and the h
     }
 }
 ```
+
+Note that the main blood color can change the default gib model for a monster. So we explicitly set the gib model to alien type.
 
 ### field_of_view
 
@@ -598,14 +692,19 @@ Not all monsters affected by these properties. The list of affected monsters cur
 
 * All grunt-like monsters, like human grunts, heavy weapons grunts, male assassins, shock troopers and robogrunts.
 * Houndeyes
+* Bullsquids
+* Zombies
 * Alien slaves
 * Alien grunts
 * Gargantuas (note that they have a separate relationship classification by default, so they won't participate in squads of other aliens).
 * Alien controllers
+* Big Momma
 * Female assassins
 * All talk monsters like security guards, scientists and opfor human grunts.
 * Pitdrones
 * Voltigores
+* Gonomes
+* Panthereyes
 {{% /hint %}}
 
 ### open_door_capability
@@ -715,8 +814,10 @@ The property keys must be stringified numbers equal to the animation event indic
     - `"player_only"` - whether the knockback is applied to player only.
 * `"damage_info"` - [damage info](#damage_info). This allows to change the damage type of the attack and other damage characteristics.
 * `"spawn_blood"` - a boolean denoting whether melee attack should make the hit target bleed (if it can) if damage has been dealt.
-* `"hit_soundscript"` - soundscript to play if trace hull attack hit something. Must be either the name of the soundscript from **sound/soundscripts.json** or the object defining the soundscript. You should prefer replacing the monster's soundscript via [soundscripts](#soundscripts) when possible.
-* `"miss_soundscript"` - soundscript to play if trace hull attack didn't hit anything. Must be either the name of the soundscript from **sound/soundscripts.json** or the object defining the soundscript. You should prefer replacing the monster's soundscript via [soundscripts](#soundscripts) when possible.
+* `"hit_soundscript"` - a soundscript to play if trace hull attack hit something. Must be either the name of the soundscript from **sound/soundscripts.json** or the object defining the soundscript. You should prefer replacing the monster's soundscript via [soundscripts](#soundscripts) when possible.
+* `"miss_soundscript"` - a soundscript to play if trace hull attack didn't hit anything. Must be either the name of the soundscript from **sound/soundscripts.json** or the object defining the soundscript. You should prefer replacing the monster's soundscript via [soundscripts](#soundscripts) when possible.
+* `"soundscript"` - a soundscript to play independent of whether the attack hit something or not. This should be played on a different channel than the `"hit_soundscript"` and `"miss_soundscript"`.
+* `"soundscript_chance"` - the chance of playing the `"soundscript"`, the value in range `[0.0, 1.0]` where 1.0 means play always. This is 1.0 by default for most attacks, with the exception for zombies and panthereyes who have it set to 0.5 for their attacks by default.
 
 {{% hint warning %}}
 The distance must be large enough for the checking hull to leave the monster's geometry.
@@ -809,7 +910,7 @@ You can create your own trace hull attacks without relying on the ones that are 
 The object that redefines the parameters for the monster's leap attack. Currently works only for [headcrabs]({{< ref monster_headcrab >}}), [babycrabs]({{< ref monster_babycrab >}}), [shockroaches]({{< ref monster_shockroach >}}) and [panthereye]({{< ref monster_panthereye >}}).
 
 {{% hint info %}}
-This used to be called `"touch_attack"`. The old name is still supported but using of the new one is encouraged.
+This used to be called `"touch_attack"`. The old name is not supported anymore, use `"leap_attack"`.
 {{% /hint %}}
 
 {{% details title="Example" %}}
@@ -830,7 +931,7 @@ This used to be called `"touch_attack"`. The old name is still supported but usi
     },
     "monster_panthereye": {
         "leap_attack": {
-            "max_jump_distance": 800,
+            "max_jump_speed": 800,
             "max_jump_height": 200,
             "spawn_blood": true
         }
@@ -847,7 +948,7 @@ Properties:
     - `"yaw"` - yaw value.
     - `"roll"`- roll value.
 * `"spawn_blood"` - a boolean denoting whether the touch attack should make the hit target bleed (if it can bleed) if damage has been dealt. Default value is `false`.
-* `"max_jump_distance"` - how far the monster can jump. Default value is 650.
+* `"max_jump_speed"` - the maximum velocity magnitude of the jump. Default value is 650. Note: old name was `"max_jump_distance"` - the property was renamed to reflect the underlined meaning better. The old name is still supported it's advised to avoid using it. Defining both properties is prohibited.
 * `"max_jump_height"` - how far the monster can jump. Default value is 120.
 * `"animation_event"` - the animation event that actually launches the monster into the leap attack. Headcrabs, babycrabs and shockroaches set it to 2 by default. The panthereyes use other means to determine the start of the jump (see below). The animation event must be the part of the sequence used to perform a jump. The event mustn't be used by other sequences.
 * `"start_frame_fraction"` - a fraction of animation where to actually start the jump. This must be the value between 0 and 1. This is an alternative to `"animation_event"` (these properties can't be defined together), for cases when editing the model events is not an option. E.g. the [panthereye]({{< ref monster_panthereye >}}) sets it to 0.47 by default.
@@ -1821,7 +1922,7 @@ Technically the cloaking can make monster more visible than in the "uncloaked" s
 
 Properties:
 
-* `"ability"` - a [skill based value](#skill-based-value). Non-zero values mean the monster can use cloaking. This allows to make this ability dependent on the difficulty level. Set it just to `1` in case you want the ability to be available on any difficulty level. Note: [monster_human_assassin]({{< ref monster_human_assassin >}}) has its own skill variable to control the cloaking ability.
+* `"ability"` - a [skill based boolean value](#skill-based-boolean-value). `1` or `true` values mean the monster can use cloaking. This allows to make this ability dependent on the difficulty level. Set it just to `true` in case you want the ability to be available on any difficulty level. Note: [monster_human_assassin]({{< ref monster_human_assassin >}}) has its own skill variable to control the cloaking ability.
 * `"opacity"` - the opacity when cloaked. This is a [skill based value](#skill-based-value). Should be a value between 0 and 255. Default value is 20.
 * `"cloak_speed"` - speed of the opacity change per 0.1 seconds. Default value is 50. To make the cloaking appear instant use some high value like 255.
 * `"uncloak_speed"` - speed of the opacity change per 0.1 seconds when uncloaking. This is optional. If not defined, the same value as in `"cloak_speed"` is used.
@@ -1859,7 +1960,7 @@ In this example we make the templates for zombie and headcrab:
 {
     "zombie_stealth": {
         "cloaking": {
-            "ability": 1,
+            "ability": true,
             "opacity": [100, 100, 50],
             "cloak_when": ["moving"],
             "cloak_speed": 130
@@ -1873,7 +1974,7 @@ In this example we make the templates for zombie and headcrab:
     },
     "headcrab_stealth": {
         "cloaking": {
-            "ability": [0, 0, 1],
+            "ability": [false, false, true],
             "opacity": 50,
             "uncloak_when": ["hopping"]
         }
@@ -1881,6 +1982,170 @@ In this example we make the templates for zombie and headcrab:
 }
 ```
 {{% /details %}}
+
+### jumping
+
+Jumping ability for monsters. Monsters can use jumps when chasing an enemy or when following the ally player.
+
+Properties:
+
+* `"ability"` - a [skill based boolean value](#skill-based-boolean-value). `1` or `true` values mean the monster can use jumping. This allows to make this ability dependent on the difficulty level. Set it just to `true` in case you want the ability to be available on any difficulty level. Currently the only monster who can use jumping ability by default is [monster_human_assassin]({{< ref monster_human_assassin >}}) (on all difficulty levels).
+* `"max_distance"` - maximum horizontal distance the monster can travel by a single jump. Default value is 360.
+* `"max_height"` - maximum height the monster can reach with a jump. Default value is 160.
+* `"start_sequence"` - the name of the jump animation sequence to use. Ideally the animation shouldn't displace the model (in the editor it should look like the monster is playing the jump animation while staying in the same place). The animation definitely should not include forward/backward/side motion. If this is not defined the monster will play its idle animation or its default jump animation (currently only [monster_human_assassin]({{< ref monster_human_assassin >}}) uses jump animation by default).
+* `"animation_event"` - the id of animation event that applies the pre-calculated jump velocity to the monster. This must be a unique animation event id that is not used by a monster for any other purpose. This event must be defined on the sequence referenced by `"start_sequence"` property.
+* `"start_frame_fraction"` - a fraction of animation where to apply the pre-calculated jump velocity to the monster. This must be the value between 0 and 1. This is an alternative to `"animation_event"` (these properties can't be defined together), for cases when editing the model events is not an option.
+* `"up_sequence"` - an optional animation sequence to play after the `"start_sequence"` has finished and the monster's vertical velocity is still positive (i.e. monster still goes up). Depending on the duration of the jump starting animation and the maximum height the monster can jump to this sequence may never play. This can be a looped animation. The [monster_human_assassin]({{< ref monster_human_assassin >}}) has it set to `"fly_up"` by default.
+* `"down_sequence"` - an optional animation sequence to play after the `"start_sequence"` has finished (or after `"up_sequence"` if it had a chance to play). Depending on the duration of the previous animation and the maximum height the monster can jump to this sequence may never play. This can be a looped animation. The [monster_human_assassin]({{< ref monster_human_assassin >}}) has it set to `"fly_down"` by default.
+
+{{% details title="Example" %}}
+
+In this example we set the jumping ability for [monster_alien_slave]({{< ref monster_alien_slave >}}) and [monster_houndeye]({{< ref monster_houndeye >}}) on all difficulties.
+
+{{% hint warning %}}
+The `jump` animation in the default **models/islave.mdl** features some horizontal motion by itself, so this sequence serves here just as an example.
+{{% /hint %}}
+
+```json
+{
+    "monster_alien_slave": {
+        "jumping": {
+            "ability": true,
+            "start_sequence": "jump",
+            "start_frame_fraction": 0.25
+        }
+    },
+    "monster_houndeye": {
+        "jumping": {
+            "ability": true,
+            "start_sequence": "madidle2",
+            "start_frame_fraction": 0.1
+        }
+    }
+}
+```
+
+{{% /details %}}
+
+### npc_behavior
+
+A set of properties related to the monster's behaviors.
+
+#### chase_enemy_failed
+
+What monster should do if couldn't chase the enemy (e.g. due to obstruction). Possible values:
+
+* `"fail"` - just stay in place for a while, waiting when for opportunity to attack.
+* `"retreat"` - try to find cover/retreat from the enemy.
+* `"wander"` - roam on nodes. If there're no nodes nearby the monster will go to the left or to the right side.
+* `"retreat_or_wander"` - first try to find a retreat spot, then just wander.
+
+By default some monsters use `"fail"` (zombies, bullsquids, gonomes) and some monsters use `"retreat"` (human NPCs, vortigaunts, alien grunts, gargs, houndeyes, shock troopers, pit drones, voltigores).
+
+{{% details title="Example" %}}
+```json
+{
+    "monster_zombie": {
+        "npc_behavior": {
+            "chase_enemy_failed": "wander"
+        }
+    }
+}
+```
+{{% /details %}}
+
+#### investigate_sounds
+
+A boolean - whether the monster should investigate combat sounds while in non-combat state. If set to `true`, the monster will try going to the source of the combat sound (gunshot, melee hit, etc.). After arriving the monster will stay in place for 10 seconds and then return to the former position. In original Half-Life only [monster_human_assassin]({{< ref monster_human_assassin >}}) expresses this behavior. Set it to false for `monster_human_assassin` to suppress sound investigation behavior.
+
+{{% details title="Example" %}}
+```json
+{
+    "monster_barney": {
+        "npc_behavior": {
+            "investigate_sounds": true
+        }
+    },
+    "monster_human_assassin": {
+        "npc_behavior": {
+            "investigate_sounds": false
+        }
+    }
+}
+```
+{{% /details %}}
+
+#### player_can_interact
+
+A boolean - whether the player can press '+use' on the monster (if the monster is ally and able to accept interaction at all, see [following monsters]({{< ref "monsters/#following-monsters-features" >}})). This is `true` by default. Set to `false` to disallow monster answering the follow requests - this is useful if you want to make a monster ally but not following the player. This also prevents a monster from speaking their 'decline' voicelines on attempt to use them. The monster still can be made to follow the player via the [scripted_following]({{< ref scripted_following >}}) entity.
+
+{{% hint info %}}
+Same effect can be achieved for a specific monster instance via the `Followage policy` parameter.
+{{% /hint %}}
+
+{{% details title="Example" %}}
+```json
+{
+    "monster_zombie": {
+        "npc_behavior": {
+            "player_can_interact": false
+        }
+    }
+}
+```
+{{% /details %}}
+
+#### cover_from_danger
+
+A boolean - whether the monster should try to find a cover from danger (like grenades about to explode). By default all talking monsters (like barneys, opfor human grunts, etc.), alien grunts, alien slaves, human grunts, assassins (both male and female) and shock troopers can cover from danger.
+
+Note that this won't work if the monster doesn't regard the danger sounds at all. This can be configured via the [soundmask](#soundmask) property.
+
+{{% details title="Example" %}}
+```json
+{
+    "monster_zombie": {
+        "npc_behavior": {
+            "cover_from_danger": true
+        },
+        "soundmask": {
+            "sounds": ["danger"],
+            "op": "add"
+        }
+    }
+}
+```
+
+In this example we let zombies flee from danger sounds. We add the danger sound to the list of sounds the monster can regard. Note that in practice it doesn't make sense for zombies to flee from danger as they're not fast enough anyway.
+{{% /details %}}
+
+### soundmask
+
+Configuring the monster's soundmask - the set of sounds the monster can hear (and react to). See [AI sounds]({{< ref "ai-sound" >}}) for more information.
+
+This property can be defined in two forms: array and object.
+
+In the array form it just lists the sound types. See [ai_sound_type](#ai_sound_type) for possible types. Setting an empty array will make a monster deaf.
+
+In the object form it should define the sound types array in the `"sounds"` property and the operation which decides what to do with the said mask:
+
+* `"replace"` - fully replace the soundmask with the provided list (this is the default).
+* `"add"` - add sound types to the default monster's sound list.
+* `"remove"` - remove sound types from the default monster's sound list.
+
+```json
+{
+    "monster_zombie": {
+        "soundmask": {
+            "sounds": ["danger"],
+            "op": "add"
+        }
+    },
+    "monster_zombie_barney": {
+        "soundmask": ["combat", "player"]
+    }
+}
+```
 
 ## Inheriting templates
 
@@ -1932,6 +2197,14 @@ The value can be:
 * A [range]({{< ref "JSON/#range" >}}).
 * An array of three numbers - values for easy, medium and hard difficulties.
 * An array of three [ranges]({{< ref "JSON/#range" >}}) - for easy, medium and hard difficulties.
+* A string - the name of a skill variable (with or without `sk_` prefix).
+
+### skill based boolean value
+
+The value can be:
+
+* A singular boolean (`false` or `true`) or an integer in range `[0, 1]`.
+* An array of three booleans or integers in range `[0, 1]` - values for easy, medium and hard difficulties.
 * A string - the name of a skill variable (with or without `sk_` prefix).
 
 ### damage_info
@@ -2034,10 +2307,16 @@ The tracer particles support only a handful of colors defined by the renderer in
 * `"orange"`
 * `"purple"`
 
-## Known issues
+### ai_sound_type
 
-### Model sound precaching issue
+The list of AI sound types:
 
-{{% hint warning %}}
-There might be problems with precaching sounds from models for entities (mainly monsters) coming from the [monstermaker]({{< ref monstermaker >}}). Until the issue is resolved you should ensure the map has at least one spawned monster of the same entity template and model as long as such monster can spawn from the monstermaker.
-{{% /hint %}}
+* `"danger"`
+* `"combat"`
+* `"world"`
+* `"player"`
+* `"carcass"`
+* `"meat"`
+* `"garbage"`
+
+See also: [AI sounds]({{< ref "ai-sound" >}})

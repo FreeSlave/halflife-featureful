@@ -171,6 +171,8 @@ public:
 	int					m_adrenalines;
 	int					m_iClientAdrenalines;
 	float				m_flNextRevive;
+	float				m_adrenalineEndTime;
+	int					m_adrenalineDeathSaves;
 	bool				m_preventAdrenalineRevival;
 
 	bool				m_fKnownItem;		// True when a new item needs to be added
@@ -265,7 +267,7 @@ public:
 	int TakeHealth(CBaseEntity *pHealer, float flHealth, int healType ) override;
 	void SetHealth(int health, bool allowOverheal = false);
 	void SetMaxHealth(int maxHealth, bool clampValue = true);
-	bool TakeArmor(CBaseEntity *pCharger, float flArmor, int flags = 0) override;
+	int TakeArmor(CBaseEntity *pCharger, float flArmor, int flags = 0) override;
 	int MaxArmor();
 	void SetMaxArmor(int maxArmor, bool clampValue = true);
 	void SetArmor(int armor, bool allowOvercharge = false);
@@ -274,11 +276,17 @@ public:
 	void TraceAttack( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo, Vector vecDir, TraceResult *ptr ) override;
 	TakeDamageResult TakeDamage(entvars_t* pevInflictor, entvars_t* pevAttacker, const DamageInfo& damageInfo) override;
 	KilledResult Killed( entvars_t *pevInflictor, entvars_t *pevAttacker, int iGib ) override;
-	Vector BodyTarget( const Vector &posSrc ) override { return Center() + pev->view_ofs * RANDOM_FLOAT( 0.5, 1.1 ); }		// position to shoot at
+	Vector BodyTarget( const Vector &posSrc ) override {
+		if (m_Activity == ACT_HOVER || m_Activity == ACT_SWIM)
+			return Center() + Vector(0,0,RANDOM_FLOAT(0.0f, 4.0f)); // underwater the player's hitbox is more "flattened" so aim more at the center
+		return Center() + pev->view_ofs * RANDOM_FLOAT( 0.5f, 1.1f ); // position to shoot at
+	}
 	bool IsAlive() override { return IsFullyAlive(); }
 	bool IsFullyAlive() override { return CBaseMonster::IsFullyAlive() && !IsObserver(); }
 	bool ShouldFadeOnDeath() override { return false; }
 	bool IsPlayer() override { return true; }			// Spectators should return false for this, they aren't "players" as far as game logic is concerned
+	const char* DefaultModel() override { return "models/player.mdl"; }
+	float DefaultHealth() override { return 100.0f; }
 
 	bool IsNetClient() override { return true; }		// Bots should return false for this, they can't receive NET messages
 															// Spectators should return true for this
@@ -368,7 +376,6 @@ public:
 	int DefaultClassify() override;
 	int Classify() override;
 	void SetAnimation( PLAYER_ANIM playerAnim );
-	void SetWeaponAnimType( const char *szExtention );
 	char m_szAnimExtention[32];
 
 	// custom player functions
@@ -461,6 +468,8 @@ public:
 
 	void InsertWeaponById( CBasePlayerWeapon* pItem );
 	CBasePlayerWeapon* WeaponById( int id );
+	CBasePlayerWeapon* WeaponOfCarryCategory(int carryCategory);
+	void DropConflictingWeapons(CBasePlayerWeapon* pNewWeapon);
 
 	int m_izSBarState[SBAR_END];
 	float m_flNextSBarUpdateTime;
@@ -531,6 +540,7 @@ public:
 	BYTE m_timeBasedDmgModifiers[CDMG_TIMEBASED];
 
 	bool m_settingsLoaded;
+	bool m_playerSpawnTriggered;
 	bool m_buddha;
 	short m_iSatchelControl;
 	short m_iPreferNewGrenadePhysics;
@@ -574,6 +584,7 @@ public:
 
 	bool m_forceCollideWithCorpses;
 	bool m_hidePickups;
+	bool m_inSuicide;
 
 	void NotifyPickup(const char* pickupName);
 
@@ -613,9 +624,12 @@ public:
 	int m_ToolUnalignedBits;
 	int m_ClientToolUnalignedBits;
 	edict_t* m_UseToolTriggers[32];
+	byte m_UseToolAmmoCosts[32];
 
 	int GetMaxAmmo(int ammoIndex);
 	int m_maxAmmoOverride[MAX_AMMO_TYPES];
+
+	bool m_safeFall;
 
 	bool m_bunnyhop;
 };

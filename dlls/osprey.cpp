@@ -45,6 +45,9 @@ public:
 
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/osprey.mdl"; }
+	const char* DefaultGibModel() override { return "models/osprey_bodygibs.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("osprey"); }
 	void KeyValue(KeyValueData* pkvd) override;
 	const char* DefaultDisplayName() override { return "Osprey"; }
 	int DefaultClassify() override { return CLASS_MACHINE; }
@@ -69,6 +72,9 @@ public:
 	void EXPORT CommandUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
 	TakeDamageResult TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo ) override;
+	void PainSound() override {
+		EmitSoundScript(painSoundScript);
+	}
 	void TraceAttack( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo, Vector vecDir, TraceResult *ptr ) override;
 	void ReportAIState(ALERT_TYPE level) override;
 	void ShowDamage();
@@ -81,7 +87,6 @@ public:
 		return m_pfnThink == &COsprey::HoverThink || m_pfnThink == &COsprey::DeployThink;
 	}
 
-	CBaseEntity *m_pGoalEnt;
 	Vector m_vel1;
 	Vector m_vel2;
 	Vector m_pos1;
@@ -109,7 +114,6 @@ public:
 	int m_iPitch;
 
 	int m_iTailGibs;
-	int m_iBodyGibs;
 	int m_iEngineGibs;
 
 	int m_iDoLeftSmokePuff;
@@ -129,6 +133,7 @@ public:
 	bool m_iObeyTriggerMode;
 
 	static const NamedSoundScript rotorSoundScript;
+	static const NamedSoundScript painSoundScript;
 	static constexpr const char* crashSoundScript = "Osprey.Crash";
 
 	static const NamedVisual sharedSmokeVisual;
@@ -138,24 +143,13 @@ public:
 	static const NamedVisual blastCircleVisual;
 
 protected:
-	void SpawnImpl(const char* modelName, const float defaultHealth);
-	void PrecacheImpl(const char* modelName, const char* tailGibs, const char* bodyGibs, const char* engineGibs);
+	void PrecacheImpl(const char* tailGibs, const char* engineGibs);
 	virtual const char* TrooperName();
 	bool HasCustomRotorVolume() const {
 		return m_rotorVolume > 0.0f && m_rotorVolume <= 1.0f;
 	}
-	float RotorVolume() const {
-		if (HasCustomRotorVolume())
-		{
-			return m_rotorVolume;
-		}
-		return VOL_NORM;
-	}
 	bool HasCustomAttenuation() const {
 		return m_soundAttenuation > 0.0f;
-	}
-	float RotorAttenuation() const {
-		return HasCustomAttenuation() ? m_soundAttenuation : 0.15f;
 	}
 	void SetRotorSoundParams(SoundScriptParamOverride& param)
 	{
@@ -163,7 +157,7 @@ protected:
 		{
 			param.OverrideVolumeAbsolute(m_rotorVolume);
 		}
-		if (m_soundAttenuation > 0.0f)
+		if (HasCustomAttenuation())
 		{
 			param.OverrideAttenuationAbsolute(m_soundAttenuation);
 		}
@@ -174,7 +168,6 @@ LINK_ENTITY_TO_CLASS( monster_osprey, COsprey )
 
 TYPEDESCRIPTION	COsprey::m_SaveData[] =
 {
-	DEFINE_FIELD( COsprey, m_pGoalEnt, FIELD_CLASSPTR ),
 	DEFINE_FIELD( COsprey, m_vel1, FIELD_VECTOR ),
 	DEFINE_FIELD( COsprey, m_vel2, FIELD_VECTOR ),
 	DEFINE_FIELD( COsprey, m_pos1, FIELD_POSITION_VECTOR ),
@@ -228,6 +221,12 @@ const NamedSoundScript COsprey::rotorSoundScript = {
 	"Osprey.Rotor"
 };
 
+const NamedSoundScript COsprey::painSoundScript = {
+	CHAN_VOICE,
+	{},
+	"Osprey.Pain"
+};
+
 const NamedVisual COsprey::sharedSmokeVisual = BuildVisual("Osprey.SmokeBase")
 		.Model(g_pModelNameSmoke)
 		.Alpha(255)
@@ -259,17 +258,12 @@ const NamedVisual COsprey::blastCircleVisual = BuildVisual("Osprey.BlastCircle")
 
 void COsprey::Spawn()
 {
-	SpawnImpl("models/osprey.mdl", GetSkillValue("osprey"));
-}
-
-void COsprey::SpawnImpl(const char* modelName, const float defaultHealth)
-{
 	Precache();
 	// motor
 	pev->movetype = MOVETYPE_FLY;
 	pev->solid = SOLID_BBOX;
 
-	SetMyModel( modelName );
+	SetMyModel();
 	SetMySize();
 	UTIL_SetOrigin( pev, pev->origin );
 
@@ -278,7 +272,7 @@ void COsprey::SpawnImpl(const char* modelName, const float defaultHealth)
 	m_flRightHealth = 200;
 	m_flLeftHealth = 200;
 	SetMyBloodColor(DONT_BLEED);
-	SetMyHealth( defaultHealth );
+	SetMyHealth();
 	pev->max_health = pev->health;
 
 	SetMyFieldOfView(0); // 180 degrees
@@ -306,16 +300,17 @@ void COsprey::SpawnImpl(const char* modelName, const float defaultHealth)
 
 void COsprey::Precache()
 {
-	PrecacheImpl("models/osprey.mdl", "models/osprey_tailgibs.mdl", "models/osprey_bodygibs.mdl", "models/osprey_enginegibs.mdl");
+	PrecacheImpl("models/osprey_tailgibs.mdl", "models/osprey_enginegibs.mdl");
 }
 
-void COsprey::PrecacheImpl(const char* modelName, const char* tailGibs, const char* bodyGibs, const char* engineGibs)
+void COsprey::PrecacheImpl(const char* tailGibs, const char* engineGibs)
 {
 	PrecacheChildren(TrooperName(), m_reverseRelationship);
 
-	PrecacheMyModel( modelName );
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(rotorSoundScript);
+	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(crashSoundScript, NPC::crashSoundScript);
 
 	RegisterVisual(fallingSmokeVisual);
@@ -325,7 +320,6 @@ void COsprey::PrecacheImpl(const char* modelName, const char* tailGibs, const ch
 	RegisterVisual(NPC::ropeVisual);
 
 	m_iTailGibs = PRECACHE_MODEL( tailGibs );
-	m_iBodyGibs = PRECACHE_MODEL( bodyGibs );
 	m_iEngineGibs = PRECACHE_MODEL( engineGibs );
 }
 
@@ -1113,7 +1107,7 @@ void COsprey::DyingThink()
 			// velocity
 			WRITE_COORD( m_velocity.x ); 
 			WRITE_COORD( m_velocity.y );
-			WRITE_COORD( fabs( m_velocity.z ) * 0.25f );
+			WRITE_COORD( std::fabs( m_velocity.z ) * 0.25f );
 
 			// randomization
 			WRITE_BYTE( 40 ); 
@@ -1224,9 +1218,10 @@ void COsprey::ReportAIState(ALERT_TYPE level)
 class CBlkopOsprey : public COsprey
 {
 public:
-	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("blkop_osprey"); }
+	const char* DefaultModel() override { return "models/blkop_osprey.mdl"; }
+	const char* DefaultGibModel() override { return "models/blkop_bodygibs.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("blkopsosprey"); }
 	void PrepareGruntBeforeSpawn(CBaseEntity* pGrunt) override;
 	int	DefaultClassify() override
 	{
@@ -1240,14 +1235,9 @@ protected:
 
 LINK_ENTITY_TO_CLASS( monster_blkop_osprey, CBlkopOsprey )
 
-void CBlkopOsprey::Spawn()
-{
-	SpawnImpl("models/blkop_osprey.mdl", GetSkillValue("blkopsosprey"));
-}
-
 void CBlkopOsprey::Precache()
 {
-	PrecacheImpl("models/blkop_osprey.mdl", "models/blkop_tailgibs.mdl", "models/blkop_bodygibs.mdl", "models/blkop_enginegibs.mdl");
+	PrecacheImpl("models/blkop_tailgibs.mdl", "models/blkop_enginegibs.mdl");
 }
 
 void CBlkopOsprey::PrepareGruntBeforeSpawn(CBaseEntity *pGrunt)

@@ -40,6 +40,7 @@
 #define SF_SCRIPT_DONT_DROP_TO_FLOOR	65536
 #define SF_SCRIPT_ALLOW_STUCK	131072
 #define SF_SCRIPT_ALLOW_UNNAMED_IDLE	262144
+#define SF_SCRIPT_ALLOW_TAKEDAMAGE_TRIGGER 524288
 
 #define SCRIPT_BREAK_CONDITIONS		(bits_COND_LIGHT_DAMAGE|bits_COND_HEAVY_DAMAGE)
 
@@ -144,8 +145,6 @@ public:
 
 	// void EXPORT CineSpawnThink();
 	void EXPORT CineThink();
-	void Pain();
-	void Die();
 	void DelayStart( int state );
 	CBaseMonster *FindEntity();
 	bool TryFindAndPossessEntity();
@@ -168,8 +167,6 @@ public:
 		return m_fTurnType == SCRIPT_TURN_FACE && ( m_fMoveTo == SCRIPT_MOVE_FACE || (m_fMoveTo != SCRIPT_MOVE_NO && !FStrEq(STRING(m_iszAttack), STRING(m_iszMoveTarget)) ));
 	}
 
-
-	void ReleaseEntity( CBaseMonster *pEntity );
 	void CancelScript( int cancellationReason = SCRIPT_CANCELLATION_REASON_GENERIC );
 	void FireOnAnimStart(CBaseMonster *pTarget);
 	virtual bool StartSequence( CBaseMonster *pTarget, string_t iszSeq, bool completeOnEmpty );

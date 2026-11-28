@@ -10,7 +10,10 @@
 #include "fx_flags.h"
 #include "pi_constant.h"
 
+#include "const.h"
 #include "skill.h"
+#include "string_set.h"
+#include "util_shared.h"
 
 #include "rapidjson/writer.h"
 #include "rapidjson/ostreamwrapper.h"
@@ -346,24 +349,6 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 	HandleIdle("idle_empty", false, true);
 	HandleIdle("alt_idle", true, false);
 	HandleIdle("alt_idle_empty", true, true);
-
-	auto ParsePlayerSpeed = [](const Value& value) {
-		PlayerSpeed playerSpeed;
-		if (value.IsString())
-		{
-			const char* heightStr = value.GetString();
-			if (*heightStr == '*')
-			{
-				playerSpeed.value = static_cast<float>(atof(heightStr + 1));
-				playerSpeed.isFactor = true;
-			}
-		}
-		else if (value.IsNumber())
-		{
-			playerSpeed.value = value.GetFloat();
-		}
-		return playerSpeed;
-	};
 
 	auto HandleFire = [&](const char* propName, bool altMode) {
 		HandleJSONMember(value, propName, [&](const Value& value) {
@@ -821,12 +806,12 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 
 				HandleJSONMember(value, "model", [&](const Value& value) {
 					const char* str = value.IsNull() ? nullptr : value.GetString();
-					fire.shellModel = str ? MakeConstantString(str) : nullptr;
+					fire.shellModel.Materialize(altMode) = str ? MakeConstantString(str) : nullptr;
 				});
 
 				HandleJSONMember(value, "model_alternating", [&](const Value& value) {
 					const char* str = value.IsNull() ? nullptr : value.GetString();
-					fire.shellModelAlternating = str ? MakeConstantString(str) : nullptr;
+					fire.shellModelAlternating.Materialize(altMode) = str ? MakeConstantString(str) : nullptr;
 				});
 
 				UpdatePropertyFromJson(fire.shellLeftSide, value, "left_side", altMode);
@@ -909,13 +894,8 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 
 			UpdatePropertyFromJson(fire.preventMovement, value, "prevent_movement", altMode);
 
-			HandleJSONMember(value, "player_maxspeed", [&](const Value& value) {
-				fire.playerMaxSpeed.Materialize(altMode) = ParsePlayerSpeed(value);
-			});
-
-			HandleJSONMember(value, "player_maxspeed_on_charge", [&](const Value& value) {
-				fire.playerMaxSpeedOnCharge.Materialize(altMode) = ParsePlayerSpeed(value);
-			});
+			UpdatePropertyFromJson(fire.playerMaxSpeed, value, "player_maxspeed", altMode);
+			UpdatePropertyFromJson(fire.playerMaxSpeedOnCharge, value, "player_maxspeed_on_charge", altMode);
 
 			HandleJSONMember(value, "projectile", [&](const Value& value) {
 				UpdatePropertyFromJson(fire.projectileName, value, "name", altMode);
@@ -931,7 +911,7 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 						std::string entTemplateName = weaponName;
 						entTemplateName += "#";
 						entTemplateName += altMode ? "alt_fire##projectile" : "fire##projectile";
-						fire.projectileEntTemplate = entTemplateName;
+						fire.projectileEntTemplate.Materialize(altMode) = entTemplateName;
 						g_EntTemplateSystem.AddTemplateFromJsonValue(fire.projectileEntTemplate.Get(altMode).c_str(), value, fileName);
 #endif
 					}
@@ -1137,6 +1117,44 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 						}
 					}
 				});
+
+				HandleJSONMember(value, "bounce_sound_type", [&](const Value& value) {
+					if (value.IsNull())
+					{
+						fire.sprayBounceSound.Materialize(altMode) = 0;
+					}
+					else if (value.IsString())
+					{
+						const char* str = value.GetString();
+						if (*str == '\0')
+						{
+							fire.sprayBounceSound.Materialize(altMode) = 0;
+						}
+						else
+						{
+							static const std::pair<const char*, int> bounceSoundTypes[] = {
+								{"glass", BOUNCE_GLASS},
+								{"metal", BOUNCE_METAL},
+								{"flesh", BOUNCE_FLESH},
+								{"wood", BOUNCE_WOOD},
+								{"concrete", BOUNCE_CONCRETE},
+								{"shrap", BOUNCE_SHRAP},
+								{"shell", BOUNCE_SHELL},
+								{"shotgun_shell", BOUNCE_SHOTSHELL},
+							};
+
+							for (const auto& p : bounceSoundTypes)
+							{
+								if (strcmp(str, p.first) == 0)
+								{
+									fire.sprayBounceSound.Materialize(altMode) = p.second;
+									break;
+								}
+							}
+						}
+					}
+				});
+
 			});
 
 			HandleJSONMember(value, "viewmodel_beams", [&](const Value& value) {
@@ -1213,31 +1231,7 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 
 			HandleJSONMember(value, "extra_ai_sound", [&](const Value& value) {
 				HandleJSONMember(value, "type", [&](const Value& value) {
-					auto parseAISoundType = [](const char* str)
-					{
-						if (stricmp(str, "danger") == 0)
-						{
-							return bits_SOUND_DANGER;
-						}
-						else if (stricmp(str, "combat") == 0)
-						{
-							return bits_SOUND_COMBAT;
-						}
-						return 0;
-					};
-					int soundType = 0;
-					if (value.IsArray())
-					{
-						Value::ConstArray arr = value.GetArray();
-						for (auto& item : arr)
-						{
-							soundType |= parseAISoundType(item.GetString());
-						}
-					}
-					else if (value.IsString())
-					{
-						soundType = parseAISoundType(value.GetString());
-					}
+					int soundType = JSONStringSetToFlags(value, ParseAISoundType);
 					fire.extraSoundTypes.Materialize(altMode) = soundType;
 				});
 				UpdatePropertyFromJson(fire.extraSoundTime, value, "time", altMode);
@@ -1258,6 +1252,7 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 			UpdatePropertyFromJson(mode.modeDelay, value, "mode_switch_delay", switchBack);
 			UpdatePropertyFromJson(mode.endAnimIndex, value, "end_anim", switchBack);
 			UpdatePropertyFromJson(mode.endAnimDuration, value, "end_anim_duration", switchBack);
+			UpdatePropertyFromJson(mode.preferResumingFireAnim, value, "prefer_resuming_fire_anim", switchBack);
 			UpdatePropertyFromJson(mode.printMessage, value, "print_message", switchBack);
 		});
 	};
@@ -1298,6 +1293,7 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 		UpdatePropertyFromJson(params.altMode.resetZoomOnFire, value, "reset_on_fire");
 		UpdatePropertyFromJson(params.altMode.resumeZoomAfterReset, value, "resume_after_reset");
 		UpdatePropertyFromJson(params.altMode.hideViewModelOnZoom, value, "hide_viewmodel");
+		UpdatePropertyFromJson(params.altMode.ironSight, value, "iron_sight");
 	});
 
 	HandleJSONMember(value, "secondary_attack", [&](const Value& value) {
@@ -1330,12 +1326,8 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 		}
 	});
 
-	HandleJSONMember(value, "player_maxspeed", [&](const Value& value) {
-		params.playerMaxSpeed.Materialize(false) = ParsePlayerSpeed(value);
-	});
-	HandleJSONMember(value, "player_maxspeed_alt", [&](const Value& value) {
-		params.playerMaxSpeed.Materialize(true) = ParsePlayerSpeed(value);
-	});
+	UpdatePropertyFromJson(params.playerMaxSpeed, value, "player_maxspeed", false);
+	UpdatePropertyFromJson(params.playerMaxSpeed, value, "player_maxspeed_alt", false);
 
 	auto HandleReload = [&](const char* propName, bool altMode, bool emptied) {
 		HandleJSONMember(value, propName, [&](const Value& value) {
@@ -1466,6 +1458,19 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 		}
 	});
 
+	auto HandleReloadSubstitute = [&](const char* propName, bool altMode) {
+		HandleJSONMember(value, propName, [&](const Value& value) {
+			auto& reloadSubstitute = params.reloadSubstitute;
+
+			UpdatePropertyFromJson(reloadSubstitute.animIndex, value, "anim", altMode);
+			UpdatePropertyFromJson(reloadSubstitute.duration, value, "duration", altMode);
+			UpdatePropertyFromJson(reloadSubstitute.suspendLaser, value, "suspend_laser", altMode);
+		});
+	};
+
+	HandleReloadSubstitute("reload_substitute", false);
+	HandleReloadSubstitute("alt_reload_substitute", true);
+
 	UpdatePropertyFromJson(params.reloadAutostart, value, "reload_autostart");
 	UpdatePropertyFromJson(params.startInAltMode, value, "start_in_alt_mode");
 	UpdatePropertyFromJson(params.mirrorViewModel, value, "mirror_viewmodel");
@@ -1519,6 +1524,8 @@ void WeaponTemplateSystem::ParseWeaponTemplate(WeaponParameters& params, const r
 			ParseWeaponSoundScript(params.toolDenySound, value);
 		});
 		UpdatePropertyFromJson(params.toolDelayAfterDeny, value, "delay_after_deny");
+		UpdatePropertyFromJson(params.toolDenyMessage, value, "deny_message");
+		UpdatePropertyFromJson(params.toolAllowOutOfZone, value, "allow_out_of_zone");
 	});
 
 	auto HandleDropAmmo = [&](const char* propName, WeaponParameters::DropAmmoEnt& dropAmmo) {
@@ -1574,13 +1581,7 @@ bool WeaponTemplateSystem::ReadFromDocument(const Document &document, const char
 
 const char* WeaponTemplateSystem::MakeConstantString(const char* str)
 {
-	auto strIt = _stringSet.find(str);
-	if (strIt == _stringSet.end())
-	{
-		auto p = _stringSet.insert(str);
-		strIt = p.first;
-	}
-	return strIt->c_str();
+	return ::MakeStringInSet(_stringSet, str);
 }
 
 WeaponTemplateSystem g_WeaponTemplateSystem;

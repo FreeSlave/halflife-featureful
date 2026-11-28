@@ -39,9 +39,12 @@
 #include "error_collector.h"
 #include "weapons.h"
 #include "weapon_templates.h"
+#include "weapon_carry_categories.h"
 #include "ai_debug.h"
 
 #include <chrono>
+
+extern bool g_worldExists;
 
 ModFeatures g_modFeatures;
 
@@ -60,10 +63,8 @@ cvar_t handle_tiny_creatures = {"handle_tiny_creatures", "0"};
 
 ModFeatures::ModFeatures()
 {
-	memset(monsters, 0, sizeof(monsters));
 	memset(weapons, 0, sizeof(weapons));
 	memset(maxAmmos, 0, sizeof(maxAmmos));
-	monstersCount = 0;
 	maxAmmoCount = 0;
 
 	EnableDefaultWeapons();
@@ -82,7 +83,6 @@ ModFeatures::ModFeatures()
 	weapon_p_models = true;
 
 	alien_teleport_sound = false;
-	warpball_at_monster_center = true;
 
 	monsters_stop_attacking_dying_monsters = false;
 	monsters_delegate_squad_leadership = true;
@@ -151,7 +151,6 @@ bool ModFeatures::SetValue(const char *key, const char *value)
 		KEY_VALUE_DEF(satchels_pickable),
 		KEY_VALUE_DEF(weapon_p_models),
 		KEY_VALUE_DEF(alien_teleport_sound),
-		KEY_VALUE_DEF(warpball_at_monster_center),
 		KEY_VALUE_DEF(monsters_stop_attacking_dying_monsters),
 		KEY_VALUE_DEF(monsters_delegate_squad_leadership),
 		KEY_VALUE_DEF(monsters_eat_for_health),
@@ -323,6 +322,7 @@ bool ModFeatures::EnableWeapon(const char *name, bool enable)
 		WeaponNameAndId("throwable", WEAPON_THROWABLE),
 		WeaponNameAndId("camera", WEAPON_CAMERA),
 		WeaponNameAndId("radio", WEAPON_RADIO),
+		WeaponNameAndId("blowtorch", WEAPON_BTORCH),
 		WeaponNameAndId("tool", WEAPON_TOOL),
 	};
 
@@ -401,40 +401,6 @@ const char* ModFeatures::DeadHazModel() const
 		return "models/deadhaz.mdl";
 	else
 		return "models/player.mdl";
-}
-
-void ModFeatures::EnableMonster(const char *name)
-{
-	for (unsigned int i=0; i<monstersCount; ++i)
-	{
-		if (strcmp(monsters[i], name) == 0)
-		{
-			ALERT(at_warning, "Monster '%s' is already enabled\n", name);
-			return;
-		}
-	}
-
-	if (monstersCount >= ARRAYSIZE(monsters))
-	{
-		ALERT(at_error, "Can't enable monster '%s' due to monster count limit\n", name);
-		return;
-	}
-
-	strncpyEnsureTermination(monsters[monstersCount], name);
-	monstersCount++;
-}
-
-bool ModFeatures::IsMonsterEnabled(const char *name) const
-{
-	// TODO: optimize
-	for (unsigned int i=0; i<monstersCount; ++i)
-	{
-		if (strcmp(monsters[i], name) == 0)
-		{
-			return true;
-		}
-	}
-	return false;
 }
 
 bool ModFeatures::DoorsOpenInMoveDirection() const
@@ -566,53 +532,6 @@ void ReadEnabledWeapons()
 	g_engfuncs.pfnFreeFile( pMemFile );
 }
 
-void ReadEnabledMonsters()
-{
-	const char* fileName = "features/featureful_monsters.cfg";
-	int filePos = 0, fileSize;
-	byte *pMemFile = g_engfuncs.pfnLoadFileForMe(fileName, &fileSize);
-	if (!pMemFile)
-	{
-		g_modFeatures.EnableMonster("cleansuit_scientist");
-		g_modFeatures.EnableMonster("otis");
-		g_modFeatures.EnableMonster("babygarg");
-		g_modFeatures.EnableMonster("gonome");
-		g_modFeatures.EnableMonster("zombie_barney");
-		g_modFeatures.EnableMonster("zombie_soldier");
-		g_modFeatures.EnableMonster("human_grunt_ally");
-		g_modFeatures.EnableMonster("human_grunt_medic");
-		g_modFeatures.EnableMonster("human_grunt_torch");
-		g_modFeatures.EnableMonster("male_assassin");
-		g_modFeatures.EnableMonster("blkop_apache");
-		g_modFeatures.EnableMonster("blkop_osprey");
-		g_modFeatures.EnableMonster("pitdrone");
-		g_modFeatures.EnableMonster("shocktrooper");
-		g_modFeatures.EnableMonster("shockroach");
-		g_modFeatures.EnableMonster("voltigore");
-		g_modFeatures.EnableMonster("babyvoltigore");
-		g_modFeatures.EnableMonster("pitworm");
-		g_modFeatures.EnableMonster("geneworm");
-		g_modFeatures.EnableMonster("drillsergeant");
-		g_modFeatures.EnableMonster("recruit");
-		return;
-	}
-
-	ALERT(at_console, "Parsing enabled monsters from %s\n", fileName);
-
-	char buffer[128];
-	memset(buffer, 0, sizeof(buffer));
-	while( memfgets( pMemFile, fileSize, filePos, buffer, sizeof(buffer)-1 ) )
-	{
-		char* monsterName = TryConsumeToken(buffer, sizeof(buffer));
-		if (monsterName)
-		{
-			ALERT(at_console, "Enabling monster '%s'\n", monsterName);
-			g_modFeatures.EnableMonster(monsterName);
-		}
-	}
-	g_engfuncs.pfnFreeFile( pMemFile );
-}
-
 void ReadServerFeatures()
 {
 	const char* fileName = "features/featureful_server.cfg";
@@ -722,7 +641,47 @@ void ReadAmmoAmounts()
 			}
 			else
 			{
-				ALERT(at_warning, "Key '%s' without value!\n", key);
+				ALERT(at_warning, "%s: key '%s' without a value!\n", fileName, key);
+			}
+		}
+	}
+}
+
+void ReadWeaponCarryCategories()
+{
+	g_WeaponCarryCategories.Reset();
+
+	const char* fileName = "features/weapon_carry_categories.cfg";
+	int filePos = 0, fileSize;
+	byte *pMemFile = g_engfuncs.pfnLoadFileForMe( fileName, &fileSize );
+	if (!pMemFile)
+		return;
+
+	ALERT(at_console, "Parsing weapon carry categories from %s\n", fileName);
+
+	char buffer[512];
+	memset(buffer, 0, sizeof(buffer));
+
+	while (memfgets( pMemFile, fileSize, filePos, buffer, sizeof(buffer)-1 ))
+	{
+		char* key = nullptr;
+		char* value = nullptr;
+		TryConsumeKeyAndValue(buffer, sizeof(buffer), key, value);
+
+		if (key)
+		{
+			if (value)
+			{
+				const int category = atoi(value);
+				const int weaponId = GetWeaponIdByName(key);
+				if (weaponId < 0)
+					continue;
+
+				g_WeaponCarryCategories.SetWeaponCategory(weaponId, category);
+			}
+			else
+			{
+				ALERT(at_warning, "%s: key '%s' without a value!\n", fileName, key);
 			}
 		}
 	}
@@ -812,6 +771,7 @@ cvar_t npc_patrol = { "npc_patrol", "1", FCVAR_SERVER };
 cvar_t npc_vanilla_kick_behavior = { "npc_vanilla_kick_behavior", "0", FCVAR_SERVER };
 cvar_t npc_report_fire_animevents = { "npc_report_fire_animevents", "0", FCVAR_SERVER };
 cvar_t npc_idlesound_requires_pvs = { "npc_idlesound_requires_pvs", "0", FCVAR_SERVER };
+cvar_t npc_checklocalmove_tracehull = {"npc_checklocalmove_tracehull", "0", FCVAR_SERVER};
 
 cvar_t mp_chattime	= { "mp_chattime","10", FCVAR_SERVER };
 
@@ -821,6 +781,7 @@ cvar_t grenade_jump = { "grenade_jump","1", FCVAR_SERVER };
 
 cvar_t findnearestnodefix = { "findnearestnodefix", "1", FCVAR_SERVER };
 cvar_t nodegraph_distinfo_sort_fix = {"nodegraph_distinfo_sort_fix", "1", FCVAR_SERVER};
+cvar_t nodegraph_linknodes_retry = {"nodegraph_linknodes_retry", "0", FCVAR_SERVER};
 
 cvar_t keepinventory	= { "mp_keepinventory","0", FCVAR_SERVER }; // keep inventory across level transitions in multiplayer coop
 
@@ -1256,6 +1217,58 @@ void PrintSkillReplacementForEntTemplate()
 	}
 }
 
+void PrintPointContents()
+{
+	if (!g_worldExists)
+	{
+		ALERT(at_error, "The map is not running!\n");
+		return;
+	}
+
+	const int argc = CMD_ARGC();
+	if (argc < 4)
+	{
+		ALERT(at_console, "Usage: %s <x> <y> <z>\n", CMD_ARGV(0));
+		return;
+	}
+
+	const float x = atof(CMD_ARGV(1));
+	const float y = atof(CMD_ARGV(2));
+	const float z = atof(CMD_ARGV(3));
+
+	const int contents = UTIL_PointContents(Vector(x, y, z));
+	const char* contentsStr = nullptr;
+	switch(contents)
+	{
+	case CONTENTS_EMPTY:
+		contentsStr = "empty";
+		break;
+	case CONTENTS_SOLID:
+		contentsStr = "solid";
+		break;
+	case CONTENTS_WATER:
+		contentsStr = "water";
+		break;
+	case CONTENTS_SLIME:
+		contentsStr = "slime";
+		break;
+	case CONTENTS_LAVA:
+		contentsStr = "lava";
+		break;
+	case CONTENTS_SKY:
+		contentsStr = "sky";
+		break;
+	case CONTENTS_LADDER:
+		contentsStr = "ladder";
+		break;
+	}
+
+	if (contentsStr)
+		ALERT(at_console, "Point contents at (%g, %g, %g) is %s\n", x, y, z, contentsStr);
+	else
+		ALERT(at_console, "Point contents at (%g, %g, %g) is %d\n", x, y, z, contents);
+}
+
 static void CVAR_REGISTER_INTEGER( cvar_t* cvar, int value )
 {
 	char valueStr[12];
@@ -1298,6 +1311,8 @@ void ProvideSkillFallbacks()
 	g_SkillData.ProvideFallback("apache_rockets_and_gun", 0.0f, 1.0f, 1.0f);
 	g_SkillData.ProvideFallback("apache_rocket_reload_time", 10.0f);
 	g_SkillData.ProvideFallback("apache_rocket_delay", 0.5f);
+
+	g_SkillData.ProvideFallback("archer_delay_zap", FloatRange(2.5f, 7.0f));
 
 	g_SkillData.ProvideFallbackWithFactor("babycrab_health", "headcrab_health", 0.25f);
 	g_SkillData.ProvideFallbackWithFactor("babycrab_dmg_bite", "headcrab_dmg_bite", 0.3f);
@@ -1450,6 +1465,9 @@ void ProvideSkillFallbacks()
 	g_SkillData.ProvideFallback("soda", 1.0f);
 	g_SkillData.ProvideFallback("vortigaunt_armor_charge", "battery");
 
+	g_SkillData.ProvideFallback("healthcharger_rate", 1.0f);
+	g_SkillData.ProvideFallback("suitcharger_rate", 1.0f);
+
 	g_SkillData.ProvideFallback("monster_head", 2.0f);
 	g_SkillData.ProvideFallback("monster_chest", 1.0f);
 	g_SkillData.ProvideFallback("monster_stomach", 1.0f);
@@ -1498,8 +1516,14 @@ void ProvideSkillFallbacks()
 	g_SkillData.ProvideFallback("antidote_time", 10.0f);
 	g_SkillData.ProvideFallback("antirad_time", 10.0f);
 	g_SkillData.ProvideFallback("adrenaline_health", 25.0f);
+	g_SkillData.ProvideFallback("adrenaline_duration", 3.0f);
+	g_SkillData.ProvideFallback("adrenaline_deathsaves", 1.0f);
 
 	g_SkillData.ProvideFallback("eyescanner_sentence_delay", 0.0f);
+
+	g_SkillData.ProvideFallback("dead_takedamage_factor", 0.1f);
+
+	g_SkillData.ProvideFallback("gib_life", 25.0f);
 }
 
 void ParseSkillCfg(const char* fileName)
@@ -1617,7 +1641,6 @@ static void ExecuteServerCommand(const char* pfile, int size)
 void GameDLLInit()
 {
 	ReadServerFeatures();
-	ReadEnabledMonsters();
 	ReadEnabledWeapons();
 	ReadMaxAmmos();
 	ReadAmmoAmounts();
@@ -1682,6 +1705,7 @@ void GameDLLInit()
 	CVAR_REGISTER( &npc_vanilla_kick_behavior );
 	CVAR_REGISTER( &npc_report_fire_animevents );
 	CVAR_REGISTER( &npc_idlesound_requires_pvs );
+	CVAR_REGISTER( &npc_checklocalmove_tracehull );
 
 	CVAR_REGISTER( &teamplay );
 	CVAR_REGISTER( &fraglimit );
@@ -1746,6 +1770,7 @@ void GameDLLInit()
 
 	CVAR_REGISTER( &findnearestnodefix );
 	CVAR_REGISTER( &nodegraph_distinfo_sort_fix );
+	CVAR_REGISTER( &nodegraph_linknodes_retry );
 
 	CVAR_REGISTER_BOOLEAN(&corpse_player_collision_fix, g_modFeatures.corpse_player_collision_fix);
 	CVAR_REGISTER_BOOLEAN(&doors_open_in_move_direction, g_modFeatures.doors_open_in_move_direction);
@@ -1794,6 +1819,7 @@ void GameDLLInit()
 	g_engfuncs.pfnAddServerCommand("force_schedule_fail", ForceScheduleFail);
 	g_engfuncs.pfnAddServerCommand("get_skill_for_entity_template", PrintSkillReplacementForEntTemplate);
 	g_engfuncs.pfnAddServerCommand("get_skill", PrintSkillVariable);
+	g_engfuncs.pfnAddServerCommand("point_contents", PrintPointContents);
 }
 
 bool ItemsPickableByTouch()

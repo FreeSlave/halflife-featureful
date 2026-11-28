@@ -39,6 +39,7 @@
 
 bool g_fIsXash3D = false;
 bool g_hasCorrectShouldCollide = false;
+bool g_worldExists = false;
 
 void EntvarsKeyvalue( entvars_t *pev, KeyValueData *pkvd );
 
@@ -117,6 +118,8 @@ void OnFreeEntPrivateData(edict_s* pEdict)
 		ClearPrecachedModels();
 		ClearPrecachedSounds();
 		ResetScheduleWatchers();
+
+		g_worldExists = false;
 	}
 }
 
@@ -478,7 +481,12 @@ int DispatchRestore( edict_t *pent, SAVERESTOREDATA *pSaveData, int globalEntity
 			}
 		}
 
-		if( pEntity->ObjectCaps() & FCAP_MUST_SPAWN )
+		bool mustSpawn = FBitSet(pEntity->ObjectCaps(), FCAP_MUST_SPAWN);
+		// ObjectCaps might have called GetCacheableEntTemplate. Mark templates as not checked
+		pEntity->m_entTemplateChecked = false;
+		pEntity->m_ownerEntTemplateChecked = false;
+
+		if (mustSpawn)
 		{
 			pEntity->Restore( restoreHelper );
 			pEntity->Spawn();
@@ -641,12 +649,6 @@ int CBaseEntity::TakeHealth(CBaseEntity *pHealer, float flHealth, int healType )
 	return (int)flHealth;
 }
 
-void CBaseEntity::SetNonLethalHealthThreshold()
-{
-	if (m_healthMinThreshold <= 0.0f)
-		m_healthMinThreshold = 1.0f;
-}
-
 DamageInfo CBaseEntity::TransformDamageInfo(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& inputDamageInfo)
 {
 	if (inputDamageInfo.ignoreTransform)
@@ -734,8 +736,9 @@ TakeDamageResult CBaseEntity::TakeDamage( entvars_t *pevInflictor, entvars_t *pe
 		pev->velocity = pev->velocity + vecDir * flForce;
 	}
 
-	if (ApplyDamageToHealth(damageInfo.damage, pevAttacker))
-		takeDamageResult.SetTookDamageToHealth();
+	PainReaction(damageInfo);
+
+	ApplyDamageToHealth(damageInfo, pevAttacker, takeDamageResult);
 
 	if( pev->health <= 0 )
 	{
@@ -801,6 +804,9 @@ TYPEDESCRIPTION	CBaseEntity::m_SaveData[] =
 	DEFINE_FIELD( CBaseEntity, m_prevRenderColor, FIELD_VECTOR ),
 	DEFINE_FIELD( CBaseEntity, m_prevRenderFx, FIELD_SHORT ),
 	DEFINE_FIELD( CBaseEntity, m_prevRenderMode, FIELD_SHORT ),
+
+	DEFINE_FIELD( CBaseEntity, m_flTouchedByJumpPad, FIELD_TIME ),
+	DEFINE_FIELD( CBaseEntity, m_flNextPainTime, FIELD_TIME ),
 };
 
 void CBaseEntity::KeyValue(KeyValueData* pkvd)
@@ -974,13 +980,16 @@ bool CBaseEntity::EmitSoundScriptSelectedSample(const SoundScript* soundScript, 
 
 		paramsOverride.ApplyOverride(channel, volume, attenuation, pitch);
 
+		int pitchValue = RandomizeNumberFromRange(pitch);
+		pitchValue = clamp(pitchValue, 0, 255);
+
 		if (IsProbablySentenceGroup(sample))
 		{
-			return SENTENCEG_PlayRndSz(edict(), sample, RandomizeNumberFromRange(volume), attenuation, flags, RandomizeNumberFromRange(pitch), soundScript->channel) >= 0;
+			return SENTENCEG_PlayRndSz(edict(), sample, RandomizeNumberFromRange(volume), attenuation, flags, pitchValue, soundScript->channel) >= 0;
 		}
 		else
 		{
-			return EmitSoundDyn(soundScript->channel, sample, RandomizeNumberFromRange(volume), attenuation, flags, RandomizeNumberFromRange(pitch));
+			return EmitSoundDyn(soundScript->channel, sample, RandomizeNumberFromRange(volume), attenuation, flags, pitchValue);
 		}
 	}
 	return false;
@@ -1173,12 +1182,14 @@ const Visual* CBaseEntity::RegisterVisual(const NamedVisual &defaultVisual, bool
 void CBaseEntity::RegisterVisualAsMineOwn(const NamedVisual &visual)
 {
 	// Precache custom model if it's defined in the own_visual of my entity template
-	const char* myModel = MyOwnModel(nullptr);
+	const char* myModel = MyOwnModel();
+	bool doPrecache = true;
 	if (myModel)
 	{
 		PRECACHE_MODEL(myModel);
+		doPrecache = false;
 	}
-	RegisterVisual(visual);
+	RegisterVisual(visual, doPrecache);
 }
 
 void CBaseEntity::AssignEntityOverrides(EntityOverrides entityOverrides)
@@ -1328,14 +1339,14 @@ bool CBaseEntity::ShouldAutoPrecacheSounds()
 	return false;
 }
 
-void CBaseEntity::SetMyHealth(const float defaultHealth)
+void CBaseEntity::SetMyHealth()
 {
 	const EntTemplate* entTemplate = GetMyEntTemplate();
 	//if (!pev->health) {
 		if (entTemplate && entTemplate->IsHealthDefined())
 			pev->health = GetSkillValue(entTemplate->GetHealth());
 		else
-			pev->health = defaultHealth;
+			pev->health = DefaultHealth();
 	//}
 
 	if (entTemplate)
@@ -1378,7 +1389,7 @@ const Visual* CBaseEntity::MyOwnVisual()
 	return nullptr;
 }
 
-const char* CBaseEntity::MyOwnModel(const char *defaultModel)
+const char* CBaseEntity::MyOwnModel()
 {
 	if (!FStringNull(pev->model))
 		return STRING(pev->model);
@@ -1387,27 +1398,19 @@ const char* CBaseEntity::MyOwnModel(const char *defaultModel)
 	if (ownVisual && ownVisual->model)
 		return ownVisual->model;
 
-	return defaultModel;
+	return DefaultModel();
 }
 
-void CBaseEntity::SetMyModel(const char *defaultModel)
+void CBaseEntity::SetMyModel()
 {
 	ApplyVisual(MyOwnVisual());
 
 	if (FStringNull(pev->model))
 	{
+		const char* defaultModel = DefaultModel();
 		if (defaultModel)
 			SET_MODEL(ENT(pev), defaultModel);
 	}
-}
-
-void CBaseEntity::PrecacheMyModel(const char *defaultModel)
-{
-	const char* myModel = MyOwnModel(defaultModel);
-	if (myModel)
-		PRECACHE_MODEL(myModel);
-
-	PrecacheRegenAndPowerShield();
 }
 
 void CBaseEntity::PrecacheRegenAndPowerShield()
@@ -1467,6 +1470,22 @@ void CBaseEntity::PrecacheRegenAndPowerShield()
 						  activeRegenUpdateSoundScript);
 }
 
+void CBaseEntity::PrecacheEntityResources()
+{
+	const char* myModel = MyOwnModel();
+	if (myModel)
+		PRECACHE_MODEL(myModel);
+
+	PrecacheRegenAndPowerShield();
+	PrecacheEntTemplateResources();
+}
+
+void CBaseEntity::PrecacheEntityResourcesWithOwnVisual(const NamedVisual &visual)
+{
+	RegisterVisualAsMineOwn(visual);
+	PrecacheEntTemplateResources();
+}
+
 int CBaseEntity::Save( CSave &save )
 {
 	if( save.WriteEntVars( "ENTVARS", pev ) )
@@ -1502,9 +1521,29 @@ static void PrecacheSequenceSounds(CBaseEntity* pEntity, bool precacheSounds, bo
 	if (!precacheSounds && !precacheSoundScripts)
 		return;
 
-	void *pmodel = GET_MODEL_PTR( pEntity->edict() );
+	void *pmodel = GET_MODEL_PTR(pEntity->edict());
 	if (!pmodel)
-		return;
+	{
+		// Doesn't have a model? It means entity is not spawned yet. Assign a model temporarily
+		// NOTE: This must happen AFTER the model has been precached!
+		const char* model = pEntity->MyOwnModel();
+		if (model)
+		{
+			string_t smodel = pEntity->pev->model;
+			int modelIndex = pEntity->pev->modelindex;
+
+			SET_MODEL(pEntity->edict(), model);
+			pmodel = GET_MODEL_PTR(pEntity->edict());
+
+			pEntity->pev->model = smodel;
+			pEntity->pev->modelindex = modelIndex;
+
+			if (!pmodel)
+				return;
+		}
+		else
+			return;
+	}
 
 	studiohdr_t *pstudiohdr = (studiohdr_t *)pmodel;
 	for( int i = 0; i < pstudiohdr->numseq; i++ )
@@ -1610,7 +1649,6 @@ void CBaseEntity::PrecacheChildren(const char *childDefaultClassname, bool rever
 					pMonster->m_reverseRelationship = reverseRelationship;
 				}
 				pEntity->Precache();
-				pEntity->PrecacheEntTemplateResources();
 
 				// TODO: children might have different sizes. For now report the largest
 				if (vecMin || vecMax)
@@ -1769,11 +1807,6 @@ void CBaseEntity::FillKeyValues(const std::map<std::string, std::string>* parame
 	}
 }
 
-void CBaseEntity::Activate()
-{
-	PrecacheEntTemplateResources();
-}
-
 // Initialize absmin & absmax to the appropriate box
 void SetObjectCollisionBox(entvars_t *pev, CBaseEntity* pEntity)
 {
@@ -1787,10 +1820,10 @@ void SetObjectCollisionBox(entvars_t *pev, CBaseEntity* pEntity)
 		max = 0;
 		for( i = 0; i < 3; i++ )
 		{
-			v = fabs( ( (float *)pev->mins )[i] );
+			v = std::fabs( ( (float *)pev->mins )[i] );
 			if( v > max )
 				max = v;
-			v = fabs( ( (float *)pev->maxs )[i] );
+			v = std::fabs( ( (float *)pev->maxs )[i] );
 			if( v > max )
 				max = v;
 		}
@@ -2232,6 +2265,132 @@ void CBaseEntity::ApplyPunchAngle(const Vector &punchAngle)
 		pev->punchangle.y = punchAngle.y;
 	if (punchAngle.z)
 		pev->punchangle.z = punchAngle.z;
+}
+
+extern cvar_t npc_vanilla_kick_behavior;
+
+bool CBaseEntity::IsKnockableByTraceHullAttack(bool attackerInScriptedSequence)
+{
+	if (FBitSet(pev->flags, FL_MONSTER|FL_CLIENT))
+		return true;
+	else if (pev->movetype == MOVETYPE_PUSHSTEP)
+		return true;
+	else if (npc_vanilla_kick_behavior.value == 0)
+	{
+		return attackerInScriptedSequence && FClassnameIs(pev, "func_door_rotating");
+	}
+	else if (npc_vanilla_kick_behavior.value >= 2)
+	{
+		return attackerInScriptedSequence;
+	}
+	else if (npc_vanilla_kick_behavior.value > 0)
+	{
+		return true;
+	}
+	return false;
+}
+
+bool CBaseEntity::SetTraceHullAttackParamsFromTemplate(int eventIndex, TraceHullAttackParams& params)
+{
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const EntTemplate::TraceHullAttack* attack = entTemplate->GetTraceHullAttackForEvent(eventIndex);
+		if (attack)
+		{
+			if (attack->distance)
+			{
+				params.distance = *attack->distance;
+			}
+			if (attack->height)
+			{
+				if (attack->heightIsFactor)
+					params.height = pev->size.z * *attack->height;
+				else
+					params.height = *attack->height;
+			}
+
+			attack->punchAngle.UpdateVector(params.punchAngle);
+
+			{
+				const EntTemplate::TraceHullAttack::Knock& knock = attack->knock;
+				if (knock.forward)
+				{
+					params.knockForward = *knock.forward;
+				}
+				if (knock.right)
+				{
+					params.knockRight = *knock.right;
+				}
+				if (knock.up)
+				{
+					params.knockUp = *knock.up;
+				}
+				if (!indeterminate(knock.playerOnly))
+				{
+					params.knockPlayerOnly = (bool)knock.playerOnly;
+				}
+			}
+
+			ApplyDamageInfoPatch(params.damageInfo, attack->damageInfo);
+
+			if (!indeterminate(attack->spawnBlood))
+			{
+				params.spawnBlood = (bool)attack->spawnBlood;
+			}
+
+			if (!attack->hitSoundScript.empty())
+			{
+				params.hitSoundScript = attack->hitSoundScript.c_str();
+			}
+			if (!attack->missSoundScript.empty())
+			{
+				params.missSoundScript = attack->missSoundScript.c_str();
+			}
+			if (!attack->soundScript.empty())
+			{
+				params.soundScript = attack->soundScript.c_str();
+			}
+			params.soundScriptChance = attack->soundScriptChance;
+
+			return true;
+		}
+	}
+	return false;
+}
+
+TakeDamageResult CBaseEntity::ImitateTraceHullAttack(CBaseEntity* pHurt, const TraceHullAttackParams& params, const Vector forward, const Vector right, const Vector up)
+{
+	pHurt->ApplyPunchAngle(params.punchAngle);
+
+	const bool applyKnock = params.knockPlayerOnly ? pHurt->IsPlayer() : FBitSet(pHurt->pev->flags, FL_MONSTER|FL_CLIENT);
+	if (applyKnock)
+	{
+		pHurt->pev->velocity = pHurt->pev->velocity +
+							   forward * params.knockForward +
+							   right * params.knockRight +
+							   up * params.knockUp;
+	}
+
+	TakeDamageResult takeDamageResult = pHurt->TakeDamage( pev, pev, params.damageInfo );
+
+	if (params.spawnBlood && takeDamageResult.TookDamageToHealth())
+	{
+		const int bloodColor = pHurt->BloodColor();
+		if (bloodColor != DONT_BLEED)
+		{
+			const Vector startPoint = Center();
+			const Vector targetPoint = pHurt->Center();
+			TraceResult tr;
+			UTIL_TraceLine(startPoint, targetPoint, dont_ignore_monsters, edict(), &tr);
+			if (tr.pHit == pHurt->edict())
+			{
+				SendBloodEffect(tr.vecEndPos, (startPoint - targetPoint).Normalize(), bloodColor, 25);
+			}
+		}
+	}
+
+	return takeDamageResult;
 }
 
 void CBaseEntity::InsertAISound(int iType, const Vector &vecOrigin, int iVolume, float flDuration)
@@ -3102,7 +3261,7 @@ bool CheckTakeDamageConditions(const EntTemplate::DamageConditions& conditions, 
 		if (relToAttacker == R_NO && relToInitiator == R_NO)
 			return (attackAffinity & EntTemplate::DamageConditions::NEUTRAL) != 0;
 
-		const bool atLeastOneIsAlly = (relToAttacker == R_NO && relToInitiator == R_AL) || (relToAttacker == R_AL && relToInitiator == R_NO);
+		const bool atLeastOneIsAlly = (relToAttacker == R_NO && relToInitiator == R_AL) || (relToAttacker == R_AL && relToInitiator == R_NO) || (relToAttacker == R_AL && relToInitiator == R_AL);
 		if (atLeastOneIsAlly && (attackAffinity & EntTemplate::DamageConditions::FRIENDLY))
 			return true;
 

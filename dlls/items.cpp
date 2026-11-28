@@ -37,6 +37,23 @@ class CWorldItem : public CBaseEntity
 public:
 	void KeyValue( KeyValueData *pkvd ) override;
 	void Spawn() override;
+	void Precache() override;
+	const char* ItemName()
+	{
+		switch(m_iType)
+		{
+		case 44:
+			return "item_battery";
+		case 42:
+			return "item_antidote";
+		case 43:
+			return "item_security";
+		case 45:
+			return "item_suit";
+		default:
+			return nullptr;
+		}
+	}
 	int m_iType;
 };
 
@@ -55,36 +72,40 @@ void CWorldItem::KeyValue( KeyValueData *pkvd )
 
 void CWorldItem::Spawn()
 {
-	CBaseEntity *pEntity = NULL;
+	Precache();
 
-	switch( m_iType ) 
-	{
-	case 44: // ITEM_BATTERY:
-		pEntity = CBaseEntity::Create( "item_battery", pev->origin, pev->angles );
-		break;
-	case 42: // ITEM_ANTIDOTE:
-		pEntity = CBaseEntity::Create( "item_antidote", pev->origin, pev->angles );
-		break;
-	case 43: // ITEM_SECURITY:
-		pEntity = CBaseEntity::Create( "item_security", pev->origin, pev->angles );
-		break;
-	case 45: // ITEM_SUIT:
-		pEntity = CBaseEntity::Create( "item_suit", pev->origin, pev->angles );
-		break;
-	}
+	EntityOverrides entityOverrides;
+	entityOverrides.entTemplate = m_entTemplate;
 
-	if( !pEntity )
+	const char* itemName = ItemName();
+
+	if (itemName)
 	{
-		ALERT( at_console, "unable to create world_item %d\n", m_iType );
+		CBaseEntity *pEntity = CBaseEntity::Create(itemName, pev->origin, pev->angles, nullptr, entityOverrides);
+		if (pEntity)
+		{
+			pEntity->pev->target = pev->target;
+			pEntity->pev->targetname = pev->targetname;
+			pEntity->pev->spawnflags = pev->spawnflags;
+		}
 	}
 	else
 	{
-		pEntity->pev->target = pev->target;
-		pEntity->pev->targetname = pev->targetname;
-		pEntity->pev->spawnflags = pev->spawnflags;
+		ALERT(at_warning, "%s: unknown item type: %d\n", STRING(pev->classname), m_iType);
 	}
 
-	REMOVE_ENTITY( edict() );
+	REMOVE_ENTITY(edict());
+}
+
+void CWorldItem::Precache()
+{
+	const char* itemName = ItemName();
+	if (itemName)
+	{
+		EntityOverrides entityOverrides;
+		entityOverrides.entTemplate = m_entTemplate;
+		UTIL_PrecacheOther(itemName, entityOverrides);
+	}
 }
 
 class CItemRandomProxy : public CPointEntity
@@ -190,7 +211,7 @@ TYPEDESCRIPTION CItemRandom::m_SaveData[] =
 	DEFINE_FIELD( CItemRandom, m_itemCount, FIELD_INTEGER ),
 	DEFINE_FIELD( CItemRandom, m_randomSeed, FIELD_INTEGER ),
 };
-IMPLEMENT_SAVERESTORE( CItemRandom, CBaseEntity )
+IMPLEMENT_SAVERESTORE( CItemRandom, CPointEntity )
 
 bool CItemRandom::IsAppropriateItemName(const char *name)
 {
@@ -399,6 +420,11 @@ bool CPickup::IsLockedByMaster()
 	return m_sMaster && !UTIL_IsMasterTriggered(m_sMaster, nullptr);
 }
 
+bool CPickup::CanShowObjectHint()
+{
+	return !FBitSet(pev->effects, EF_NODRAW);
+}
+
 bool CPickup::IsUsefulToDisplayHint(CBaseEntity* pPlayer)
 {
 	if (pPlayer->IsPlayer())
@@ -585,13 +611,14 @@ public:
 	void Spawn() override
 	{
 		Precache();
-		SetMyModel( "models/w_suit.mdl" );
+		SetMyModel();
 		CItem::Spawn();
 	}
 	void Precache() override
 	{
-		PrecacheMyModel( "models/w_suit.mdl" );
+		PrecacheEntityResources();
 	}
+	const char* DefaultModel() override { return "models/w_suit.mdl"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override
 	{
 		if( pPlayer->HasSuit() )
@@ -628,14 +655,15 @@ public:
 	void Spawn() override
 	{
 		Precache();
-		SetMyModel( DefaultModel() );
+		SetMyModel();
 		CItem::Spawn();
 	}
 	void Precache() override
 	{
-		PrecacheMyModel( DefaultModel() );
+		PrecacheEntityResources();
 		RegisterAndPrecacheSoundScript(pickupSoundScript, Items::pickupSoundScript);
 	}
+	const char* DefaultModel() override { return "models/w_battery.mdl"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override
 	{
 		if( ( pPlayer->pev->armorvalue < pPlayer->MaxArmor() ) && pPlayer->HasSuit() )
@@ -668,7 +696,6 @@ public:
 		return false;
 	}
 protected:
-	virtual const char* DefaultModel() { return "models/w_battery.mdl"; }
 	virtual bool ShouldSetSuitUpdate() { return true; }
 	virtual int DefaultCapacity() { return GetSkillValue("battery"); }
 };
@@ -677,8 +704,9 @@ LINK_ENTITY_TO_CLASS( item_battery, CItemBattery )
 
 class CItemArmorVest : public CItemBattery
 {
-protected:
+public:
 	const char* DefaultModel() override { return "models/barney_vest.mdl"; }
+protected:
 	bool ShouldSetSuitUpdate() override { return false; }
 	int DefaultCapacity() override { return 60; }
 };
@@ -687,8 +715,9 @@ LINK_ENTITY_TO_CLASS( item_armorvest, CItemArmorVest )
 
 class CItemHelmet : public CItemBattery
 {
-protected:
+public:
 	const char* DefaultModel() override { return "models/barney_helmet.mdl"; }
+protected:
 	bool ShouldSetSuitUpdate() override { return false; }
 	int DefaultCapacity() override { return 40; }
 };
@@ -701,17 +730,18 @@ public:
 	void Spawn() override
 	{
 		Precache();
-		SetMyModel( "models/w_antidote.mdl" );
+		SetMyModel();
 		CItem::Spawn();
 	}
 	void Precache() override
 	{
-		PrecacheMyModel( "models/w_antidote.mdl" );
+		PrecacheEntityResources();
 		if (!FStringNull(pev->noise))
 			PRECACHE_SOUND( STRING(pev->noise) );
 		else
 			RegisterAndPrecacheSoundScript(pickupSoundScript);
 	}
+	const char* DefaultModel() override { return "models/w_antidote.mdl"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override
 	{
 		const int maxCount = g_InventorySpec.GetAntidoteSpec().maxCount;
@@ -746,14 +776,15 @@ public:
 	void Spawn() override
 	{
 		Precache();
-		SetMyModel( "models/w_rad.mdl" );
+		SetMyModel();
 		CItem::Spawn();
 	}
 	void Precache() override
 	{
-		PrecacheMyModel( "models/w_rad.mdl" );
+		PrecacheEntityResources();
 		RegisterAndPrecacheSoundScript(pickupSoundScript);
 	}
+	const char* DefaultModel() override { return "models/w_rad.mdl"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override
 	{
 		const int maxCount = g_InventorySpec.GetRadcanSpec().maxCount;
@@ -788,14 +819,15 @@ public:
 	void Spawn() override
 	{
 		Precache();
-		SetMyModel( "models/w_adrenaline.mdl" );
+		SetMyModel();
 		CItem::Spawn();
 	}
 	void Precache() override
 	{
-		PrecacheMyModel( "models/w_adrenaline.mdl" );
+		PrecacheEntityResources();
 		RegisterAndPrecacheSoundScript(pickupSoundScript);
 	}
+	const char* DefaultModel() override { return "models/w_adrenaline.mdl"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override
 	{
 		const int maxCount = g_InventorySpec.GetAdrenalineSpec().maxCount;
@@ -829,15 +861,16 @@ class CItemSecurity : public CItem
 	void Spawn() override
 	{
 		Precache();
-		SetMyModel( "models/w_security.mdl" );
+		SetMyModel();
 		CItem::Spawn();
 	}
 	void Precache() override
 	{
-		PrecacheMyModel( "models/w_security.mdl" );
+		PrecacheEntityResources();
 		if (!FStringNull(pev->noise))
 			PRECACHE_SOUND( STRING(pev->noise) );
 	}
+	const char* DefaultModel() override { return "models/w_security.mdl"; }
 	void KeyValue(KeyValueData* pkvd) override
 	{
 		if (FStrEq(pkvd->szKeyName, "hudname"))
@@ -871,7 +904,7 @@ public:
 	void Spawn() override
 	{
 		Precache();
-		SetMyModel("models/w_security.mdl");
+		SetMyModel();
 		CItem::Spawn();
 	}
 	void Precache() override
@@ -892,11 +925,12 @@ public:
 			}
 		}
 
-		if (!MyOwnModel(nullptr))
+		if (!MyOwnModel())
 		{
 			ALERT(at_console, "%s without model defined! Fallbacking to the security card model\n", STRING(pev->classname));
+			pev->model = MAKE_STRING("models/w_security.mdl");
 		}
-		PrecacheMyModel("models/w_security.mdl");
+		PrecacheEntityResources();
 		RegisterAndPrecacheSoundScript(Items::inventoryPickupSoundScript);
 		if (!FStringNull(pev->noise))
 			PRECACHE_SOUND( STRING(pev->noise) );
@@ -971,13 +1005,14 @@ class CItemLongJump : public CItem
 	void Spawn() override
 	{ 
 		Precache();
-		SetMyModel( "models/w_longjump.mdl" );
+		SetMyModel();
 		CItem::Spawn();
 	}
 	void Precache() override
 	{
-		PrecacheMyModel( "models/w_longjump.mdl" );
+		PrecacheEntityResources();
 	}
+	const char* DefaultModel() override { return "models/w_longjump.mdl"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override
 	{
 		if( pPlayer->m_fLongJump )
@@ -1011,7 +1046,7 @@ public:
 	void Spawn() override
 	{
 		Precache();
-		SetMyModel(DefaultModel());
+		SetMyModel();
 		CItem::Spawn();
 	}
 	void Precache() override
@@ -1028,10 +1063,10 @@ public:
 			g_checkedFlashligthModel = true;
 		}
 
-		PrecacheMyModel (DefaultModel());
+		PrecacheEntityResources();
 		RegisterAndPrecacheSoundScript(pickupSoundScript, Items::pickupSoundScript);
 	}
-	const char* DefaultModel()
+	const char* DefaultModel() override
 	{
 		if (g_hasFlashlightModel)
 			return FLASHLIGHT_MODEL;
@@ -1064,13 +1099,14 @@ public:
 	void Spawn() override
 	{
 		Precache();
-		SetMyModel("sprites/iunknown.spr");
+		SetMyModel();
 		CItem::Spawn();
 	}
 	void Precache() override
 	{
-		PrecacheMyModel("sprites/iunknown.spr");
+		PrecacheEntityResources();
 	}
+	const char* DefaultModel() override { return "sprites/iunknown.spr"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override
 	{
 		if (g_modFeatures.suit_light_allow_both)
@@ -1104,6 +1140,7 @@ public:
 
 	void Spawn() override;
 	void Precache() override;
+
 	void KeyValue(KeyValueData* pkvd) override;
 	int	ObjectCaps() override;
 
@@ -1126,13 +1163,10 @@ IMPLEMENT_SAVERESTORE(CItemGeneric, CBaseAnimating)
 void CItemGeneric::Spawn()
 {
 	Precache();
+	SetMyModel();
 	if (FStringNull(pev->model))
 	{
-		ALERT(at_console, "Spawning item_generic without model!\n");
-	}
-	else
-	{
-		SET_MODEL(ENT(pev), STRING(pev->model));
+		ALERT(at_console, "Spawning %s without model!\n", STRING(pev->classname));
 	}
 
 	if (FBitSet(pev->spawnflags, SF_ITEM_GENERIC_APPLY_GRAVITY))
@@ -1171,8 +1205,7 @@ void CItemGeneric::Spawn()
 
 void CItemGeneric::Precache()
 {
-	if (!FStringNull(pev->model))
-		PRECACHE_MODEL(STRING(pev->model));
+	PrecacheEntityResources();
 }
 
 void CItemGeneric::KeyValue(KeyValueData* pkvd)
@@ -1196,7 +1229,14 @@ int CItemGeneric::ObjectCaps()
 
 void CItemGeneric::SetObjectCollisionBox()
 {
-	if (FBitSet(pev->spawnflags, SF_ITEM_GENERIC_APPLY_GRAVITY))
+	Vector mins, maxs;
+	if (ExtractBbox(pev->sequence, mins, maxs))
+	{
+		const float scale = pev->scale > 0.0f ? pev->scale : 1.0f;
+		pev->absmin = pev->origin + mins * scale;
+		pev->absmax = pev->origin + maxs * scale;
+	}
+	else if (FBitSet(pev->spawnflags, SF_ITEM_GENERIC_APPLY_GRAVITY))
 	{
 		pev->absmin = pev->origin + Vector( -16, -16, 0 );
 		pev->absmax = pev->origin + Vector( 16, 16, 16 );
@@ -1251,6 +1291,7 @@ public:
 	void KeyValue( KeyValueData *pkvd ) override;
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/EYE_SCANNER.mdl"; }
 	void PlayBeep();
 	void WaitForSequenceEnd();
 	void Think() override;
@@ -1456,7 +1497,7 @@ void CEyeScanner::Spawn()
 	pev->weapons = 0;
 	m_willUnlock = false;
 
-	SetMyModel("models/EYE_SCANNER.mdl");
+	SetMyModel();
 	if (FBitSet(pev->spawnflags, SF_EYESCANNER_SOLID))
 	{
 		SetSequenceSafeBox(1.0f, 0.0f);
@@ -1475,7 +1516,7 @@ void CEyeScanner::Spawn()
 
 void CEyeScanner::Precache()
 {
-	PrecacheMyModel("models/EYE_SCANNER.mdl");
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(grantedSoundScript);
 	RegisterAndPrecacheSoundScript(deniedSoundScript);
@@ -1489,8 +1530,6 @@ void CEyeScanner::Precache()
 		PRECACHE_SOUND(STRING(pev->noise1));
 	if (!FStringNull(pev->noise2))
 		PRECACHE_SOUND(STRING(pev->noise2));
-
-	SetActivity( m_Activity );
 }
 
 void CEyeScanner::PlayBeep()

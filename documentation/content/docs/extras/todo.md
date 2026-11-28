@@ -12,8 +12,6 @@ This is the list of features that would be nice to have in our codebase. You are
 
 * ![](/images/decay.png) monster_alienflyer
 * ![](/images/svencoop.png) monster_bodyguard
-* ![](/images/svencoop.png) monster_stukabat
-* monster_archer (probably should shoot spikes like pitdrone or some kinds of electric bolts)
 * ![](/images/tfc.png) Engineer's Sentry Gun (3 different levels)
 * Drones from Sweet Half-Life
 * ![](/images/svencoop.png) Chumtoad from Sven Co-op or Todesangst 2
@@ -85,7 +83,6 @@ Status effects like burning, frozen, electrified, stunned, poisoned, "silenced" 
 * Hit particles for materials (like in Day of Defeat).
 * ![](/images/cstrike.png) Smoke effect (like smoke grenades from Counter-Strike)
 * ![](/images/cstrike.png) Grass
-* ![](/images/svencoop.png) Splash effects when firing at water (like in Sven Co-op or Day Of Defeat)
 * Decorative dangling ropes (similar to move_rope/keyframe_rope from Source).
 
 ### HUD

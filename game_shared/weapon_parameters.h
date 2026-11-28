@@ -317,6 +317,20 @@ struct WeaponSoundScript
 	const char* Wave(int index) const;
 };
 
+template<>
+inline WeaponSoundScript& WeaponModeValue<WeaponSoundScript>::Materialize(bool altMode)
+{
+	if (altMode)
+	{
+		if (!alt.has_value())
+		{
+			alt = WeaponSoundScript{main.channel};
+		}
+		return *alt;
+	}
+	return main;
+}
+
 struct PlayerMovementConditions
 {
 	static PlayerMovementConditions InAir() {
@@ -468,15 +482,6 @@ private:
 	WeaponModeValue<RuleList> _rules;
 };
 
-struct PlayerSpeed
-{
-	float value{0.0f};
-	bool isFactor{false};
-	bool IsDefined() const {
-		return value > 0.0f;
-	}
-};
-
 struct WeaponParameters
 {
 	struct IdleAnim
@@ -536,6 +541,13 @@ struct WeaponParameters
 		WeaponModeValueEmptyAwareNonNegative<float> attackDelay{0.0f};
 		WeaponModeValueEmptyAwareNonNegative<float> idleDelay{1.5f};
 		WeaponModeValueEmptyAware<WeaponSoundScript> sound{CHAN_ITEM};
+	};
+
+	struct ReloadSubstitute
+	{
+		WeaponModeValueNonNegative<short> animIndex{-1};
+		WeaponModeValueNonNegative<float> duration{0.5f};
+		WeaponModeValue<bool> suspendLaser{true};
 	};
 
 	struct Holster
@@ -693,10 +705,11 @@ struct WeaponParameters
 		WeaponModeValue<int> spraySpeed{210};
 		WeaponModeValue<float> spraySpread{0.25f};
 		WeaponModeValue<int> sprayFlags{0};
+		WeaponModeValue<int> sprayBounceSound{0};
 
 		WeaponModeValue<bool> preventMovement{false};
-		WeaponModeValue<PlayerSpeed> playerMaxSpeed;
-		WeaponModeValue<PlayerSpeed> playerMaxSpeedOnCharge;
+		WeaponModeValue<AbsoluteValueOrFactor> playerMaxSpeed;
+		WeaponModeValue<AbsoluteValueOrFactor> playerMaxSpeedOnCharge;
 
 		WeaponModeValue<std::string> projectileName;
 		WeaponModeValue<std::string> projectileEntTemplate;
@@ -744,6 +757,7 @@ struct WeaponParameters
 		bool resetZoomOnFire = false;
 		bool resumeZoomAfterReset = false;
 		bool hideViewModelOnZoom = false;
+		bool ironSight = false;
 		bool toggleLaserSpot = false;
 
 		WeaponSoundScript zoomSound{CHAN_ITEM};
@@ -759,6 +773,8 @@ struct WeaponParameters
 		WeaponModeValueNonNegative<float> modeDelay{0.0f};
 		WeaponModeValueNonNegative<short> endAnimIndex{-1};
 		WeaponModeValueNonNegative<float> endAnimDuration{0.0f};
+
+		WeaponModeValue<bool> preferResumingFireAnim{false};
 
 		WeaponModeValue<std::string> printMessage;
 	};
@@ -798,6 +814,8 @@ struct WeaponParameters
 	StartReload startReload;
 	EndReload endReload;
 
+	ReloadSubstitute reloadSubstitute;
+
 	Holster holster;
 
 	SecondaryFireType secondaryFireType = SecondaryFireType::DISABLED;
@@ -834,9 +852,11 @@ struct WeaponParameters
 	float toolTriggerDelay{0.0f};
 	WeaponSoundScript toolDenySound{CHAN_WEAPON};
 	float toolDelayAfterDeny{0.1f};
+	std::string toolDenyMessage;
+	bool toolAllowOutOfZone{false};
 	int toolIndex{-1};
 
-	WeaponModeValue<PlayerSpeed> playerMaxSpeed;
+	WeaponModeValue<AbsoluteValueOrFactor> playerMaxSpeed;
 	bool preventJump{false};
 	bool exhausitble{false};
 

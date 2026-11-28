@@ -25,6 +25,7 @@
 #include	"decals.h"
 #include	"combat.h"
 #include	"game.h"
+#include	"followingmonster.h"
 #include	"common_soundscripts.h"
 #include	"visuals_utils.h"
 
@@ -202,12 +203,13 @@ void MortarSpray( const Vector &position, const Vector &direction, const Visual*
 //
 #define BIG_CHILDCLASS		"monster_babycrab"
 
-class CBigMomma : public CBaseMonster
+class CBigMomma : public CFollowingMonster
 {
 public:
 	void Spawn() override;
 	void Precache() override;
-	void KeyValue( KeyValueData *pkvd ) override;
+	const char* DefaultModel() override { return "models/big_mom.mdl"; }
+	float DefaultHealth() override { return 150.0f * GetSkillValue("bigmomma_health_factor"); }
 	void Activate() override;
 	DamageInfo DefaultTransformDamageInfo(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& inputDamageInfo) override;
 	void BeforeApplyDamageToHealth(float flDamage) override;
@@ -216,8 +218,11 @@ public:
 	void StartTask( Task_t *pTask ) override;
 	Schedule_t *GetSchedule() override;
 	Schedule_t *GetScheduleOfType( int Type ) override;
+	int DefaultChaseEnemyFailedPolicy() override { return CHASE_ENEMY_FAILED_FAIL; }
 	PainSoundRule DefaultPainSoundRule() override;
 	void PainSound() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
 	DamageInfo DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr) override;
 	void NodeStart(string_t iszNextNode );
 	void NodeReach();
@@ -366,6 +371,9 @@ public:
 	static const NamedSoundScript sackSoundScript;
 	static const NamedSoundScript launchMortarSoundScript;
 
+	static const NamedSoundScript useSoundScript;
+	static const NamedSoundScript unuseSoundScript;
+
 	CUSTOM_SCHEDULES
 
 private:
@@ -387,7 +395,7 @@ TYPEDESCRIPTION	CBigMomma::m_SaveData[] =
 	DEFINE_FIELD( CBigMomma, m_crabCount, FIELD_INTEGER ),
 };
 
-IMPLEMENT_SAVERESTORE( CBigMomma, CBaseMonster )
+IMPLEMENT_SAVERESTORE( CBigMomma, CFollowingMonster )
 
 constexpr IntRange bigMommaPitch(95, 105);
 
@@ -467,18 +475,17 @@ const NamedSoundScript CBigMomma::launchMortarSoundScript = {
 	"BigMomma.LaunchMortar"
 };
 
-void CBigMomma::KeyValue( KeyValueData *pkvd )
-{
-#if 0
-	if( FStrEq( pkvd->szKeyName, "volume" ) )
-	{
-		m_volume = atof( pkvd->szValue );
-		pkvd->fHandled = true;
-	}
-	else
-#endif
-		CBaseMonster::KeyValue( pkvd );
-}
+const NamedSoundScript CBigMomma::useSoundScript = {
+	CHAN_VOICE,
+	{},
+	"BigMomma.Use"
+};
+
+const NamedSoundScript CBigMomma::unuseSoundScript = {
+	CHAN_VOICE,
+	{},
+	"BigMomma.UnUse"
+};
 
 //=========================================================
 // Classify - indicates this monster's place in the 
@@ -527,9 +534,33 @@ void CBigMomma::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 			UTIL_MakeVectorsPrivate( pev->angles, forward, right, NULL );
 
-			Vector center = pev->origin + forward * 128.0f;
-			Vector mins = center - Vector( 64.0f, 64.0f, 0.0f );
-			Vector maxs = center + Vector( 64.0f, 64.0f, 64.0f );
+			TraceHullAttackParams params;
+			params.damageInfo = DamageInfo(GetSkillValue("bigmomma_dmg_slash"), DMG_CRUSH | DMG_SLASH);
+			params.distance = 128.0f;
+			params.punchAngle.x = 15.0f;
+
+			if (pEvent->event == BIG_AE_MELEE_ATTACKBR)
+			{
+				params.knockForward = 150.0f;
+				params.knockRight = -200.0f;
+				params.knockUp = 250.0f;
+			}
+			else if (pEvent->event == BIG_AE_MELEE_ATTACKBL)
+			{
+				params.knockForward = 150.0f;
+				params.knockRight = 200.0f;
+				params.knockUp = 250.0f;
+			}
+			else if (pEvent->event == BIG_AE_MELEE_ATTACK1)
+			{
+				params.knockForward = 220.0f;
+				params.knockUp = 200.0f;
+			}
+			SetTraceHullAttackParamsFromTemplate(pEvent->event, params);
+
+			const Vector center = pev->origin + forward * params.distance;
+			const Vector mins = center - Vector( 64.0f, 64.0f, 0.0f );
+			const Vector maxs = center + Vector( 64.0f, 64.0f, 64.0f );
 
 			CBaseEntity *pList[8];
 			int count = UTIL_EntitiesInBox( pList, 8, mins, maxs, FL_MONSTER | FL_CLIENT );
@@ -544,24 +575,29 @@ void CBigMomma::HandleAnimEvent( MonsterEvent_t *pEvent )
 				}
 			}
 
-			if( pHurt )
+			if (pHurt)
 			{
-				pHurt->TakeDamage( pev, pev, DamageInfo(GetSkillValue("bigmomma_dmg_slash"), DMG_CRUSH | DMG_SLASH) );
-				pHurt->pev->punchangle.x = 15.0f;
-				switch( pEvent->event )
+				pHurt->TakeDamage( pev, pev, params.damageInfo );
+				pHurt->ApplyPunchAngle(params.punchAngle);
+
+				bool applyKnock = false;
+				if (params.knockPlayerOnly)
 				{
-					case BIG_AE_MELEE_ATTACKBR:
-						pHurt->pev->velocity = pHurt->pev->velocity + ( forward * 150.0f ) + Vector( 0.0f, 0.0f, 250.0f ) - ( right * 200.0f );
-						break;
-					case BIG_AE_MELEE_ATTACKBL:
-						pHurt->pev->velocity = pHurt->pev->velocity + ( forward * 150.0f ) + Vector( 0.0f, 0.0f, 250.0f ) + ( right * 200.0f );
-						break;
-					case BIG_AE_MELEE_ATTACK1:
-						pHurt->pev->velocity = pHurt->pev->velocity + ( forward * 220.0f ) + Vector( 0.0f, 0.0f, 200.0f );
-						break;
+					applyKnock = pHurt->IsPlayer();
+				}
+				else
+				{
+					applyKnock = pHurt->IsKnockableByTraceHullAttack(m_MonsterState == MONSTERSTATE_SCRIPT);
 				}
 
-				pHurt->pev->flags &= ~FL_ONGROUND;
+				if (applyKnock)
+				{
+					pHurt->pev->velocity += forward * params.knockForward + Vector(0,0,params.knockUp) + right * params.knockRight;
+
+					if (params.knockUp > 0.0f)
+						pHurt->pev->flags &= ~FL_ONGROUND;
+				}
+
 				EmitSoundScript(attackHitSoundScript);
 			}
 		}
@@ -616,7 +652,7 @@ void CBigMomma::HandleAnimEvent( MonsterEvent_t *pEvent )
 			}
 			break;
 		default:
-			CBaseMonster::HandleAnimEvent( pEvent );
+			CFollowingMonster::HandleAnimEvent( pEvent );
 			break;
 	}
 }
@@ -632,6 +668,16 @@ PainSoundRule CBigMomma::DefaultPainSoundRule()
 void CBigMomma::PainSound()
 {
 	EmitSoundScript(painSoundScript);
+}
+
+bool CBigMomma::PlayUseSentence()
+{
+	return EmitSoundScript(useSoundScript);
+}
+
+bool CBigMomma::PlayUnUseSentence()
+{
+	return EmitSoundScript(unuseSoundScript);
 }
 
 DamageInfo CBigMomma::DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr)
@@ -795,19 +841,20 @@ void CBigMomma::Spawn()
 {
 	Precache();
 
-	SetMyModel( "models/big_mom.mdl" );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
-	SetMyHealth( 150.0f * GetSkillValue("bigmomma_health_factor") );
+	SetMyHealth();
 	pev->view_ofs = Vector( 0.0f, 0.0f, 128.0f );// position of the eyes relative to monster's origin.
 	SetMyFieldOfView(0.3f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState = MONSTERSTATE_NONE;
+	SetMySquadCapabilities();
 	SetMyCanOpenDoors(false);
 
-	MonsterInit();
+	FollowingMonsterInit();
 }
 
 //=========================================================
@@ -815,8 +862,7 @@ void CBigMomma::Spawn()
 //=========================================================
 void CBigMomma::Precache()
 {
-	PrecacheMyModel( "models/big_mom.mdl" );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(alertSoundScript);
 	RegisterAndPrecacheSoundScript(painSoundScript);
@@ -831,6 +877,9 @@ void CBigMomma::Precache()
 	RegisterAndPrecacheSoundScript(childDieSoundScript);
 	RegisterAndPrecacheSoundScript(launchMortarSoundScript);
 
+	RegisterAndPrecacheSoundScript(useSoundScript);
+	RegisterAndPrecacheSoundScript(unuseSoundScript);
+
 	PrecacheChildren(BIG_CHILDCLASS, m_reverseRelationship);
 	UTIL_PrecacheOther("bmortar", GetProjectileOverrides());
 
@@ -841,7 +890,7 @@ void CBigMomma::Activate()
 {
 	if( m_hTargetEnt == 0 )
 		Remember( bits_MEMORY_ADVANCE_NODE );	// Start 'er up
-	CBaseMonster::Activate();
+	CFollowingMonster::Activate();
 }
 
 void CBigMomma::NodeStart( string_t iszNextNode )
@@ -937,13 +986,13 @@ bool CBigMomma::CheckRangeAttack1( float flDot, float flDist )
 //=========================================================
 enum
 {
-	SCHED_BIG_NODE = LAST_COMMON_SCHEDULE + 1,
+	SCHED_BIG_NODE = LAST_FOLLOWINGMONSTER_SCHEDULE + 1,
 	SCHED_NODE_FAIL
 };
 
 enum
 {
-	TASK_MOVE_TO_NODE_RANGE = LAST_COMMON_TASK + 1,	// Move within node range
+	TASK_MOVE_TO_NODE_RANGE = LAST_FOLLOWINGMONSTER_TASK + 1,	// Move within node range
 	TASK_FIND_NODE,									// Find my next node
 	TASK_PLAY_NODE_PRESEQUENCE,						// Play node pre-script
 	TASK_PLAY_NODE_SEQUENCE,						// Play node script
@@ -1003,7 +1052,7 @@ DEFINE_CUSTOM_SCHEDULES( CBigMomma )
 	slNodeFail,
 };
 
-IMPLEMENT_CUSTOM_SCHEDULES( CBigMomma, CBaseMonster )
+IMPLEMENT_CUSTOM_SCHEDULES( CBigMomma, CFollowingMonster )
 
 Schedule_t *CBigMomma::GetScheduleOfType( int Type )
 {
@@ -1017,7 +1066,7 @@ Schedule_t *CBigMomma::GetScheduleOfType( int Type )
 			break;
 	}
 
-	return CBaseMonster::GetScheduleOfType( Type );
+	return CFollowingMonster::GetScheduleOfType( Type );
 }
 
 bool CBigMomma::ShouldGoToNode()
@@ -1040,7 +1089,10 @@ Schedule_t *CBigMomma::GetSchedule()
 		return GetScheduleOfType( SCHED_BIG_NODE );
 	}
 
-	return CBaseMonster::GetSchedule();
+	if (ShouldCoverFromDanger())
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+
+	return CFollowingMonster::GetSchedule();
 }
 
 void CBigMomma::StartTask( Task_t *pTask )
@@ -1187,10 +1239,10 @@ void CBigMomma::StartTask( Task_t *pTask )
 	case TASK_MELEE_ATTACK1:
 		// Play an attack sound here
 		EmitSoundScript(attackSoundScript);
-		CBaseMonster::StartTask( pTask );
+		CFollowingMonster::StartTask( pTask );
 		break;
 	default: 
-		CBaseMonster::StartTask( pTask );
+		CFollowingMonster::StartTask( pTask );
 		break;
 	}
 }
@@ -1241,14 +1293,14 @@ void CBigMomma::RunTask( Task_t *pTask )
 		}
 		break;
 	default:
-		CBaseMonster::RunTask( pTask );
+		CFollowingMonster::RunTask( pTask );
 		break;
 	}
 }
 
 void CBigMomma::ReportAIState(ALERT_TYPE level)
 {
-	CBaseMonster::ReportAIState(level);
+	CFollowingMonster::ReportAIState(level);
 	if (HasMemory(bits_MEMORY_PATH_FINISHED))
 		ALERT(level, "Path finished. ");
 	if (!FStringNull(pev->netname))
@@ -1299,7 +1351,7 @@ Vector VecCheckSplatToss( entvars_t *pev, const Vector &vecSpot1, Vector vecSpot
 		return g_vecZero;
 	}
 	// How fast does the grenade need to travel to reach that height given gravity?
-	const float speed = sqrt( 2.0f * flGravity * height );
+	const float speed = std::sqrt( 2.0f * flGravity * height );
 	
 	// How much time does it take to get to enemy position
 	const float deltaZ = vecSpot2.z - vecSpot1.z;
@@ -1310,7 +1362,7 @@ Vector VecCheckSplatToss( entvars_t *pev, const Vector &vecSpot1, Vector vecSpot
 		return g_vecZero;
 	}
 
-	const float time = (-speed - sqrt(d)) / (-flGravity); // quadratic equation
+	const float time = (-speed - std::sqrt(d)) / (-flGravity); // quadratic equation
 	//ALERT(at_console, "speed is %f, d is %f, sqrt(d) is %f, time is %f, gravity is %f\n", speed, d, sqrt(d), time, flGravity);
 	vecGrenadeVel = vecSpot2 - vecSpot1;
 	vecGrenadeVel.z = 0.0f;
@@ -1354,7 +1406,7 @@ void CBMortar::Spawn()
 
 void CBMortar::Precache()
 {
-	RegisterVisualAsMineOwn(mortarVisual);// spit projectile.
+	PrecacheEntityResourcesWithOwnVisual(mortarVisual);// spit projectile.
 	RegisterVisual( mortarSprayVisual );// client side spittle.
 
 	RegisterAndPrecacheSoundScript(spitTouchSoundScript, NPC::spitTouchSoundScript);

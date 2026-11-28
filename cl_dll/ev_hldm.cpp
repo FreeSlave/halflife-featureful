@@ -40,6 +40,8 @@
 #include "util_shared.h"
 #include "hl_palette.h"
 
+#include "particleman.h"
+
 extern const WeaponParameters& GetWeaponParameters(int id);
 
 extern engine_studio_api_t IEngineStudio;
@@ -58,6 +60,47 @@ extern Vector g_vPlayerVelocity;
 extern "C"
 {
 int DLLEXPORT CL_IsThirdPerson();
+}
+
+namespace WeaponWaterHit
+{
+model_t* splash = nullptr;
+model_t* puff = nullptr;
+model_t* ripple = nullptr;
+
+void VidInit()
+{
+	splash = nullptr;
+	puff = nullptr;
+	ripple = nullptr;
+}
+
+model_t* GetSpriteModel(model_t* sprite, const decltype(ClientFeatures::water_hit_splash)& path)
+{
+	if (sprite)
+		return sprite;
+
+	if (path.empty())
+		return nullptr;
+
+	sprite = (model_t*)gEngfuncs.GetSpritePointer(gEngfuncs.pfnSPR_Load(path.c_str()));
+	return sprite;
+}
+
+model_t* GetSplash()
+{
+	return GetSpriteModel(splash, gHUD.clientFeatures.water_hit_splash);
+}
+
+model_t* GetPuff()
+{
+	return GetSpriteModel(puff, gHUD.clientFeatures.water_hit_puff);
+}
+
+model_t* GetRipple()
+{
+	return GetSpriteModel(ripple, gHUD.clientFeatures.water_hit_ripple);
+}
 }
 
 static bool DidHitSky(pmtrace_t *ptr, float *vecSrc, float *vecEnd)
@@ -432,6 +475,116 @@ int EV_HLDM_CheckTracer( int idx, float *vecSrc, float *end, float *forward, flo
 	return tracer;
 }
 
+bool EV_HLDM_WaterEntryPoint( pmtrace_t* trace, float* vecSrc, float* result )
+{
+	const int endContents = gEngfuncs.PM_PointContents( trace->endpos, nullptr );
+	const int srcContents = gEngfuncs.PM_PointContents( vecSrc, nullptr );
+
+	if (endContents == srcContents)
+		return false;
+
+	if (endContents == CONTENTS_SKY)
+		return false;
+
+	Vector start( vecSrc );
+	Vector end( trace->endpos );
+	Vector direction = end - start;
+	while (direction.IsLengthGreaterThan(4))
+	{
+		direction = direction * 0.5f;
+		Vector mid = start + direction;
+		int startContents = gEngfuncs.PM_PointContents( start, nullptr );
+		if ( startContents == gEngfuncs.PM_PointContents( mid, nullptr ) )
+			start = mid;
+		else
+			end = mid;
+		direction = end - start;
+	}
+	VectorCopy( start, result );
+	return true;
+}
+
+void EV_WaterHit(const Vector& splashPos)
+{
+	const float currentTime = gEngfuncs.GetClientTime();
+
+	model_t* splash = WeaponWaterHit::GetSplash();
+	model_t* puff = WeaponWaterHit::GetPuff();
+	model_t* ripple = WeaponWaterHit::GetRipple();
+
+	auto getRenderMode = [](model_t* sprite) {
+		if (sprite->type == mod_sprite)
+		{
+			msprite_t* spriteDef = (msprite_t*)sprite->cache.data;
+			return spriteDef->texFormat == SPR_INDEXALPHA ? kRenderTransAlpha : kRenderTransAdd;
+		}
+		return kRenderTransAdd;
+	};
+
+	if (splash)
+	{
+		const float size = gEngfuncs.pfnRandomFloat( 30, 40 );
+		Vector origin = splashPos - Vector(0, 0, size / 6);
+		CBaseParticle* particle = new CBaseParticle();
+		if (!particle)
+			return;
+		particle->InitializeSprite(origin, Vector{}, splash, size, 150);
+		particle->m_flStretchY = 1.4f;
+		particle->m_iRendermode = getRenderMode(splash);
+		particle->SetRenderFlag( RENDER_FACEPLAYER );
+		particle->SetLightFlag( LIGHT_NONE );
+		particle->SetCullFlag( CULL_PVS | CULL_FRUSTUM_SPHERE );
+		particle->m_flDieTime = gEngfuncs.GetClientTime() + 10;
+		particle->m_vColor = Vector( 255, 255, 255 );
+		particle->m_flGravity = 0.5f;
+		particle->m_flFadeSpeed = 10;
+		particle->m_vVelocity = Vector( 0.0f, 0.0f, gEngfuncs.pfnRandomFloat( 110, 130 ) );
+	}
+
+
+	if (puff)
+	{
+		for (int i = 0; i < 5; ++i)
+		{
+			Vector origin = splashPos + Vector(0, 0, i * 5);
+			CBaseParticle* particle = new CBaseParticle();
+			if (!particle)
+				return;
+
+			particle->InitializeSprite(origin, Vector(90.0f, 0.0f, 0.0f), puff, 40, 80);
+			particle->m_vVelocity.x = gEngfuncs.pfnRandomFloat( -14, 14 );
+			particle->m_vVelocity.y = gEngfuncs.pfnRandomFloat( -14, 14 );
+			particle->m_vVelocity.z = gEngfuncs.pfnRandomFloat( 100, 110 );
+			particle->m_vAVelocity.z = gEngfuncs.pfnRandomFloat( -2, 2 );
+			particle->SetCollisionFlags( TRI_COLLIDEWORLD | TRI_COLLIDEKILL | TRI_WATERTRACE );
+			particle->SetLightFlag( LIGHT_NONE );
+			particle->SetCullFlag( CULL_PVS | CULL_FRUSTUM_SPHERE );
+			particle->m_iRendermode = getRenderMode(puff);
+			particle->m_flMass = 1;
+			particle->m_flGravity = 0.4f;
+			particle->m_vColor = Vector( 255, 255, 255 );
+			particle->m_flDieTime = currentTime + 1;
+		}
+	}
+
+	if (ripple)
+	{
+		Vector origin = splashPos;
+		CBaseParticle* particle = new CBaseParticle();
+		if (!particle)
+			return;
+
+		particle->InitializeSprite(origin, Vector(90, 0, 0), ripple, 30, 150);
+		particle->m_iRendermode = getRenderMode(ripple);
+		particle->m_flFadeSpeed = 4;
+		particle->SetLightFlag( LIGHT_NONE );
+		particle->SetCullFlag( CULL_PVS | CULL_FRUSTUM_SPHERE );
+		particle->m_flScaleSpeed = 2;
+		particle->m_flDieTime = currentTime + 2;
+		particle->m_vColor = Vector( 255, 255, 255 );
+	}
+}
+
 /*
 ================
 FireBullets
@@ -439,22 +592,19 @@ FireBullets
 Go to the trouble of combining multiple pellets into a single damage call.
 ================
 */
-void EV_HLDM_FireBullets( int idx, float *forward, float *right, float *up, int cShots, float *vecSrc, float *vecDirShooting, float flDistance, int iTracerFreq, int *tracerCount, float flSpreadX, float flSpreadY )
+void EV_HLDM_FireBullets( int idx, float *forward, float *right, float *up, int cShots, float *vecSrc, float flDistance, int iTracerFreq, int *tracerCount, float flSpreadX, float flSpreadY )
 {
-	int i;
-	pmtrace_t tr;
-	int iShot;
-	bool isSky;
-
 	if( EV_IsLocal( idx ) )
 	{
 		EV_MuzzleLight(Vector(forward));
 	}
 
-	for( iShot = 1; iShot <= cShots; iShot++ )
+	for( int iShot = 1; iShot <= cShots; iShot++ )
 	{
 		Vector vecDir, vecEnd;
 		float x, y, z;
+		pmtrace_t tr;
+		bool isSky = false;
 
 		//We randomize for the Shotgun.
 		if( cShots > 1 )
@@ -465,17 +615,17 @@ void EV_HLDM_FireBullets( int idx, float *forward, float *right, float *up, int 
 				z = x * x + y * y;
 			}while( z > 1 );
 
-			for( i = 0 ; i < 3; i++ )
+			for( int i = 0 ; i < 3; i++ )
 			{
-				vecDir[i] = vecDirShooting[i] + x * flSpreadX * right[i] + y * flSpreadY * up [i];
+				vecDir[i] = forward[i] + x * flSpreadX * right[i] + y * flSpreadY * up [i];
 				vecEnd[i] = vecSrc[i] + flDistance * vecDir[i];
 			}
 		}//But other guns already have their spread randomized in the synched spread.
 		else
 		{
-			for( i = 0 ; i < 3; i++ )
+			for( int i = 0 ; i < 3; i++ )
 			{
-				vecDir[i] = vecDirShooting[i] + flSpreadX * right[i] + flSpreadY * up [i];
+				vecDir[i] = forward[i] + flSpreadX * right[i] + flSpreadY * up [i];
 				vecEnd[i] = vecSrc[i] + flDistance * vecDir[i];
 			}
 		}
@@ -497,18 +647,32 @@ void EV_HLDM_FireBullets( int idx, float *forward, float *right, float *up, int 
 		if( tr.fraction != 1.0f )
 		{
 			bool shouldPlayTextureSound = iShot == 1;
-			bool shouldPlayGunshotEffect= true;
-
-			if ( shouldPlayTextureSound || shouldPlayGunshotEffect )
+			const char cTextureType = EV_HLDM_GetTextureSound( idx, &tr, vecSrc, vecEnd, isSky );
+			if ( shouldPlayTextureSound )
 			{
-				const char cTextureType = EV_HLDM_GetTextureSound( idx, &tr, vecSrc, vecEnd, isSky );
-				if ( shouldPlayTextureSound )
+				EV_HLDM_PlayTextureSound(&tr, cTextureType);
+			}
+			EV_HLDM_DecalGunshot( &tr, forward, cTextureType, isSky );
+		}
+
+		if (gHUD.WeaponWaterSplashEnabled() && !isSky)
+		{
+			Vector splashPos;
+			if (EV_HLDM_WaterEntryPoint(&tr, vecSrc, splashPos))
+			{
+				EV_WaterHit(splashPos);
+
+				// play sound once for multishots
+				if (iShot == 1)
 				{
-					EV_HLDM_PlayTextureSound(&tr, cTextureType);
-				}
-				if ( shouldPlayGunshotEffect )
-				{
-					EV_HLDM_DecalGunshot( &tr, forward, cTextureType, isSky );
+					const MaterialData* mData = g_MaterialRegistry.GetMaterialData(g_MaterialRegistry.SloshMaterial());
+					if (mData && !mData->hit.waves.empty())
+					{
+						Vector soundPos(splashPos);
+						gEngfuncs.pEventAPI->EV_PlaySound(0, soundPos, CHAN_STATIC,
+														  mData->hit.waves[gEngfuncs.pfnRandomLong(0, mData->hit.waves.size() - 1)].c_str(),
+														  mData->hit.volume, mData->hit.attn, 0, 96 + gEngfuncs.pfnRandomLong(0, 0xf));
+					}
 				}
 			}
 		}
@@ -796,8 +960,7 @@ static void EV_PerformWeaponFire(event_args_t *args)
 	if (fireType == WeaponParameters::Fire::BULLETS)
 	{
 		Vector vecSrc = EV_GetGunPosition(args, origin);
-		Vector vecAiming = forward;
-		EV_HLDM_FireBullets(idx, forward, right, up, fire.bulletCount.Get(altMode), vecSrc, vecAiming, fire.bulletDistance.Get(altMode),
+		EV_HLDM_FireBullets(idx, forward, right, up, fire.bulletCount.Get(altMode), vecSrc, fire.bulletDistance.Get(altMode),
 							fire.tracerFreq.Get(altMode), &g_tracerCount[idx - 1], spreadX, spreadY);
 	}
 
@@ -813,7 +976,7 @@ static void EV_PerformWeaponFire(event_args_t *args)
 		int sprayModelIndex = gEngfuncs.pEventAPI->EV_FindModelIndex(sprayVisual.model);
 		if (sprayModelIndex)
 		{
-			FX_Spray(vecSpitPos, vecSpitDir, sprayModelIndex, sprayCount, fire.spraySpeed.Get(altMode), fire.spraySpread.Get(altMode), sprayVisual, fire.sprayFlags.Get(altMode));
+			FX_Spray(vecSpitPos, vecSpitDir, sprayModelIndex, sprayCount, fire.spraySpeed.Get(altMode), fire.spraySpread.Get(altMode), sprayVisual, fire.sprayFlags.Get(altMode), fire.sprayBounceSound.Get(altMode));
 		}
 	}
 
@@ -1810,7 +1973,246 @@ void EV_MedkitFire( event_args_s *args )
 //	   MEDKIT END
 //======================
 
+#define BLOWTORCH_GLOW_SPRITE "sprites/flare1.spr"
+#define BLOWTORCH_FLAME_SPRITE "sprites/flare1.spr"
+
+int blowTorchState = 0;
+Vector g_vBlowTorchAttachment;
+model_t* blowTorchFlameTexture = nullptr;
+model_t* blowTorchGlowTexture = nullptr;
+
+void SetBlowTorchAttachment(cl_entity_t* pEntity)
+{
+	if (blowTorchState && gEngfuncs.GetViewModel() == pEntity)
+	{
+		g_vBlowTorchAttachment = pEntity->attachment[0];
+	}
+}
+
+class CPartBlowTorchGlow : public CBaseParticle
+{
+public:
+	CPartBlowTorchGlow() = default;
+	void Think(float flTime) override {
+		m_vOrigin = g_vBlowTorchAttachment;
+		CBaseParticle::Think(flTime);
+	}
+};
+
+class CPartBlowTorchPilot : public CBaseParticle
+{
+public:
+	CPartBlowTorchPilot(): CBaseParticle(), m_flForward{0.0f} {
+		m_prevTime = gEngfuncs.GetClientTime();
+	}
+	void Think(float flTime) override {
+		Vector forward, right, up;
+		gEngfuncs.pfnAngleVectors(gHUD.m_vecAngles, forward, right, up);
+
+		if (blowTorchState == 2)
+		{
+			const float random1 = Com_RandomFloat(-0.065f, 0.065f);
+			const float random2 = Com_RandomFloat(-0.08f, 0.08f);
+
+			m_vOrigin = g_vBlowTorchAttachment + forward * m_flForward + random2 * right + random1 * up;
+		}
+		else
+		{
+			const float random1 = Com_RandomFloat(-0.05f, 0.05f);
+			const float random2 = Com_RandomFloat(-0.05f, 0.05f);
+
+			m_vOrigin = g_vBlowTorchAttachment + forward * m_flForward / 1.5f + random2 * right + random1 * up;
+		}
+
+		const float currentTime = gEngfuncs.GetClientTime();
+		m_flForward += 48.0f * std::fabs(currentTime - m_prevTime);
+		m_prevTime = currentTime;
+
+		CBaseParticle::Think(flTime);
+
+		if (blowTorchState == 0)
+		{
+			m_flDieTime = flTime;
+		}
+	}
+
+	float m_flForward;
+	float m_prevTime;
+};
+
+static void CreatePilotFlame(const Vector& origin)
+{
+	if (!blowTorchFlameTexture)
+	{
+		blowTorchFlameTexture = (model_t*)gEngfuncs.GetSpritePointer(SPR_Load(BLOWTORCH_FLAME_SPRITE));
+	}
+
+	CPartBlowTorchPilot* particle = new CPartBlowTorchPilot();
+	if (!particle)
+		return;
+
+	const float currentTime = gEngfuncs.GetClientTime();
+	const bool firing = blowTorchState == 2;
+	const float particleSize = firing ? 1.1f : 1.0f;
+	particle->InitializeSprite(origin, Vector{}, blowTorchFlameTexture, particleSize, 255);
+	particle->SetLightFlag(LIGHT_NONE);
+	particle->SetRenderFlag(RENDER_FACEPLAYER);
+
+	particle->m_iRendermode = kRenderTransAdd;
+	particle->m_flFadeSpeed = 0.0f;
+
+	if (firing)
+	{
+		particle->m_flScaleSpeed = -0.1f;
+		particle->m_vColor = Vector(255.0f, 175.0f, 175.0f);
+		particle->m_flDieTime = currentTime + 0.12f;
+	}
+	else
+	{
+		particle->m_flScaleSpeed = -0.4f;
+		particle->m_vColor = Vector(150.0f, 150.0f, 255.0f);
+		particle->m_flDieTime = currentTime + 0.06f;
+	}
+}
+
+void UpdateBlowTorchEffect()
+{
+	static float flOldTime = 0.0f;
+
+	if (!blowTorchState)
+		return;
+
+	const float currentTime = gEngfuncs.GetClientTime();
+	if (std::fabs(currentTime - flOldTime) <= 0.02f)
+		return;
+
+	const bool isThirdPerson = CL_IsThirdPerson();
+	if (isThirdPerson)
+		return;
+
+	cl_entity_t* viewModel = GetViewEntity();
+	if (viewModel)
+	{
+		g_vBlowTorchAttachment = viewModel->attachment[0];
+	}
+
+	if (!blowTorchGlowTexture)
+	{
+		blowTorchGlowTexture = (model_t*)gEngfuncs.GetSpritePointer(SPR_Load(BLOWTORCH_GLOW_SPRITE));
+	}
+
+	const bool firing = blowTorchState == 2;
+	const float glowParticleSize = firing ? Com_RandomFloat(11.0f, 12.0f) : Com_RandomFloat(4.0f, 5.0f);
+
+	CPartBlowTorchGlow* glowParticle = new CPartBlowTorchGlow();
+	if (glowParticle)
+	{
+		glowParticle->InitializeSprite(g_vBlowTorchAttachment, Vector{}, blowTorchGlowTexture, glowParticleSize, 225);
+		//strcpy(glowParticle->m_szClassname, "blowtorch_particle");
+
+		glowParticle->SetLightFlag(LIGHT_NONE);
+		glowParticle->SetRenderFlag(RENDER_FACEPLAYER);
+		glowParticle->m_iRendermode = kRenderTransAdd;
+		glowParticle->m_flFadeSpeed = 0.0f;
+		glowParticle->m_flScaleSpeed = 0.05f;
+		glowParticle->m_vColor = Vector(50, 30, 30);
+		glowParticle->m_flDieTime = currentTime + 0.08f;
+	}
+
+	dlight_t* torchLight = gEngfuncs.pEfxAPI->CL_AllocDlight(0);
+	if (torchLight)
+	{
+		torchLight->origin = g_vBlowTorchAttachment;
+
+		if (blowTorchState == 2)
+		{
+			torchLight->radius = 75.0f;
+			torchLight->decay = 300.0f;
+			torchLight->color = {255, 190, 40};
+		}
+		else
+		{
+			torchLight->radius = 50.0f;
+			torchLight->decay = 25.0f;
+			torchLight->color = {225, 190, 40};
+		}
+
+		torchLight->die = currentTime + 0.08f;
+	}
+
+	CreatePilotFlame(g_vBlowTorchAttachment);
+
+	flOldTime = currentTime;
+}
+
+void EV_BlowTorchIdle( event_args_s *args )
+{
+	int idx = args->entindex;
+
+	if (EV_IsLocal(idx))
+	{
+		blowTorchState = args->iparam1;
+	}
+
+	if (args->iparam1 == 2)
+	{
+		Vector origin{args->origin};
+		Vector up, right, forward;
+		const Vector angles{args->angles};
+		AngleVectors(angles, forward, right, up);
+
+		Vector vecSrc = EV_GetGunPosition(args, origin);
+		Vector vecDir = forward;
+		Vector vecEnd = vecSrc + vecDir * 64.0f;
+		pmtrace_t tr;
+
+		gEngfuncs.pEventAPI->EV_SetUpPlayerPrediction(false, true);
+		gEngfuncs.pEventAPI->EV_PushPMStates();
+		gEngfuncs.pEventAPI->EV_SetSolidPlayers( idx - 1 );
+		gEngfuncs.pEventAPI->EV_SetTraceHull( 2 );
+		gEngfuncs.pEventAPI->EV_PlayerTrace( vecSrc, vecEnd, PM_NORMAL, -1, &tr );
+
+		if (tr.fraction != 1.0f)
+		{
+			physent_t *pe = gEngfuncs.pEventAPI->EV_GetPhysent( tr.ent );
+			if (pe && ( pe->solid == SOLID_BSP || pe->movetype == MOVETYPE_PUSHSTEP ))
+			{
+				bool isSky;
+				EV_HLDM_GetTextureSound( idx, &tr, vecSrc, vecEnd, isSky );
+
+				if (!isSky)
+				{
+					gEngfuncs.pEfxAPI->R_SparkStreaks(tr.endpos, 2, -200, 200);
+
+					char* decalName = EV_HLDM_DamageDecal(pe);
+
+					if (decalName && decalName[0])
+					{
+						if (r_decals->value)
+						{
+							gEngfuncs.pEfxAPI->R_DecalShoot(
+								gEngfuncs.pEfxAPI->Draw_DecalIndex( gEngfuncs.pEfxAPI->Draw_DecalIndexFromName( decalName ) ),
+								gEngfuncs.pEventAPI->EV_IndexFromTrace( &tr ), 0, tr.endpos, 0 );
+						}
+					}
+				}
+			}
+		}
+
+		gEngfuncs.pEventAPI->EV_PopPMStates();
+	}
+}
+
 int EV_TFC_IsAllyTeam( int iTeam1, int iTeam2 )
 {
 	return 0;
+}
+
+void EV_VidInit()
+{
+	blowTorchState = 0;
+	blowTorchFlameTexture = nullptr;
+	blowTorchGlowTexture = nullptr;
+
+	WeaponWaterHit::VidInit();
 }

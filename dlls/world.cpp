@@ -49,6 +49,7 @@ CGlobalState					gGlobalState;
 extern DLL_GLOBAL bool				gDisplayTitle;
 
 extern void W_Precache( CBaseEntity* pWorld );
+extern void ReadWeaponCarryCategories();
 
 //
 // This must match the list in util.h
@@ -518,6 +519,8 @@ LINK_ENTITY_TO_CLASS( worldspawn, CWorld )
 
 extern DLL_GLOBAL bool		g_fGameOver;
 
+extern bool g_worldExists;
+
 void CWorld::Spawn()
 {
 	g_fGameOver = false;
@@ -529,6 +532,7 @@ void CWorld::Precache()
 {
 	static bool worldInitAtLeastOnce = false;
 
+	g_worldExists = true;
 	g_pLastSpawn = NULL;
 #if 1
 	CVAR_SET_STRING( "sv_gravity", "800" ); // 67ft/sec
@@ -554,6 +558,10 @@ void CWorld::Precache()
 		ParseModConfigs();
 	}
 	SetWeaponParameters();
+	if (!worldInitAtLeastOnce || IsDeveloperModeOn())
+	{
+		ReadWeaponCarryCategories();
+	}
 
 	g_AmmoRegistry.ResetExhaustible();
 	for(int i=1; i<MAX_WEAPONS; ++i)

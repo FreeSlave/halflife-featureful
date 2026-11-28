@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 #include "warpball.h"
+#include "soundent_bits.h"
 
 const char warpballs[] = R"(
 {
@@ -92,7 +93,7 @@ const char warpballs[] = R"(
 			},
 			"sound2": {
 				"attenuation": "static",
-				"volume": 0.8,
+				"volume": [0.7, 0.8],
 				"pitch": 110
 			},
 			"light": {
@@ -166,6 +167,11 @@ const char warpballs[] = R"(
 			"position": {
 				"vertical_shift": 40
 			}
+		},
+		"ai_sound_test": {
+			"ai_sound": {
+				"type": "danger"
+			}
 		}
 	}
 }
@@ -210,7 +216,8 @@ TEST(WarpballTemplates, Parse) {
 	EXPECT_EQ(xen->beamCount, IntRange(10, 20));
 	EXPECT_EQ(xen->spawnDelay, 0.4f);
 
-	EXPECT_EQ(xen->light.color, Color3(80, 210, 130));
+	ASSERT_TRUE(xen->light.IsDefined());
+	EXPECT_EQ(*xen->light.color, Color3(80, 210, 130));
 	EXPECT_EQ(xen->light.radius, 200);
 
 	EXPECT_FALSE(xen->shake.IsDefined());
@@ -227,8 +234,9 @@ TEST(WarpballTemplates, Parse) {
 		EXPECT_EQ(t->beam.noise, 50);
 		EXPECT_EQ(t->beam.life, xen->beam.life);
 
+		ASSERT_TRUE(t->light.IsDefined());
 		EXPECT_EQ(t->light.radius, xen->light.radius);
-		EXPECT_EQ(t->light.color, Color3(39, 209, 137));
+		EXPECT_EQ(*t->light.color, Color3(39, 209, 137));
 
 		EXPECT_TRUE(strcmp(t->sprite1.sprite, xen->sprite1.sprite) == 0);
 		EXPECT_EQ(t->sprite1.color, Color3(65, 209, 61));
@@ -269,10 +277,11 @@ TEST(WarpballTemplates, Parse) {
 
 		EXPECT_STREQ(t->sound2.sound, xen->sound2.sound);
 		EXPECT_EQ(t->sound2.attenuation, ATTN_STATIC);
-		EXPECT_EQ(t->sound2.volume, 0.8f);
+		EXPECT_EQ(t->sound2.volume, FloatRange(0.7f, 0.8f));
 		EXPECT_EQ(t->sound2.pitch, 110);
 
-		EXPECT_EQ(t->light.color, xen->light.color);
+		ASSERT_TRUE(t->light.IsDefined());
+		EXPECT_EQ(*t->light.color, *xen->light.color);
 		EXPECT_EQ(t->light.radius, 160);
 
 		EXPECT_EQ(t->beamCount, IntRange(10, 15));
@@ -309,6 +318,12 @@ TEST(WarpballTemplates, Parse) {
 		EXPECT_EQ(t->sound1.attenuation, ATTN_NONE);
 
 		EXPECT_TRUE(t->shake.IsDefined());
+	}
+
+	{
+		const WarpballTemplate* t = c.FindWarpballTemplate("ai_sound_test");
+		ASSERT_TRUE(t != nullptr);
+		EXPECT_EQ(t->aiSound.type, bits_SOUND_DANGER);
 	}
 
 	{

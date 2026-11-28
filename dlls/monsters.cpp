@@ -72,11 +72,26 @@ static void ReportRouteType(ALERT_TYPE level, int routeType)
 		ALERT(level, "Nearest; ");
 }
 
+LaunchToHeightResult CalcLaunchToHeight(float height)
+{
+	LaunchToHeightResult result;
+	result.height = height;
+	result.gravity = g_psv_gravity->value;
+	if (result.gravity <= 1)
+		result.gravity = 1;
+	result.time = std::sqrt(height * 2.0f / result.gravity);
+	result.speed = result.gravity * result.time;
+	return result;
+}
+
+static Vector TraceBottom(const Vector& pos, edict_t* pIgnore, float deepness = 500)
+{
+	TraceResult tr;
+	UTIL_TraceLine(pos, pos - Vector(0,0,deepness), ignore_monsters, pIgnore, &tr);
+	return tr.vecEndPos;
+}
+
 // Global Savedata for monster
-// UNDONE: Save schedule data?  Can this be done?  We may
-// lose our enemy pointer or other data (goal ent, target, etc)
-// that make the current schedule invalid, perhaps it's best
-// to just pick a new one when we start up again.
 TYPEDESCRIPTION	CBaseMonster::m_SaveData[] =
 {
 	DEFINE_FIELD( CBaseMonster, m_hEnemy, FIELD_EHANDLE ),
@@ -95,14 +110,12 @@ TYPEDESCRIPTION	CBaseMonster::m_SaveData[] =
 	DEFINE_FIELD( CBaseMonster, m_IdealMonsterState, FIELD_INTEGER ),
 	DEFINE_FIELD( CBaseMonster, m_iTaskStatus, FIELD_INTEGER ),
 
-	//Schedule_t			*m_pSchedule;
-
 	DEFINE_FIELD( CBaseMonster, m_iScheduleIndex, FIELD_INTEGER ),
 	DEFINE_FIELD( CBaseMonster, m_afConditions, FIELD_INTEGER ),
 	//WayPoint_t			m_Route[ ROUTE_SIZE ];
-	//DEFINE_FIELD( CBaseMonster, m_movementGoal, FIELD_INTEGER ),
+	DEFINE_FIELD( CBaseMonster, m_movementGoal, FIELD_INTEGER ),
 	//DEFINE_FIELD( CBaseMonster, m_iRouteIndex, FIELD_INTEGER ),
-	//DEFINE_FIELD( CBaseMonster, m_moveWaitTime, FIELD_FLOAT ),
+	DEFINE_FIELD( CBaseMonster, m_moveWaitTime, FIELD_FLOAT ),
 
 	DEFINE_FIELD( CBaseMonster, m_vecMoveGoal, FIELD_POSITION_VECTOR ),
 	DEFINE_FIELD( CBaseMonster, m_movementActivity, FIELD_INTEGER ),
@@ -154,14 +167,14 @@ TYPEDESCRIPTION	CBaseMonster::m_SaveData[] =
 
 	DEFINE_FIELD( CBaseMonster, m_suggestedSchedule, FIELD_SHORT ),
 	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleEntity, FIELD_EHANDLE ),
-	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleOrigin, FIELD_VECTOR ),
+	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleOrigin, FIELD_POSITION_VECTOR ),
 	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleMinDist, FIELD_FLOAT ),
 	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleMaxDist, FIELD_FLOAT ),
 	DEFINE_FIELD( CBaseMonster, m_suggestedScheduleFlags, FIELD_INTEGER ),
 
 	DEFINE_FIELD( CBaseMonster, m_gibPolicy, FIELD_SHORT ),
 	DEFINE_FIELD( CBaseMonster, m_bForceConditionsGather, FIELD_BOOLEAN ),
-	DEFINE_FIELD( CBaseMonster, m_flNextPainTime, FIELD_TIME ),
+	DEFINE_FIELD( CBaseMonster, m_bForceTakeDamageTriggerCondition, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CBaseMonster, m_equalDislikeTime, FIELD_TIME ),
 	DEFINE_FIELD( CBaseMonster, m_triggerOnDeath, FIELD_STRING ),
 
@@ -174,23 +187,89 @@ TYPEDESCRIPTION	CBaseMonster::m_SaveData[] =
 	DEFINE_FIELD( CBaseMonster, m_retreatSuggestionTime, FIELD_TIME ),
 
 	DEFINE_FIELD( CBaseMonster, m_procreator, FIELD_EHANDLE ),
+
+	DEFINE_FIELD( CBaseMonster, m_flNextJump, FIELD_TIME ),
+	DEFINE_FIELD( CBaseMonster, m_vecJumpVelocity, FIELD_VECTOR ),
+	DEFINE_FIELD( CBaseMonster, m_vecJumpTarget, FIELD_POSITION_VECTOR ),
+	DEFINE_FIELD( CBaseMonster, m_doingRightAngleJump, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CBaseMonster, m_appliedJumpVelocity, FIELD_BOOLEAN ),
+
+	DEFINE_FIELD( CBaseMonster, m_flNextIdleTime, FIELD_TIME ),
 };
 
-//IMPLEMENT_SAVERESTORE( CBaseMonster, CBaseToggle )
+const short AI_EXTENDED_SAVE_HEADER_VERSION = 1;
+
+struct AIExtendedSaveHeader_t
+{
+	short version{AI_EXTENDED_SAVE_HEADER_VERSION};
+	unsigned flags{0};
+	char szSchedule[128] = {0};
+	CRC32_t scheduleCrc;
+	char szSequence[128] = {0};
+};
+
+
+enum AIExtendedSaveHeaderFlags_t
+{
+	AIESH_HAD_ENEMY		= 0x01,
+	AIESH_HAD_TARGET	= 0x02,
+};
+
+TYPEDESCRIPTION	gAIScheduleSaveData[] =
+{
+	DEFINE_FIELD( AIExtendedSaveHeader_t, version, FIELD_SHORT ),
+	DEFINE_FIELD( AIExtendedSaveHeader_t, flags, FIELD_INTEGER ),
+	DEFINE_ARRAY( AIExtendedSaveHeader_t, szSchedule, FIELD_CHARACTER, 128 ),
+	DEFINE_FIELD( AIExtendedSaveHeader_t, scheduleCrc, FIELD_INTEGER ),
+	DEFINE_ARRAY( AIExtendedSaveHeader_t, szSequence, FIELD_CHARACTER, 128 ),
+};
 
 int CBaseMonster::Save( CSave &save )
 {
 	if( !CBaseToggle::Save( save ) )
 		return 0;
+
+	AIExtendedSaveHeader_t saveHeader;
+
+	if ( m_hEnemy )
+		saveHeader.flags |= AIESH_HAD_ENEMY;
+	if ( m_hTargetEnt )
+		saveHeader.flags |= AIESH_HAD_TARGET;
+
+	if ( m_pSchedule )
+	{
+		const char *pszSchedule = m_pSchedule->pName;
+
+		ASSERT( strlen( pszSchedule ) < sizeof( saveHeader.szSchedule ) - 1 );
+		strncpy( saveHeader.szSchedule, pszSchedule, sizeof( saveHeader.szSchedule ) - 1 );
+		saveHeader.szSchedule[sizeof(saveHeader.szSchedule) - 1] = 0;
+
+		CRC32_INIT( &saveHeader.scheduleCrc );
+		CRC32_PROCESS_BUFFER( &saveHeader.scheduleCrc, (void *)m_pSchedule->pTasklist, m_pSchedule->cTasks * sizeof(Task_t) );
+		CRC32_FINAL( saveHeader.scheduleCrc );
+	}
+	else
+	{
+		saveHeader.szSchedule[0] = 0;
+		saveHeader.scheduleCrc = 0;
+	}
+
+	if (pev->sequence >= 0 && pev->modelindex && !FStringNull(pev->model) && *STRING(pev->model) != '*' && GET_MODEL_PTR(edict()))
+	{
+		const char *pszSequenceName = GetSequenceName( pev->sequence );
+		if ( pszSequenceName && *pszSequenceName )
+		{
+			strncpyEnsureTermination(saveHeader.szSequence, pszSequenceName);
+		}
+	}
+
+	save.WriteFields( "AISaveHeader", &saveHeader, gAIScheduleSaveData, ARRAYSIZE(gAIScheduleSaveData) );
+
 	return save.WriteFields( "CBaseMonster", this, m_SaveData, ARRAYSIZE( m_SaveData ) );
 }
 
-int CBaseMonster::Restore( CRestore &restore )
+void CBaseMonster::DiscardScheduleState()
 {
-	if( !CBaseToggle::Restore( restore ) )
-		return 0;
-	int status = restore.ReadFields( "CBaseMonster", this, m_SaveData, ARRAYSIZE( m_SaveData ) );
-
 	// We don't save/restore routes yet
 	RouteClear();
 
@@ -205,8 +284,76 @@ int CBaseMonster::Restore( CRestore &restore )
 	if( m_hEnemy == 0 )
 		m_afConditions = 0;
 
+	// went across a transition and lost my m_pCine
+	bool bLostScript = ( m_MonsterState == MONSTERSTATE_SCRIPT && m_pCine == NULL );
+	if ( bLostScript )
+	{
+		// UNDONE: Do something better here?
+		// for now, just go back to idle and let the AI figure out what to do.
+		SetState( MONSTERSTATE_IDLE );
+		m_IdealMonsterState = MONSTERSTATE_IDLE;
+		ALERT( at_console, "Scripted Sequence stripped on level transition for %s\n", STRING(pev->targetname) );
+	}
+}
+
+int CBaseMonster::Restore( CRestore &restore )
+{
+	AIExtendedSaveHeader_t saveHeader;
+
+	// do a normal restore
+	if ( !CBaseToggle::Restore(restore) )
+		return 0;
+
+	restore.ReadFields( "AISaveHeader", &saveHeader, gAIScheduleSaveData, ARRAYSIZE(gAIScheduleSaveData) );
+
+	int status = restore.ReadFields( "CBaseMonster", this, m_SaveData, ARRAYSIZE(m_SaveData) );
+
+	bool bLostSequence = false;
+	if ( saveHeader.szSequence[0] && GET_MODEL_PTR(edict()) )
+	{
+		pev->sequence = LookupSequence( saveHeader.szSequence );
+		if ( pev->sequence < 0 )
+		{
+			ALERT( at_console, "%s: discarding missing sequence %s on load.\n", STRING(pev->classname), saveHeader.szSequence );
+			pev->sequence = 0;
+			bLostSequence = true;
+		}
+	}
+
+	bool bLostScript = ( m_MonsterState == MONSTERSTATE_SCRIPT && m_pCine == NULL );
+	bool bDiscardScheduleState = ( bLostScript ||
+								  bLostSequence ||
+								  saveHeader.szSchedule[0] == 0 ||
+								  saveHeader.version != AI_EXTENDED_SAVE_HEADER_VERSION ||
+								  ( (saveHeader.flags & AIESH_HAD_ENEMY) && !m_hEnemy ) ||
+								  ( (saveHeader.flags & AIESH_HAD_TARGET) && !m_hTargetEnt ) );
+
+	if ( !bDiscardScheduleState )
+	{
+		m_pSchedule = ScheduleFromName( saveHeader.szSchedule );
+		if ( m_pSchedule )
+		{
+			CRC32_t scheduleCrc;
+			CRC32_INIT( &scheduleCrc );
+			CRC32_PROCESS_BUFFER( &scheduleCrc, (void *)m_pSchedule->pTasklist, m_pSchedule->cTasks * sizeof(Task_t) );
+			CRC32_FINAL( scheduleCrc );
+
+			if ( scheduleCrc != saveHeader.scheduleCrc )
+			{
+				m_pSchedule = NULL;
+			}
+		}
+	}
+
+	if ( !m_pSchedule )
+		bDiscardScheduleState = true;
+
+	if ( bDiscardScheduleState )
+		DiscardScheduleState();
+
 	return status;
 }
+
 
 //=========================================================
 // Eat - makes a monster full for a little while.
@@ -251,6 +398,9 @@ void CBaseMonster::BarnacleVictimBitten( entvars_t *pevBarnacle )
 //=========================================================
 void CBaseMonster::BarnacleVictimReleased()
 {
+	if (!IsFullyAlive())
+		return;
+
 	m_IdealMonsterState = MONSTERSTATE_IDLE;
 
 	pev->velocity = g_vecZero;
@@ -268,8 +418,8 @@ void CBaseMonster::Listen()
 	float	hearingSensitivity;
 	CSound	*pCurrentSound;
 
-	m_iAudibleList = SOUNDLIST_EMPTY; 
-	ClearConditions( bits_COND_HEAR_SOUND | bits_COND_SMELL | bits_COND_SMELL_FOOD );
+	m_iAudibleList = SOUNDLIST_EMPTY;
+	ClearConditions( bits_COND_LISTEN );
 	m_afSoundTypes = 0;
 
 	iMySounds = ISoundMask();
@@ -391,7 +541,7 @@ void CBaseMonster::Look( int iDistance )
 	int iSighted = 0;
 
 	// DON'T let visibility information from last frame sit around!
-	ClearConditions( bits_COND_SEE_HATE | bits_COND_SEE_DISLIKE | bits_COND_SEE_ENEMY | bits_COND_SEE_FEAR | bits_COND_SEE_NEMESIS | bits_COND_SEE_CLIENT );
+	ClearConditions( bits_COND_LOOK );
 
 	m_pLink = NULL;
 
@@ -506,14 +656,33 @@ int CBaseMonster::DefaultISoundMask()
 
 int CBaseMonster::ISoundMask()
 {
-	if (m_customSoundMask == 0)
+	auto getDefaultSoundMask = [this]() {
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate && entTemplate->IsSoundMaskDefined())
+		{
+			int soundMask = entTemplate->GetSoundMask();
+			EntTemplate::SoundMaskOp soundMaskOp = entTemplate->GetSoundMaskOp();
+
+			switch(soundMaskOp)
+			{
+			case EntTemplate::SoundMaskOp::Add:
+				return DefaultISoundMask() | soundMask;
+			case EntTemplate::SoundMaskOp::Remove:
+				return DefaultISoundMask() & ~soundMask;
+			default:
+				return soundMask;
+			}
+		}
 		return DefaultISoundMask();
+	};
+
+	if (m_customSoundMask == 0)
+		return getDefaultSoundMask();
 	if (m_customSoundMask == -1)
 		return 0;
 	if (FBitSet(m_customSoundMask, bits_SOUND_REMOVE_FROM_DEFAULT))
 	{
-		int defaultMask = DefaultISoundMask();
-		return defaultMask & ~m_customSoundMask;
+		return getDefaultSoundMask() & ~m_customSoundMask;
 	}
 	return m_customSoundMask;
 }
@@ -1476,6 +1645,30 @@ void CBaseMonster::SetActivity( Activity NewActivity )
 	int iSequence = LookupActivity( NewActivity );
 
 	Activity OldActivity = m_Activity;
+
+	if (iSequence == ACTIVITY_NOT_AVAILABLE)
+	{
+		// Try to find WALK if RUN is not available in the model, and vice versa
+		if (NewActivity == ACT_RUN)
+		{
+			iSequence = LookupActivity(ACT_WALK);
+			if (OldActivity == ACT_WALK)
+			{
+				m_IdealActivity = m_Activity = NewActivity;
+				return;
+			}
+		}
+		else if (NewActivity == ACT_WALK)
+		{
+			iSequence = LookupActivity(ACT_RUN);
+			if (OldActivity == ACT_RUN)
+			{
+				m_IdealActivity = m_Activity = NewActivity;
+				return;
+			}
+		}
+	}
+
 	m_Activity = NewActivity; // Go ahead and set this so it doesn't keep trying when the anim is not present
 
 	// In case someone calls this with something other than the ideal activity
@@ -1552,6 +1745,9 @@ void CBaseMonster::SetSequenceByName( const char *szSequence )
 // DON"T USE SETORIGIN! 
 //=========================================================
 #define	LOCAL_STEP_SIZE	16
+
+extern cvar_t npc_checklocalmove_tracehull;
+
 int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist )
 {
 	Vector vecStartPos;// record monster's position before trying the move
@@ -1619,6 +1815,18 @@ int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, 
 				//if( pTarget && fabs( flDist - iStep ) < LOCAL_STEP_SIZE )
 				//	fReturn = true;
 				//else
+
+				if (npc_checklocalmove_tracehull.value)
+				{
+					TraceResult trm;
+					TRACE_MONSTER_HULL(edict(), vecStart, vecEnd, dont_ignore_monsters, edict(), &trm);
+					if ((!trm.fStartSolid && trm.flFraction == 1.0f) || (pTarget && pTarget->edict() == trm.pHit))
+					{
+						iReturn = LOCALMOVE_VALID;
+						break;
+					}
+				}
+
 				iReturn = LOCALMOVE_INVALID;
 				break;
 			}
@@ -1630,7 +1838,7 @@ int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, 
 	{
 		// The monster can move to a spot UNDER the target, but not to it. Don't try to triangulate, go directly to the node graph.
 		// UNDONE: Magic # 64 -- this used to be pev->size.z but that won't work for small creatures like the headcrab
-		if( fabs( vecEnd.z - pev->origin.z ) > 64.0f )
+		if( std::fabs( vecEnd.z - pev->origin.z ) > 64.0f )
 		{
 			iReturn = LOCALMOVE_INVALID_DONT_TRIANGULATE;
 		}
@@ -2550,6 +2758,8 @@ void CBaseMonster::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, f
 	if( m_IdealActivity != m_movementActivity )
 		m_IdealActivity = m_movementActivity;
 
+	const Vector originBeforeMove = pev->origin;
+
 	float flTotal = m_flGroundSpeed * pev->framerate * flInterval;
 	float flStep;
 	while( flTotal > 0.001f )
@@ -2559,6 +2769,20 @@ void CBaseMonster::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, f
 		UTIL_MoveToOrigin( ENT( pev ), m_Route[m_iRouteIndex].vecLocation, flStep, MOVE_NORMAL );
 		flTotal -= flStep;
 	}
+
+	// Sometimes monster thinks he can move, but he won't
+	if (m_flGroundSpeed > 0.0f && flInterval > 0.0f && pev->origin == originBeforeMove)
+	{
+		ALERT(at_aiconsole, "%s: didn't move after move execute\n", STRING(pev->classname));
+		Vector velocity = m_Route[m_iRouteIndex].vecLocation - pev->origin;
+		velocity.z = 0.0f;
+		velocity.NormalizeInPlace();
+		velocity *= m_flGroundSpeed;
+		pev->velocity += velocity;
+
+		//TaskFail("didn't move after move execute");
+	}
+
 	// ALERT( at_console, "dist %f\n", m_flGroundSpeed * pev->framerate * flInterval );
 }
 
@@ -2709,8 +2933,9 @@ void CBaseMonster::StartMonster()
 			// Try to move the monster to make sure it's not stuck in a brush.
 			if( !WALK_MOVE( ENT( pev ), 0, 0, WALKMOVE_NORMAL ) )
 			{
-				ALERT( at_error, "Monster %s stuck in wall--level design error\n", STRING( pev->classname ) );
-				if( IsDeveloperModeOn() )
+				TraceResult tr = UTIL_GetGlobalTrace();
+				ALERT(at_error, "Monster %s stuck in %s -- level design error\n", STRING(pev->classname), tr.pHit ? STRING(tr.pHit->v.classname) : "wall");
+				if (IsDeveloperModeOn())
 					pev->effects |= EF_BRIGHTFIELD;
 			}
 		}
@@ -3407,6 +3632,10 @@ void CBaseMonster::HandleAnimEvent( MonsterEvent_t *pEvent )
 					SetLeapAttackTouch();
 					LaunchLeapAttack();
 				}
+				else if (m_vecJumpVelocity != g_vecZero && JumpAnimationEvent() == pEvent->event)
+				{
+					MakeCurrentJump();
+				}
 				else
 				{
 					ALERT( at_aiconsole, "Unhandled animation event %d for %s\n", pEvent->event, STRING( pev->classname ) );
@@ -3723,7 +3952,7 @@ void CBaseMonster::ReportAIState( ALERT_TYPE level )
 			ALERT( level, ": Stopped for %.2f", m_flMoveWaitFinished - gpGlobals->time );
 		else if( m_IdealActivity == GetStoppedActivity() )
 			ALERT( level, ": In stopped anim" );
-		ALERT( level, ". " );
+		ALERT( level, "; Ground movement speed: %g. ", m_flGroundSpeed );
 	}
 
 	ALERT( level, "Yaw speed: %3.1f, Current Yaw: %3.1f, Ideal Yaw: %3.1f, ", pev->yaw_speed, UTIL_AngleMod( pev->angles.y ), pev->ideal_yaw );
@@ -3737,9 +3966,9 @@ void CBaseMonster::ReportAIState( ALERT_TYPE level )
 
 	if (pev->model)
 		ALERT(level, "Model: %s. ", STRING(pev->model));
-	const char* gibModel = GibModel();
-	if (gibModel)
-		ALERT(level, "Gib Model: %s. ", gibModel);
+	Visual gibVisual = MyGibVisual();
+	if (gibVisual.model)
+		ALERT(level, "Gib Model: %s. ", gibVisual.model);
 
 	ALERT(level, "Rendermode: %s. Color: (%g, %g, %g). Alpha: %g. Renderfx: %s. ",
 		  RenderModeToString(pev->rendermode),
@@ -3834,6 +4063,38 @@ void CBaseMonster::ReportAIState( ALERT_TYPE level )
 				ALERT(level, "Time before shield recharge update: %g; ", m_shieldRegenTime - gpGlobals->time);
 		}
 	}
+
+	const int soundMask = ISoundMask();
+	ALERT(level, "Soundmask: [");
+	if (FBitSet(soundMask, bits_SOUND_COMBAT))
+	{
+		ALERT(level, "Combat; ");
+	}
+	if (FBitSet(soundMask, bits_SOUND_WORLD))
+	{
+		ALERT(level, "World; ");
+	}
+	if (FBitSet(soundMask, bits_SOUND_PLAYER))
+	{
+		ALERT(level, "Player; ");
+	}
+	if (FBitSet(soundMask, bits_SOUND_CARCASS))
+	{
+		ALERT(level, "Carcass; ");
+	}
+	if (FBitSet(soundMask, bits_SOUND_MEAT))
+	{
+		ALERT(level, "Meat; ");
+	}
+	if (FBitSet(soundMask, bits_SOUND_DANGER))
+	{
+		ALERT(level, "Danger; ");
+	}
+	if (FBitSet(soundMask, bits_SOUND_GARBAGE))
+	{
+		ALERT(level, "Garbage; ");
+	}
+	ALERT(level, "]; ");
 
 	if (shouldReportRoute)
 	{
@@ -3996,6 +4257,8 @@ void CBaseMonster::PrecacheEntTemplateResources()
 {
 	CBaseToggle::PrecacheEntTemplateResources();
 
+	m_iBodyGibs = PrecacheMyGibModel();
+
 	bool canCloak = false;
 
 	const EntTemplate* entTemplate = GetMyEntTemplate();
@@ -4009,6 +4272,15 @@ void CBaseMonster::PrecacheEntTemplateResources()
 		else
 		{
 			canCloak = CanCloakByDefault();
+		}
+
+		const EntTemplate::GibDisposition& gibDisposition = entTemplate->GetGibDisposition();
+		for (const auto& gibInfo : gibDisposition)
+		{
+			if (gibInfo.visual.model)
+			{
+				PRECACHE_MODEL(gibInfo.visual.model);
+			}
 		}
 	}
 	else
@@ -4136,7 +4408,7 @@ bool CBaseMonster::FCheckAITrigger( short condition )
 		}
 		break;
 	case AITRIGGER_TAKEDAMAGE:
-		if( m_afConditions & ( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) )
+		if( HasConditions( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) || m_bForceTakeDamageTriggerCondition )
 		{
 			fFireTarget = true;
 		}
@@ -4495,7 +4767,7 @@ Vector CBaseMonster::SpitAtEnemy(const Vector& vecSpitOrigin, float dirRandomDev
 //=========================================================
 bool CBaseMonster::FacingIdeal()
 {
-	return fabs( FlYawDiff() ) <= 0.006f;//!!!BUGBUG - no magic numbers!!!
+	return std::fabs( FlYawDiff() ) <= 0.006f;//!!!BUGBUG - no magic numbers!!!
 }
 
 //=========================================================
@@ -4755,23 +5027,36 @@ const char* CBaseMonster::MyNonDefaultGibModel()
 	return nullptr;
 }
 
-const Visual* CBaseMonster::MyGibVisual()
+Visual CBaseMonster::MyGibVisual()
 {
+	Visual result;
 	const EntTemplate* entTemplate = GetMyEntTemplate();
 	if (entTemplate)
-		return g_VisualSystem.GetVisual(entTemplate->GibVisualName());
-	return nullptr;
+	{
+		const Visual* templateGibVisual = g_VisualSystem.GetVisual(entTemplate->GibVisualName());
+		if (templateGibVisual)
+			result = *templateGibVisual;
+	}
+
+	if (!FStringNull(m_gibModel))
+		result.SetModel(STRING(m_gibModel));
+	else if (!result.model)
+		result.SetModel(DefaultGibModel());
+
+	return result;
 }
 
-int CBaseMonster::PrecacheMyGibModel(const char *model)
+int CBaseMonster::PrecacheMyGibModel()
 {
 	const char* nonDefaultModel = MyNonDefaultGibModel();
 	if (nonDefaultModel)
 	{
 		return PRECACHE_MODEL(nonDefaultModel);
 	}
-	if (model)
-		return PRECACHE_MODEL(model);
+
+	const char* defaultModel = DefaultGibModel();
+	if (defaultModel)
+		return PRECACHE_MODEL(defaultModel);
 	return 0;
 }
 
@@ -5345,6 +5630,604 @@ void CBaseMonster::SendDeathNotice()
 	}
 }
 
+int CBaseMonster::MyJumpHull()
+{
+	int hullType = human_hull;
+	if (pev->size.x > 32.0f)
+	{
+		hullType = large_hull;
+	}
+	else if (pev->size.z < 64.0f)
+	{
+		hullType = head_hull;
+	}
+	return hullType;
+}
+
+enum
+{
+	MONSTERJUMP_OK = 0,
+	MONSTERJUMP_CLOSE_IN_2D,
+	MONSTERJUMP_TOOFAR_SOLID,
+	MONSTERJUMP_TOOFAR_TOODEEP,
+	MONSTERJUMP_TOOHIGH,
+	MONSTERJUMP_MIDPOINT_AT_SOLID,
+	MONSTERJUMP_NO_VALID_ARCH
+};
+
+std::pair<Vector, int> CBaseMonster::CalcMonsterArchedJump(const Vector &vecTarget, float maximumHeight, float maximumDistance)
+{
+	const float myHeight = pev->size.z;
+	const float halfMyHeight = myHeight * 0.5f;
+	const Vector halfMyHeightVec(0.0f, 0.0f, halfMyHeight);
+	Vector vecChosenDest = vecTarget;
+
+	const Vector2D vec2DDist = (vecChosenDest - pev->origin).Make2D();
+	const float dist2DSqr = vec2DDist.LengthSqr();
+	const bool isTooFar = dist2DSqr > maximumDistance * maximumDistance;
+	const bool isTooCloseIn2D = dist2DSqr < 48.0f * 48.0f;
+	if (isTooCloseIn2D)
+	{
+		return std::make_pair(g_vecZero, MONSTERJUMP_CLOSE_IN_2D);
+	}
+
+	// Can't jump that far. Just jump to get closer
+	if (isTooFar)
+	{
+		const Vector2D horizontalShift = vec2DDist.Normalize() * maximumDistance;
+		vecChosenDest.x = pev->origin.x + horizontalShift.x;
+		vecChosenDest.y = pev->origin.y + horizontalShift.y;
+
+		if (UTIL_PointContents(vecChosenDest) == CONTENTS_SOLID)
+		{
+			return std::make_pair(g_vecZero, MONSTERJUMP_TOOFAR_SOLID);
+		}
+
+		Vector bottom = TraceBottom(vecChosenDest, edict());
+		if (bottom.z + 8.0f < Q_min(pev->origin.z, vecChosenDest.z))
+		{
+			//DrawBeamLine(vecChosenDest, bottom, Color3(255, 100, 50));
+			const Vector2D halfHorizontalShift = horizontalShift * 0.5f;
+			vecChosenDest.x = pev->origin.x + halfHorizontalShift.x;
+			vecChosenDest.y = pev->origin.y + halfHorizontalShift.y;
+
+			if (UTIL_PointContents(vecChosenDest) == CONTENTS_SOLID)
+			{
+				return std::make_pair(g_vecZero, MONSTERJUMP_TOOFAR_TOODEEP);
+			}
+			else
+			{
+				bottom = TraceBottom(vecChosenDest, edict());
+				if (bottom.z + 8.0f < Q_min(pev->origin.z, vecChosenDest.z))
+				{
+					return std::make_pair(g_vecZero, MONSTERJUMP_TOOFAR_TOODEEP);
+				}
+			}
+		}
+	}
+
+	Vector midPoint = (vecChosenDest + pev->origin) * 0.5f;
+	midPoint.z = Q_max(pev->origin.z, vecChosenDest.z) + 1.0f;
+	const Vector midpointTop = midPoint + Vector(0,0, Q_max(500.0f, maximumHeight + myHeight));
+
+	TraceResult midpointTr;
+	UTIL_TraceLine(midPoint, midpointTop, ignore_monsters, edict(), &midpointTr);
+
+	if (midpointTr.fStartSolid)
+	{
+		return std::make_pair(g_vecZero, MONSTERJUMP_MIDPOINT_AT_SOLID);
+	}
+
+	//DrawBeamLine(midPoint, midpointTop, Color3(255, 255, 0));
+
+	const float ceilingZ = midpointTr.vecEndPos.z;
+
+	const float jumpMinZ = Q_max(vecChosenDest.z, pev->origin.z) + halfMyHeight * 0.5f;
+	const float jumpMaxZ = Q_max(ceilingZ - myHeight, jumpMinZ);
+
+	if (jumpMinZ - pev->origin.z > maximumHeight)
+	{
+		return std::make_pair(g_vecZero, MONSTERJUMP_TOOHIGH);
+	}
+
+	float jumpHeights[3] = {};
+	int jumpHeightsToCheck = 0;
+
+	const float jumpHighest = Q_min(pev->origin.z + maximumHeight, jumpMaxZ);
+	if (jumpMinZ + halfMyHeight <= jumpHighest)
+	{
+		jumpHeights[jumpHeightsToCheck++] = (jumpHighest + jumpMinZ) * 0.5f;
+	}
+	jumpHeights[jumpHeightsToCheck++] = jumpHighest;
+	if (jumpMinZ <= jumpHighest)
+	{
+		jumpHeights[jumpHeightsToCheck++] = jumpMinZ;
+	}
+
+	const int hullType = MyJumpHull();
+
+	for (int i=0; i<jumpHeightsToCheck; ++i)
+	{
+		Vector vecApex = midPoint;
+		vecApex.z = jumpHeights[i];
+
+		const Vector vecTraceHullStart = pev->origin + halfMyHeightVec;
+		const Vector vecTraceHullTop = vecApex + halfMyHeightVec;
+		const Vector vecTraceHullTarget = vecChosenDest + halfMyHeightVec;
+
+		TraceResult tr;
+		UTIL_TraceHull(vecTraceHullStart, vecTraceHullTop, dont_ignore_monsters, hullType, edict(), &tr);
+
+		if (!tr.fStartSolid && tr.flFraction == 1.0f)
+		{
+			// TODO: check two more intermediate points for better accuracy?
+			// Current check is triangular:
+			//      A
+			//    /  \
+			//   /    \
+			// M       T
+			// But the body will actually travel an arch:
+			//       - A -
+			//     /      \
+			//   |         |
+			//  M           T
+
+			TraceResult tr2;
+			UTIL_TraceHull(vecTraceHullTop, vecTraceHullTarget, ignore_monsters, hullType, edict(), &tr2);
+			if (!tr2.fStartSolid && tr2.flFraction == 1.0f)
+			{
+				//DrawBeamLine(vecTraceHullStart, vecTraceHullTop, Color3(0, 255, 0));
+				//DrawBeamLine(vecTraceHullTop, vecTraceHullTarget, Color3(0, 255, 0));
+
+				auto launchCalcResult = CalcLaunchToHeight(vecApex.z - pev->origin.z);
+
+				Vector velocity;
+				velocity.x = (vecApex.x - pev->origin.x) / launchCalcResult.time;
+				velocity.y = (vecApex.y - pev->origin.y) / launchCalcResult.time;
+				velocity.z = launchCalcResult.speed;
+				return std::make_pair(velocity, MONSTERJUMP_OK);
+			}
+		}
+	}
+
+	//DrawBeamLine(vecTraceHullStart, vecTraceHullTop, Color3(255, 0, 0));
+	return std::make_pair(g_vecZero, MONSTERJUMP_NO_VALID_ARCH);
+}
+
+bool CBaseMonster::FindJumpToSpot(const Vector& vecTarget)
+{
+	float maxDistance = EntTemplate::Jumping::DefaultMaxDistance;
+	float maxHeight = EntTemplate::Jumping::DefaultMaxHeight;
+
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const EntTemplate::Jumping& jumping = entTemplate->GetJumping();
+		maxDistance = jumping.maxDistance;
+		maxHeight = jumping.maxHeight;
+	}
+
+	bool aboveSpotIsUnoccupied = false;
+	bool checkedAboveSpot = false;
+
+	const float myHeight = pev->size.z;
+	const int hullType = MyJumpHull();
+
+	auto CheckAboveSpot = [&]()
+	{
+		if (checkedAboveSpot)
+			return aboveSpotIsUnoccupied;
+
+		// 2  _T_
+		// ^ |
+		// ^ |
+		// ^ |
+		// 1 |
+
+		const Vector vecTraceHullStart = pev->origin + Vector(0.0f, 0.0f, myHeight * 0.5f);
+		const Vector vecTraceHullTop = Vector(pev->origin.x, pev->origin.y, vecTarget.z + myHeight * 0.5f);
+
+		TraceResult tr;
+		UTIL_TraceHull(vecTraceHullStart, vecTraceHullTop, dont_ignore_monsters, hullType, edict(), &tr);
+
+		checkedAboveSpot = true;
+		aboveSpotIsUnoccupied = !tr.fStartSolid && tr.flFraction == 1.0f;
+		return aboveSpotIsUnoccupied;
+	};
+
+	auto CalcRightAngleJump = [this, myHeight, hullType](const Vector& vecChosenDest)
+	{
+		// 1 -> _T_
+		//   |
+		//   |
+		// 0 |
+
+		TraceResult tr;
+		const Vector vecTraceHullApex = Vector(pev->origin.x, pev->origin.y, vecChosenDest.z + myHeight * 0.5f);
+		const Vector vecTraceHullDest = vecChosenDest + Vector(0.0f, 0.0f, myHeight * 0.5f);
+		UTIL_TraceHull(vecTraceHullApex, vecTraceHullDest, ignore_monsters, hullType, edict(), &tr);
+
+		if (!tr.fStartSolid && tr.flFraction == 1.0f)
+		{
+			//DrawBeamLine(vecTraceHullApex, vecTraceHullDest, Color3(50, 255, 0));
+
+			// Launch a bit higher than the apex so the monster had time to adjust its forward velocity
+			auto launchCalcResult = CalcLaunchToHeight(vecTraceHullApex.z + myHeight * 0.5f - pev->origin.z);
+			Vector velocity{0,0,launchCalcResult.speed};
+			return optional<Vector>(velocity);
+		}
+
+		return optional<Vector>();
+	};
+
+	const float horizontalJumpDistance = maxDistance;
+
+	const Vector2D vec2DDist = (vecTarget - pev->origin).Make2D();
+	const float dist2DSqr = vec2DDist.LengthSqr();
+	const bool isTooCloseIn2D = dist2DSqr < 48.0f * 48.0f;
+
+	if (isTooCloseIn2D)
+	{
+		if (std::fabs(pev->origin.z - vecTarget.z) <= pev->size.z)
+		{
+			// Refuse early
+			//ALERT(at_console, "%s: already is close to the target\n", STRING(pev->classname));
+			return false;
+		}
+		if (pev->origin.z < vecTarget.z && CheckAboveSpot())
+		{
+			auto result = CalcRightAngleJump(vecTarget);
+			if (result.has_value())
+			{
+				SetRightAngleJump(*result, vecTarget);
+				return true;
+			}
+			return false;
+		}
+
+		// The target is underneath. Try jump off to it
+		const std::pair<float, float> directions[] = {
+			{1, 0},
+			{-1, 0},
+			{0, 1},
+			{0, -1}
+		};
+
+		const float spotOffset = Q_min(128.0f, horizontalJumpDistance);
+
+		const size_t indexShift = RANDOM_LONG(0, ARRAYSIZE(directions)-1);
+
+		for (size_t i=0; i<ARRAYSIZE(directions); ++i)
+		{
+			size_t j = (i + indexShift) % ARRAYSIZE(directions);
+			const auto& randomDir = directions[j];
+
+			Vector vecSpot = pev->origin + Vector(randomDir.first * spotOffset, randomDir.second * spotOffset, 0.0f);
+			vecSpot.z = vecTarget.z;
+
+			auto jumpResult = CalcMonsterArchedJump(vecSpot, maxHeight, horizontalJumpDistance);
+			if (jumpResult.first != g_vecZero)
+			{
+				SetArchedJump(jumpResult.first);
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	Vector pointBetween = (pev->origin + vecTarget) * 0.5f;
+	pointBetween.z = vecTarget.z;
+
+	int nodeBetween = WorldGraph.FindNearestNode(pointBetween, bits_NODE_LAND);
+
+	//TODO: calculate this depending on the monster and player geometry?
+	const FloatRange baseOffsetRange(45.0f, 50.0f); // don't jump right onto the target
+
+	const Vector2D vecTarget2D = vecTarget.Make2D();
+	const Vector2D vecToTarget = vecTarget2D - pev->origin.Make2D();
+	const Vector2D dirToTarget = vecToTarget.Normalize();
+	const Vector2D inFrontOfTarget = vecTarget2D - dirToTarget * RandomizeNumberFromRange(baseOffsetRange);
+	const Vector2D toRightFromTarget = vecTarget2D + Vector2D(dirToTarget.y, -dirToTarget.x) * RandomizeNumberFromRange(baseOffsetRange);
+	const Vector2D toLeftFromTarget = vecTarget2D + Vector2D(-dirToTarget.y, dirToTarget.x) * RandomizeNumberFromRange(baseOffsetRange);
+
+	fixed_vector<std::pair<Vector, bool>, 4> possibleTargets = {
+		std::make_pair(Vector(inFrontOfTarget, vecTarget.z), false),
+		std::make_pair(Vector(toRightFromTarget, vecTarget.z), false),
+		std::make_pair(Vector(toLeftFromTarget, vecTarget.z), false)
+	};
+
+	if (nodeBetween != NO_NODE)
+	{
+		const CNode& node = WorldGraph.Node(nodeBetween);
+		if (node.m_vecOriginPeek.z >= vecTarget.z)
+		{
+			possibleTargets.push_back(std::make_pair(node.m_vecOrigin, false));
+			//DrawBeamLine(node.m_vecOrigin, node.m_vecOrigin + Vector(0,0,64), Color3(255, 0, 255), 30);
+		}
+	}
+
+	const size_t indexShift = RANDOM_LONG(0, possibleTargets.size()-1);
+
+	for (size_t i=0; i<possibleTargets.size(); ++i)
+	{
+		size_t j = (i + indexShift) % possibleTargets.size();
+
+		const Vector& vecPossibleTarget = possibleTargets[j].first;
+		const Vector bottom = TraceBottom(vecPossibleTarget, edict());
+
+		if (bottom.z + 8.0f < Q_min(pev->origin.z, vecPossibleTarget.z))
+		{
+			continue;
+		}
+		possibleTargets[j].second = true;
+
+		auto jumpResult = CalcMonsterArchedJump(vecPossibleTarget, maxHeight, horizontalJumpDistance);
+		if (jumpResult.first != g_vecZero)
+		{
+			SetArchedJump(jumpResult.first);
+			//ALERT(at_console, "%s: vertical jump velocity: %g; horizontal jump velocity: %g\n", STRING(pev->classname), m_vecJumpVelocity.z, m_vecJumpVelocity.Make2D().Length());
+			return true;
+		}
+		else
+		{
+			/*switch(jumpResult.second)
+			{
+			case MONSTERJUMP_CLOSE_IN_2D:
+				ALERT(at_console, "%s can't make jump: is already too close\n", STRING(pev->classname));
+				break;
+			case MONSTERJUMP_TOOFAR_SOLID:
+				ALERT(at_console, "%s can't make jump: the target is to far and the new selected point is in solid volume\n", STRING(pev->classname));
+				break;
+			case MONSTERJUMP_TOOFAR_TOODEEP:
+				ALERT(at_console, "%s can't make jump: new selected point is too deep\n", STRING(pev->classname));
+				break;
+			case MONSTERJUMP_TOOHIGH:
+				ALERT(at_console, "%s can't make jump: too high!\n", STRING(pev->classname));
+				break;
+			case MONSTERJUMP_MIDPOINT_AT_SOLID:
+				ALERT(at_console, "%s can't make jump: midpoint is at solid!\n", STRING(pev->classname));
+				break;
+			default:
+				ALERT(at_console, "%s can't make jump: can't calculate jump\n", STRING(pev->classname));
+				break;
+			}*/
+		}
+	}
+
+	// Couldn't do an arched jump. Make a jump directly up and then forward to the target
+	if (pev->origin.z < vecTarget.z && pev->origin.z + maxHeight >= vecTarget.z && CheckAboveSpot())
+	{
+		fixed_vector<Vector, 5> possibleVertJumpTargets;
+		possibleVertJumpTargets.push_back(vecTarget);
+		for (const auto& target : possibleTargets)
+		{
+			if (target.second)
+			{
+				possibleVertJumpTargets.push_back(target.first);
+			}
+		}
+
+		const size_t indexShift = RANDOM_LONG(0, possibleVertJumpTargets.size()-1);
+
+		for (size_t i=0; i<possibleVertJumpTargets.size(); ++i)
+		{
+			size_t j = (i + indexShift) % possibleVertJumpTargets.size();
+
+			auto result = CalcRightAngleJump(possibleVertJumpTargets[j]);
+			if (result.has_value())
+			{
+				SetRightAngleJump(*result, possibleVertJumpTargets[j]);
+				return true;
+			}
+		}
+	}
+
+	return false;
+}
+
+bool CBaseMonster::FindJumpToEntity(CBaseEntity* pEntity)
+{
+	if (!pEntity)
+		return false;
+
+	const Vector vecTarget(pEntity->pev->origin.x, pEntity->pev->origin.y, pEntity->pev->absmin.z + 1.0f);
+	return FindJumpToSpot(vecTarget);
+}
+
+bool CBaseMonster::CanJumpFreely()
+{
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const EntTemplate::Jumping& jumping = entTemplate->GetJumping();
+		if (jumping.ability.IsDefined())
+		{
+			return GetSkillValueRange(jumping.ability).min != 0.0f;
+		}
+	}
+	return CanJumpFreelyByDefault();
+}
+
+int CBaseMonster::JumpAnimationEvent()
+{
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const EntTemplate::Jumping& jumping = entTemplate->GetJumping();
+		if (jumping.animationEvent.has_value())
+		{
+			return *jumping.animationEvent;
+		}
+	}
+	return DefaultJumpAnimationEvent();
+}
+
+void CBaseMonster::SetArchedJump(const Vector& velocity)
+{
+	m_vecJumpVelocity = velocity;
+	m_vecJumpTarget = g_vecZero;
+	m_doingRightAngleJump = false;
+	m_appliedJumpVelocity = false;
+}
+
+void CBaseMonster::SetRightAngleJump(const Vector& velocity, const Vector& target)
+{
+	m_vecJumpVelocity = velocity;
+	m_vecJumpTarget = target;
+	m_doingRightAngleJump = true;
+	m_appliedJumpVelocity = false;
+}
+
+void CBaseMonster::ResetCurrentJump()
+{
+	m_vecJumpVelocity = g_vecZero;
+	m_vecJumpTarget = g_vecZero;
+	m_doingRightAngleJump = false;
+	m_appliedJumpVelocity = false;
+}
+
+void CBaseMonster::MakeCurrentJump()
+{
+	ClearBits(pev->flags, FL_ONGROUND);
+	pev->velocity = m_vecJumpVelocity;
+	m_flNextJump = gpGlobals->time + 3.0f;
+	m_appliedJumpVelocity = true;
+}
+
+void CBaseMonster::StartJumpFallTask()
+{
+	m_vecFallPrevOrigin = pev->origin;
+	m_fallStartTime = gpGlobals->time;
+}
+
+void CBaseMonster::HandleJumpFallTask(const Vector* target, bool allowAttack)
+{
+	if (target)
+	{
+		MakeIdealYaw(*target);
+	}
+	ChangeYaw(pev->yaw_speed);
+
+	if (m_fSequenceFinished)
+	{
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		const EntTemplate::Jumping* jumping = entTemplate ? &entTemplate->GetJumping() : nullptr;
+
+		if (pev->velocity.z > 0)
+		{
+			const int sequence = (jumping && jumping->upSequence.has_value()) ? (jumping->upSequence->empty() ? -1 : LookupSequence(jumping->upSequence->c_str())) : DefaultJumpUpSequence();
+			if (sequence >= 0)
+			{
+				pev->sequence = sequence;
+				ResetSequenceInfo();
+			}
+		}
+		else if (HasConditions( bits_COND_SEE_ENEMY ) && allowAttack)
+		{
+			const int sequence = DefaultAttackDuringJumpSequence();
+			if (sequence >= 0)
+			{
+				pev->sequence = sequence;
+				pev->frame = 0;
+				ResetSequenceInfo();
+			}
+			else
+			{
+				const int sequence = (jumping && jumping->downSequence.has_value()) ? (jumping->downSequence->empty() ? -1 : LookupSequence(jumping->downSequence->c_str())) : DefaultJumpDownSequence();
+				if (sequence >= 0)
+				{
+					pev->sequence = sequence;
+					pev->frame = 0;
+					ResetSequenceInfo();
+				}
+			}
+		}
+		else
+		{
+			const int sequence = (jumping && jumping->downSequence.has_value()) ? (jumping->downSequence->empty() ? -1 : LookupSequence(jumping->downSequence->c_str())) : DefaultJumpDownSequence();
+			if (sequence >= 0)
+			{
+				pev->sequence = sequence;
+				pev->frame = 0;
+				ResetSequenceInfo();
+			}
+		}
+
+		SetYawSpeed();
+	}
+
+	if (FBitSet(pev->flags, FL_ONGROUND) || (pev->waterlevel > WL_Feet && pev->velocity.IsLengthLessThan(1.0f)))
+	{
+		ResetCurrentJump();
+		TaskComplete();
+	}
+	else if (m_vecFallPrevOrigin == pev->origin && gpGlobals->time >= m_fallStartTime + 1.0f)
+	{
+		ALERT(at_aiconsole, "%s: may stuck in fall\n", STRING(pev->classname));
+		DROP_TO_FLOOR( ENT(pev) );
+		ResetCurrentJump();
+		TaskComplete();
+	}
+
+	m_vecFallPrevOrigin = pev->origin;
+}
+
+int CBaseMonster::ChaseEnemyFailedPolicy()
+{
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const EntTemplate::NPCBehavior& behavior = entTemplate->GetNPCBehavior();
+		if (behavior.chaseEnemyFailed.has_value())
+		{
+			return *behavior.chaseEnemyFailed;
+		}
+	}
+	return DefaultChaseEnemyFailedPolicy();
+}
+
+bool CBaseMonster::InterestedInCoverFromDanger()
+{
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const EntTemplate::NPCBehavior& behavior = entTemplate->GetNPCBehavior();
+		if (!indeterminate(behavior.coverFromDanger))
+		{
+			return (bool)behavior.coverFromDanger;
+		}
+	}
+	return DefaultInterestedInCoverFromDanger();
+}
+
+bool CBaseMonster::ShouldCoverFromDanger()
+{
+	if (HasConditions(bits_COND_HEAR_SOUND) && InterestedInCoverFromDanger())
+	{
+		CSound *pSound = PBestSound();
+		if (pSound && FBitSet(pSound->m_iType, bits_SOUND_DANGER))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool CBaseMonster::WantsInvestigateSounds()
+{
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const EntTemplate::NPCBehavior& behavior = entTemplate->GetNPCBehavior();
+		if (!indeterminate(behavior.investigateSounds))
+		{
+			return (bool)behavior.investigateSounds;
+		}
+	}
+	return DefaultWantsInvestigateSounds();
+}
+
 void CDeadMonster::KeyValue( KeyValueData *pkvd )
 {
 	if (FStrEq(pkvd->szKeyName, "pose"))
@@ -5358,14 +6241,13 @@ void CDeadMonster::KeyValue( KeyValueData *pkvd )
 
 void CDeadMonster::Precache()
 {
-	PrecacheMyModel(DefaultModel());
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 }
 
-void CDeadMonster::SpawnHelper(const char* defaultModel, int bloodColor, int health)
+void CDeadMonster::SpawnHelper(int bloodColor)
 {
 	Precache();
-	SetMyModel(defaultModel);
+	SetMyModel();
 
 	pev->effects &= EF_INVLIGHT;
 	pev->yaw_speed		= 8;
@@ -5378,12 +6260,7 @@ void CDeadMonster::SpawnHelper(const char* defaultModel, int bloodColor, int hea
 	{
 		ALERT ( at_console, "%s with bad pose (no '%s' animation in %s)\n", STRING(pev->classname), seqName, STRING(pev->model) );
 	}
-	SetMyHealth( health );
-}
-
-void CDeadMonster::SpawnHelper(int bloodColor, int health)
-{
-	SpawnHelper(DefaultModel(), bloodColor, health);
+	SetMyHealth();
 }
 
 void CDeadMonster::MonsterInitDead()

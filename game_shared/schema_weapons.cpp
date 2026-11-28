@@ -836,6 +836,9 @@ R"(
 						"items": {
 							"enum": ["collideworld", "animate", "animated", "fadeout", "randombody", "nogravity"]
 						}
+					},
+					"bounce_sound_type": {
+						"enum": [null, "", "glass", "metal", "flesh", "wood", "shrap", "shotgun_shell", "shell", "concrete"]
 					}
 				},
 				"additionalProperties": false
@@ -934,6 +937,9 @@ R"(
 			"end_anim_duration": {
 				"type": "number",
 				"minimum": 0
+			},
+			"prefer_resuming_fire_anim": {
+				"type": "boolean"
 			},
 			"print_message": {
 				"type": "string"
@@ -1044,6 +1050,22 @@ R"(
 			},
 			"sound": {
 				"$ref": "#/w_soundscript"
+			}
+		},
+		"additionalProperties": false
+	},
+	"reload_substitute": {
+		"type": "object",
+		"properties": {
+			"anim": {
+				"$ref": "#/anim_index_optional"
+			},
+			"duration": {
+				"type": "number",
+				"minimum": 0
+			},
+			"suspend_laser": {
+				"type": "boolean"
 			}
 		},
 		"additionalProperties": false
@@ -1193,6 +1215,9 @@ R"(
 					},
 					"hide_viewmodel": {
 						"type": "boolean"
+					},
+					"iron_sight": {
+						"type": "boolean"
 					}
 				},
 				"additionalProperties": false
@@ -1299,6 +1324,12 @@ R"(
 			"recharge_alt": {
 				"$ref": "#/recharge"
 			},
+			"reload_substitute": {
+				"$ref": "#/reload_substitute"
+			},
+			"alt_reload_substitute": {
+				"$ref": "#/reload_substitute"
+			},
 			"laser_spot": {
 				"type": "object",
 				"properties": {
@@ -1346,6 +1377,12 @@ R"(
 					"delay_after_deny": {
 						"type": "number",
 						"exclusiveMinimum": 0
+					},
+					"deny_message": {
+						"type": "string"
+					},
+					"allow_out_of_zone": {
+						"type": "boolean"
 					}
 				},
 				"additionalProperties": false

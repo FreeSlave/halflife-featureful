@@ -35,7 +35,8 @@ class CPitWorm : public CBaseMonster
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("pitworm"); }
+	const char* DefaultModel() override { return "models/pit_worm_up.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("pitworm_health"); }
 	int  DefaultClassify() override;
 	const char* DefaultDisplayName() override { return "Pit Worm"; }
 	int	ObjectCaps() override { return CBaseMonster::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
@@ -314,7 +315,7 @@ const NamedVisual CPitWorm::eyeLightVisual = BuildVisual("PitWorm.EyeLight")
 void CPitWorm::Spawn()
 {
 	Precache();
-	SetMyModel("models/pit_worm_up.mdl");
+	SetMyModel();
 
 	pev->movetype = MOVETYPE_FLY;
 	pev->solid = SOLID_BBOX;
@@ -325,7 +326,7 @@ void CPitWorm::Spawn()
 	pev->flags |= FL_MONSTER|FL_FLY;
 	pev->takedamage = DAMAGE_AIM;
 
-	SetMyHealth( GetSkillValue("pitworm_health") );
+	SetMyHealth();
 	pev->max_health = pev->health;
 
 	pev->view_ofs = PITWORM_EYE_OFFSET;
@@ -383,7 +384,7 @@ void CPitWorm::Spawn()
 //=========================================================
 void CPitWorm::Precache()
 {
-	PrecacheMyModel("models/pit_worm_up.mdl");
+	PrecacheEntityResources();
 
 	PRECACHE_SOUND("pitworm/pit_worm_attack_eyeblast_impact.wav");
 
@@ -698,7 +699,7 @@ void CPitWorm::DyingThink()
 		{
 			ChangeLevel();
 		}
-		if ( fabs(pev->origin.z - this->m_flLevels[0]) < 16.0 )
+		if ( std::fabs(pev->origin.z - this->m_flLevels[0]) < 16.0 )
 		{
 			pev->velocity = Vector(0, 0, 0);
 			pev->deadflag = DEAD_DEAD;
@@ -918,7 +919,7 @@ void CPitWorm::NextActivity()
 		}
 		else if (pev->origin.z == m_posDesired.z)
 		{
-			if ( abs((int)floor(m_flIdealTorsoYaw - m_flTorsoYaw)) > 10 || !ClawAttack() )
+			if ( abs((int)std::floor(m_flIdealTorsoYaw - m_flTorsoYaw)) > 10 || !ClawAttack() )
 			{
 				if ( RANDOM_LONG(0, 2) == 0 )
 				{
@@ -1366,7 +1367,6 @@ class CPitwormGib : public CBaseEntity
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("pitworm"); }
 	void EXPORT GibFloat();
 };
 
@@ -1422,7 +1422,6 @@ class CPitwormGibShooter : public CBaseDelay
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("pitworm"); }
 	void KeyValue( KeyValueData *pkvd ) override;
 	void EXPORT ShootThink();
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override;
@@ -1521,7 +1520,6 @@ class CPitWormSteamTrigger : public CBaseEntity
 {
 public:
 	void Spawn() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("pitworm"); }
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override;
 };
 

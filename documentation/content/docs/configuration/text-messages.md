@@ -35,11 +35,14 @@ Featureful SDK implements an additional way to handle texts, used by some subsys
     "HELLO": "Hello, world!",
     "QUESTION": "What are you on about?",
     "ANNOUNCEMENT": "Attention. This announcement system now under military command.",
+    "MULTILINE": "This a\nmultiline\nmessage",
     "STILL_ALIVE": {
         "file": "texts/still_alive.txt"
     }
 }
 ```
+
+The newline delimeter can be added by using the `\n` escaped symbol as dictated by the [JSON format](https://jsonlint.com/json-multiline-string).
 
 It also allows specifying the file path via the object with `"file"` parameter (the `"STILL_ALIVE"` message example) - the file contents will be read and used as the text message. There's no restriction on what subdirectory should be used to store such files - it's up to the mod developer.
 
@@ -84,6 +87,7 @@ Some message IDs are predefined. They start with `__`. The default messages are 
 | `__SHOWINFO_ARMOR` | Armor | Used when displaying the player info in co-op |
 | `__SHOWINFO_STRENGTH` | Strength | Used when displaying the breakable's info |
 | `__SHOWINFO_POWERSHIELD` | Power Shield | Used when displaying the monster's [power shield]({{< ref "entity-templates/#power_shield" >}}) strength |
+| `__HINT_ALT_FIRE_<weapon_classname>` | Alt Fire HUD hint | Used to show the HUD hint for the weapon (replace `<weapon_classname>` with a real weapon classname, e.g. `weapon_9mmAR`) |
 
 Example of Russian localization:
 
@@ -96,6 +100,20 @@ Example of Russian localization:
 
     //...other messages
 }
+```
+
+Example of weapon alt fire hints:
+
+```json
+{
+    "__HINT_ALT_FIRE_weapon_knife": "Stab",
+    "__HINT_ALT_FIRE_weapon_9mmAR": "AR grenade",
+    "__HINT_ALT_FIRE_weapon_shotgun": "Double barrel",
+    "__HINT_ALT_FIRE_weapon_gauss": "Keep pressing to charge",
+
+    //...other messages
+}
+
 ```
 
 ## Display names

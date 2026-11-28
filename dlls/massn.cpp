@@ -325,8 +325,9 @@ public:
 	bool CheckRangeAttack2(float flDot, float flDist) override;
 	void Sniperrifle();
 	void GibMonster() override;
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
+	bool PlayFriendlyFireComplaint() override;
 	int	DefaultClassify() override
 	{
 		if (g_modFeatures.blackops_classify)
@@ -338,7 +339,8 @@ public:
 
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("male_assassin"); }
+	const char* DefaultModel() override { return "models/massn.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("massassin_health"); }
 	void MonsterInit() override;
 
 	void DeathSound() override;
@@ -359,6 +361,7 @@ public:
 	static const NamedSoundScript dieSoundScript;
 	static const NamedSoundScript useSoundScript;
 	static const NamedSoundScript unuseSoundScript;
+	static const NamedSoundScript friendlyFireComplaintSoundScript;
 
 	static constexpr const char* reloadSoundScript = "Massn.Reload";
 	static constexpr const char* burst9mmSoundScript = "Massn.9MM";
@@ -406,14 +409,25 @@ const NamedSoundScript CMassn::unuseSoundScript = {
 	"Massn.UnUse"
 };
 
-void CMassn::PlayUseSentence()
+const NamedSoundScript CMassn::friendlyFireComplaintSoundScript = {
+	CHAN_VOICE,
+	{},
+	"Massn.FriendlyFireComplaint"
+};
+
+bool CMassn::PlayUseSentence()
 {
-	PlaySentenceSoundScript(useSoundScript);
+	return PlaySpokenSoundScript(useSoundScript);
 }
 
-void CMassn::PlayUnUseSentence()
+bool CMassn::PlayUnUseSentence()
 {
-	PlaySentenceSoundScript(unuseSoundScript);
+	return PlaySpokenSoundScript(unuseSoundScript);
+}
+
+bool CMassn::PlayFriendlyFireComplaint()
+{
+	return PlaySpokenSoundScript(friendlyFireComplaintSoundScript);
 }
 
 bool CMassn::FOkToSpeak()
@@ -506,7 +520,7 @@ void CMassn::KeyValue(KeyValueData *pkvd)
 		pkvd->fHandled = true;
 	}
 	else
-		CFollowingMonster::KeyValue( pkvd );
+		CHGrunt::KeyValue( pkvd );
 }
 
 //=========================================================
@@ -628,7 +642,7 @@ bool CMassn::CheckRangeAttack2( float flDot, float flDist )
 //=========================================================
 void CMassn::Spawn()
 {
-	SpawnHelper("models/massn.mdl", GetSkillValue("massassin_health"));
+	SpawnHelper();
 
 	if (pev->weapons == 0)
 	{
@@ -658,6 +672,7 @@ void CMassn::Spawn()
 	}
 	SetBodygroup(MASSN_HEAD_GROUP, m_iHead);
 
+	ResetTalkWaitTime();
 	FollowingMonsterInit();
 }
 
@@ -675,7 +690,7 @@ void CMassn::MonsterInit()
 //=========================================================
 void CMassn::Precache()
 {
-	PrecacheHelper("models/massn.mdl");
+	PrecacheHelper();
 	if (g_hasFlashbangModel)
 		UTIL_PrecacheOther("fgrenade");
 
@@ -684,6 +699,7 @@ void CMassn::Precache()
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 	RegisterAndPrecacheSoundScript(useSoundScript);
 	RegisterAndPrecacheSoundScript(unuseSoundScript);
+	RegisterAndPrecacheSoundScript(friendlyFireComplaintSoundScript);
 
 	RegisterAndPrecacheSoundScript(reloadSoundScript, NPC::reloadSoundScript);
 	RegisterAndPrecacheSoundScript(burst9mmSoundScript, NPC::burst9mmSoundScript);
@@ -725,7 +741,6 @@ void CMassn::SetHead(int head)
 class CAssassinRepel : public CHGruntRepel
 {
 public:
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("male_assassin"); }
 	void KeyValue(KeyValueData* pkvd) override;
 	const char* TrooperName() override {
 		return "monster_male_assassin";
@@ -770,7 +785,6 @@ class CDeadMassn : public CDeadMonster
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/massn.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("male_assassin"); }
 	int	DefaultClassify() override
 	{
 		if (g_modFeatures.blackops_classify)

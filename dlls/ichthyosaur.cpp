@@ -49,6 +49,8 @@ class CIchthyosaur : public CFlyingMonster
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/icky.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("ichthyosaur_health"); }
 	void SetYawSpeed() override;
 	int DefaultClassify() override;
 	const char* DefaultDisplayName() override { return "Ichthyosaur"; }
@@ -319,7 +321,7 @@ Schedule_t slTwitchDie[] =
 		ARRAYSIZE( tlTwitchDie ),
 		0,
 		0,
-		"Die"
+		"Ichthyosaur Die"
 	},
 };
 
@@ -457,17 +459,6 @@ void CIchthyosaur::HandleAnimEvent( MonsterEvent_t *pEvent )
 					params.damageInfo.type = DMG_SLASH;
 					SetTraceHullAttackParamsFromTemplate(pEvent->event, params);
 
-					pHurt->ApplyPunchAngle(params.punchAngle);
-
-					const bool applyKnock = params.knockPlayerOnly ? pHurt->IsPlayer() : FBitSet(pHurt->pev->flags, FL_MONSTER|FL_CLIENT);
-					if (applyKnock)
-					{
-						pHurt->pev->velocity = pHurt->pev->velocity +
-											   gpGlobals->v_forward * params.knockForward +
-											   gpGlobals->v_right * params.knockRight +
-											   gpGlobals->v_up * params.knockUp;
-					}
-
 					if( pHurt->IsPlayer() )
 					{
 						pHurt->pev->angles.x += RANDOM_FLOAT( -35.0f, 35.0f );
@@ -475,7 +466,8 @@ void CIchthyosaur::HandleAnimEvent( MonsterEvent_t *pEvent )
 						pHurt->pev->angles.z = 0;
 						pHurt->pev->fixangle = 1;
 					}
-					pHurt->TakeDamage( pev, pev, params.damageInfo );
+
+					ImitateTraceHullAttack(pHurt, params, gpGlobals->v_forward, gpGlobals->v_right, gpGlobals->v_up);
 				}
 			}
 			BiteSound();
@@ -502,13 +494,13 @@ void CIchthyosaur::Spawn()
 {
 	Precache();
 
-	SetMyModel( "models/icky.mdl" );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid		= SOLID_BBOX;
 	pev->movetype		= MOVETYPE_FLY;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
-	SetMyHealth( GetSkillValue("ichthyosaur_health") );
+	SetMyHealth();
 	pev->view_ofs		= Vector( 0, 0, 16 );
 	SetMyFieldOfView(VIEW_FIELD_WIDE);
 	m_MonsterState		= MONSTERSTATE_NONE;
@@ -539,8 +531,7 @@ void CIchthyosaur::Spawn()
 //=========================================================
 void CIchthyosaur::Precache()
 {
-	PrecacheMyModel( "models/icky.mdl" );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(idleSoundScript);
 	RegisterAndPrecacheSoundScript(alertSoundScript);
@@ -777,7 +768,7 @@ float CIchthyosaur::VectorToPitch( const Vector &vec )
 		pitch = 0;
 	else
 	{
-		pitch = (int) ( atan2( vec.z, sqrt( vec.x * vec.x + vec.y * vec.y ) ) * 180.0f / M_PI_F );
+		pitch = (int) ( std::atan2( vec.z, std::sqrt( vec.x * vec.x + vec.y * vec.y ) ) * 180.0f / M_PI_F );
 		if( pitch < 0 )
 			pitch += 360;
 	}

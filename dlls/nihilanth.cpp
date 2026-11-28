@@ -35,6 +35,8 @@ public:
 
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/nihilanth.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("nihilanth_health"); }
 
 	int DefaultClassify() override { return CLASS_ALIEN_MILITARY; }
 	const char* DefaultDisplayName() override { return "Nihilanth"; }
@@ -87,14 +89,10 @@ public:
 	static const NamedSoundScript painLaughSoundScript; // vocalization: play sometimes when hit and still has lots of health
 	static const NamedSoundScript friendBeamSoundScript;
 
-	static const char *pShootSounds[];	// grunting vocalization: play sometimes when he launches an attack // unused?
-
 	static const NamedVisual irritationBallVisual;
 	static const NamedVisual irritationLightVisual;
 	static const NamedVisual handLightVisual;
 	static const NamedVisual dyingBeamVisual;
-
-	// x_teleattack1.wav	the looping sound of the teleport attack ball.
 
 	float m_flForce;
 
@@ -188,6 +186,8 @@ public:
 
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return zapVisual.model; }
+	float DefaultHealth() override { return 0.0f; }
 
 	void CircleInit( CBaseEntity *pTarget );
 	void AbsorbInit();
@@ -395,11 +395,6 @@ const NamedSoundScript CNihilanth::friendBeamSoundScript = {
 	"Nihilanth.FriendBeam"
 };
 
-const char *CNihilanth::pShootSounds[] =
-{
-	"X/x_shoot1.wav",
-};
-
 const NamedVisual CNihilanth::irritationBallVisual = BuildVisual("Nihilanth.IrritationBall")
 		.Model("sprites/tele1.spr")
 		.RenderProps(kRenderTransAdd, Color3(255, 255, 255), 255, kRenderFxNoDissipation)
@@ -432,14 +427,14 @@ void CNihilanth::Spawn()
 	pev->movetype = MOVETYPE_FLY;
 	pev->solid = SOLID_BBOX;
 
-	SetMyModel( "models/nihilanth.mdl" );
+	SetMyModel();
 	// UTIL_SetSize(pev, Vector( -300, -300, 0), Vector(300, 300, 512));
 	UTIL_SetSize( pev, Vector( -32, -32, 0 ), Vector( 32, 32, 64 ) );
 	UTIL_SetOrigin( pev, pev->origin );
 
 	pev->flags		|= FL_MONSTER | FL_FLY;
 	pev->takedamage		= DAMAGE_AIM;
-	pev->health		= GetSkillValue("nihilanth_health");
+	SetMyHealth();
 	pev->max_health = pev->health;
 	pev->view_ofs		= Vector( 0, 0, 300 );
 
@@ -483,7 +478,7 @@ void CNihilanth::Spawn()
 
 void CNihilanth::Precache()
 {
-	PrecacheMyModel( "models/nihilanth.mdl" );
+	PrecacheEntityResources();
 
 	UTIL_PrecacheOther( "nihilanth_energy_ball", GetProjectileOverrides() );
 	UTIL_PrecacheOther( "monster_alien_controller" );
@@ -496,8 +491,6 @@ void CNihilanth::Precache()
 	RegisterAndPrecacheSoundScript(rechargeSoundScript);
 	RegisterAndPrecacheSoundScript(painLaughSoundScript);
 	RegisterAndPrecacheSoundScript(friendBeamSoundScript);
-
-	PRECACHE_SOUND_ARRAY( pShootSounds );
 
 	RegisterVisual(irritationBallVisual);
 	RegisterVisual(irritationLightVisual);
@@ -609,7 +602,7 @@ void CNihilanth::DyingThink()
 	{
 		Flight();
 
-		if( fabs( pev->origin.z - m_flMaxZ ) < 16 )
+		if( std::fabs( pev->origin.z - m_flMaxZ ) < 16 )
 		{
 			pev->velocity = Vector( 0, 0, 0 );
 			FireTargets( m_szDeadUse, this, this, USE_ON, 1.0 );
@@ -653,7 +646,7 @@ void CNihilanth::DyingThink()
 	{
 	case 1:
 		// head
-		vecDir.z = fabs( vecDir.z ) * 0.5f;
+		vecDir.z = std::fabs( vecDir.z ) * 0.5f;
 		vecDir += 2 * gpGlobals->v_up;
 		break;
 	case 2:
@@ -1074,9 +1067,9 @@ void CNihilanth::Flight()
 	//float flDist = DotProduct( m_posDesired - vecEst, gpGlobals->v_forward );
 
 	// sideways drag
-	m_velocity.x = m_velocity.x * ( 1.0f - fabs( gpGlobals->v_right.x ) * 0.05f );
-	m_velocity.y = m_velocity.y * ( 1.0f - fabs( gpGlobals->v_right.y ) * 0.05f );
-	m_velocity.z = m_velocity.z * ( 1.0f - fabs( gpGlobals->v_right.z ) * 0.05f );
+	m_velocity.x = m_velocity.x * ( 1.0f - std::fabs( gpGlobals->v_right.x ) * 0.05f );
+	m_velocity.y = m_velocity.y * ( 1.0f - std::fabs( gpGlobals->v_right.y ) * 0.05f );
+	m_velocity.z = m_velocity.z * ( 1.0f - std::fabs( gpGlobals->v_right.z ) * 0.05f );
 
 	// general drag
 	m_velocity = m_velocity * 0.995f;

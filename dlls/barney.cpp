@@ -80,6 +80,8 @@ class CBarney : public CTalkMonster
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/barney.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("barney_health"); }
 	void KeyValue(KeyValueData* pkvd) override;
 	void SetYawSpeed() override;
 	int DefaultISoundMask() override;
@@ -132,9 +134,8 @@ public:
 	CUSTOM_SCHEDULES
 
 protected:
-	void SpawnImpl(const char* modelName, float health);
+	void SpawnImpl();
 	DamageInfo DefaultHandleTraceAttackImpl(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr, bool hasHelmet);
-	virtual bool PrioritizeMeleeAttack() { return false; }
 
 	int m_iHead;
 };
@@ -217,7 +218,7 @@ Schedule_t slBaRangeAttack1[] =
 		bits_COND_NOFIRE |
 		bits_COND_HEAR_SOUND,
 		bits_SOUND_DANGER,
-		"Range Attack1"
+		"Barney Range Attack1"
 	},
 };
 
@@ -348,11 +349,8 @@ bool CBarney::CheckRangeAttack1( float flDot, float flDist )
 //=========================================================
 void CBarney::BarneyFirePistol( const char* shotSoundScript, float flDamage )
 {
-	Vector vecShootOrigin;
-
-	UTIL_MakeVectors( pev->angles );
-	vecShootOrigin = pev->origin + Vector( 0, 0, 55 );
-	Vector vecShootDir = ShootAtEnemy( vecShootOrigin );
+	const Vector vecShootOrigin = pev->origin + Vector( 0, 0, 55 );
+	const Vector vecShootDir = ShootAtEnemy( vecShootOrigin );
 
 	Vector angDir = UTIL_VecToAngles( vecShootDir );
 	SetBlending( 0, angDir.x );
@@ -411,15 +409,15 @@ void CBarney::HandleAnimEvent( MonsterEvent_t *pEvent )
 //=========================================================
 // Spawn
 //=========================================================
-void CBarney::SpawnImpl(const char* modelName, float health)
+void CBarney::SpawnImpl()
 {
-	SetMyModel( modelName );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_RED );
-	SetMyHealth( health );
+	SetMyHealth();
 	pev->view_ofs = Vector ( 0.0f, 0.0f, 50.0f );// position of the eyes relative to monster's origin.
 	SetMyFieldOfView(VIEW_FIELD_WIDE); // NOTE: we need a wide field of view so npc will notice player and say hello
 	m_MonsterState = MONSTERSTATE_NONE;
@@ -438,7 +436,7 @@ void CBarney::SpawnImpl(const char* modelName, float health)
 void CBarney::Spawn()
 {
 	Precache();
-	SpawnImpl("models/barney.mdl", GetSkillValue("barney_health"));
+	SpawnImpl();
 	if (bodystate == -1) {
 		bodystate = RANDOM_LONG(BARNEY_BODY_GUNHOLSTERED, BARNEY_BODY_GUNDRAWN);
 	}
@@ -498,15 +496,12 @@ bool CBarney::HasGun()
 
 void CBarney::Precache()
 {
-	PrecacheMyModel("models/barney.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 	RegisterAndPrecacheSoundScript(firePistolSoundScript);
 	RegisterAndPrecacheSoundScript(firePythonSoundScript, NPC::pythonSoundScript);
-
-	PRECACHE_SOUND( "barney/ba_attack1.wav" );
 
 	// every new barney must call this, otherwise
 	// when a level is loaded, nobody will talk (time is reset to 0)
@@ -667,14 +662,9 @@ Schedule_t *CBarney::GetScheduleOfType( int Type )
 //=========================================================
 Schedule_t *CBarney::GetSchedule()
 {
-	if( HasConditions( bits_COND_HEAR_SOUND ) )
-	{
-		CSound *pSound = PBestSound();
+	if (ShouldCoverFromDanger())
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
 
-		ASSERT( pSound != NULL );
-		if( pSound && (pSound->m_iType & bits_SOUND_DANGER) )
-			return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
-	}
 	if( HasConditions( bits_COND_ENEMY_DEAD ) && FOkToSpeak(SPEAK_DISREGARD_ENEMY) )
 	{
 		PlaySentence( SentenceGroup(TLK_KILL), 4, VOL_NORM, ATTN_NORM );
@@ -702,7 +692,7 @@ Schedule_t *CBarney::GetSchedule()
 			if( HasConditions( bits_COND_HEAVY_DAMAGE ) )
 				return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ENEMY );
 
-			if( HasConditions( bits_COND_CAN_MELEE_ATTACK1 ) && PrioritizeMeleeAttack() )
+			if( HasConditions( bits_COND_CAN_MELEE_ATTACK1 ) && (HasConditions(bits_COND_NO_AMMO_LOADED) || RANDOM_LONG(0,1) == 1) )
 				return GetScheduleOfType( SCHED_MELEE_ATTACK1 );
 
 			if (HasConditions(bits_COND_NO_AMMO_LOADED))
@@ -806,7 +796,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	void KeyValue(KeyValueData* pkvd) override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("otis"); }
+	const char* DefaultModel() override { return "models/otis.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("otis_health"); }
 	const char* DefaultSentenceGroup(int group) override;
 	const char* ReverseRelationshipModel() override { return "models/otisf.mdl"; }
 
@@ -838,7 +829,7 @@ LINK_ENTITY_TO_CLASS( monster_otis, COtis )
 void COtis::Spawn()
 {
 	Precache();
-	SpawnImpl("models/otis.mdl", GetSkillValue("otis_health"));
+	SpawnImpl();
 	CacheGunGroupModels();
 	if ( m_iHead == -1 )
 		SetBodygroup(OTIS_HEAD_GROUP, RANDOM_LONG(0, 1));
@@ -858,8 +849,7 @@ void COtis::SetGunState(int gunState)
 
 void COtis::Precache()
 {
-	PrecacheMyModel("models/otis.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(fireDesertEagleSoundScript, NPC::desertEagleSoundScript);
 	RegisterAndPrecacheSoundScript(painSoundScript, CBarney::painSoundScript);
@@ -981,7 +971,6 @@ class CDeadOtis : public CDeadBarney
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/otis.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("otis"); }
 	const char* getPos(int pos) const override;
 	static const char *m_szPoses[5];
 };
@@ -1010,7 +999,7 @@ class CBarniel : public CBarney
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("barniel"); }
+	const char* DefaultModel() override { return "models/barniel.mdl"; }
 	const char* DefaultSentenceGroup(int group) override;
 	const char* ReverseRelationshipModel() override { return NULL; }
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
@@ -1047,7 +1036,7 @@ const NamedSoundScript CBarniel::firePistolSoundScript = {
 void CBarniel::Spawn()
 {
 	Precache();
-	SpawnImpl("models/barniel.mdl", GetSkillValue("barney_health"));
+	SpawnImpl();
 
 	if (bodystate == -1) {
 		bodystate = RANDOM_LONG(BARNEY_BODY_GUNHOLSTERED, BARNEY_BODY_GUNDRAWN);
@@ -1058,14 +1047,11 @@ void CBarniel::Spawn()
 
 void CBarniel::Precache()
 {
-	PrecacheMyModel("models/barniel.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 	RegisterAndPrecacheSoundScript(firePistolSoundScript);
-
-	PRECACHE_SOUND( "barniel/bn_attack1.wav" );
 
 	TalkInit();
 	CTalkMonster::Precache();
@@ -1150,7 +1136,6 @@ class CDeadBarniel : public CDeadBarney
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/barniel.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("barniel"); }
 	const char* getPos(int pos) const override;
 	static const char *m_szPoses[3];
 };
@@ -1179,14 +1164,14 @@ class CKate : public CBarney
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("kate"); }
+	const char* DefaultModel() override { return "models/kate.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("kate_health"); }
 	const char* DefaultSentenceGroup(int group) override;
 	const char* DefaultDisplayName() override { return "Kate"; }
 	const char* ReverseRelationshipModel() override { return nullptr; }
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
 	int LookupActivity(int activity) override;
 	int DefaultToleranceLevel() override { return TOLERANCE_AVERAGE; }
-	bool CheckMeleeAttack1( float flDot, float flDist ) override;
 	void DeathSound() override;
 	void PainSound() override;
 
@@ -1200,7 +1185,6 @@ public:
 	static const NamedSoundScript punchSoundScript;
 
 protected:
-	bool PrioritizeMeleeAttack() override { return true; }
 	float LimpHealth();
 
 	int m_iCombatState;
@@ -1241,7 +1225,7 @@ const NamedSoundScript CKate::punchSoundScript = {
 void CKate::Spawn()
 {
 	Precache();
-	SpawnImpl("models/kate.mdl", GetSkillValue("kate_health"));
+	SpawnImpl();
 	m_iCombatState = -1;
 
 	if (bodystate == -1) {
@@ -1253,15 +1237,12 @@ void CKate::Spawn()
 
 void CKate::Precache()
 {
-	PrecacheMyModel("models/kate.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 	RegisterAndPrecacheSoundScript(firePistolSoundScript);
 	RegisterAndPrecacheSoundScript(NPC::swishSoundScript);
-
-	PRECACHE_SOUND( "kate/ka_attack1.wav" );
 
 	if (!ShouldAutoPrecacheSounds())
 	{
@@ -1375,22 +1356,21 @@ int CKate::LookupActivity(int activity)
 		if( RANDOM_LONG( 0, 2 ) )
 		{
 			m_iCombatState = -1;
-			return LookupSequence( "karate_hit" );
+			int seq = LookupSequence( "karate_hit" );
+			if (seq != ACTIVITY_NOT_AVAILABLE)
+				return seq;
 		}
 		else
 		{
 			m_iCombatState = 0;
-			return LookupSequence( "karate_bighit" );
+			int seq = LookupSequence( "karate_bighit" );
+			if (seq != ACTIVITY_NOT_AVAILABLE)
+				return seq;
 		}
-		break;
+		return CBarney::LookupActivity( activity );
 	default:
 		return CBarney::LookupActivity( activity );
 	}
-}
-
-bool CKate::CheckMeleeAttack1(float flDot, float flDist)
-{
-	return CTalkMonster::CheckMeleeAttack1(flDot, flDist);
 }
 
 void CKate::DeathSound()
@@ -1436,7 +1416,6 @@ class CDeadKate : public CDeadBarney
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/kate.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("kate"); }
 	const char* getPos(int pos) const override;
 	static const char *m_szPoses[3];
 };

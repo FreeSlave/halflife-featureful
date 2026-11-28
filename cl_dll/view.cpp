@@ -216,8 +216,8 @@ float V_CalcBob( struct ref_params_s *pparams )
 	VectorCopy( pparams->simvel, vel );
 	vel[2] = 0;
 
-	bob = sqrt( vel[0] * vel[0] + vel[1] * vel[1] ) * cl_bob->value;
-	bob = bob * 0.3f + bob * 0.7f * sin(cycle);
+	bob = std::sqrt( vel[0] * vel[0] + vel[1] * vel[1] ) * cl_bob->value;
+	bob = bob * 0.3f + bob * 0.7f * std::sin(cycle);
 	bob = Q_min( bob, 4.0f );
 	bob = Q_max( bob, -7.0f );
 	return bob;
@@ -240,7 +240,7 @@ float V_CalcRoll( Vector angles, Vector velocity, float rollangle, float rollspe
 
 	side = DotProduct( velocity, right );
 	sign = side < 0.0f ? -1.0f : 1.0f;
-	side = fabs( side );
+	side = std::fabs( side );
 
 	value = rollangle;
 	if( side < rollspeed )
@@ -286,7 +286,7 @@ mlook and mouse, or klook and keyboard, pitch drifting is constantly stopped.
 V_CalcGunAngle
 ==================
 */
-void V_CalcGunAngle( struct ref_params_s *pparams )
+void V_CalcGunAngle( struct ref_params_s *pparams, bool viewBobEnabled )
 {	
 	cl_entity_t *viewent;
 
@@ -296,13 +296,13 @@ void V_CalcGunAngle( struct ref_params_s *pparams )
 
 	viewent->angles[YAW] = pparams->viewangles[YAW] + pparams->crosshairangle[YAW];
 	viewent->angles[PITCH] = -pparams->viewangles[PITCH] + pparams->crosshairangle[PITCH] * 0.25f;
-	viewent->angles[ROLL] -= v_idlescale * sin( pparams->time * v_iroll_cycle.value ) * v_iroll_level.value;
+	viewent->angles[ROLL] -= v_idlescale * std::sin( pparams->time * v_iroll_cycle.value ) * v_iroll_level.value;
 
 	// don't apply all of the v_ipitch to prevent normally unseen parts of viewmodel from coming into view.
-	viewent->angles[PITCH] -= v_idlescale * sin( pparams->time * v_ipitch_cycle.value ) * ( v_ipitch_level.value * 0.5f );
-	viewent->angles[YAW] -= v_idlescale * sin( pparams->time * v_iyaw_cycle.value ) * v_iyaw_level.value;
+	viewent->angles[PITCH] -= v_idlescale * std::sin( pparams->time * v_ipitch_cycle.value ) * ( v_ipitch_level.value * 0.5f );
+	viewent->angles[YAW] -= v_idlescale * std::sin( pparams->time * v_iyaw_cycle.value ) * v_iyaw_level.value;
 
-	if( !gHUD.ViewBobEnabled() )
+	if (!viewBobEnabled)
 	{
 		VectorCopy( viewent->angles, viewent->curstate.angles );
 		VectorCopy( viewent->angles, viewent->latched.prevangles );
@@ -318,9 +318,9 @@ Idle swaying
 */
 void V_AddIdle( struct ref_params_s *pparams )
 {
-	pparams->viewangles[ROLL] += v_idlescale * sin( pparams->time * v_iroll_cycle.value ) * v_iroll_level.value;
-	pparams->viewangles[PITCH] += v_idlescale * sin( pparams->time * v_ipitch_cycle.value ) * v_ipitch_level.value;
-	pparams->viewangles[YAW] += v_idlescale * sin( pparams->time * v_iyaw_cycle.value ) * v_iyaw_level.value;
+	pparams->viewangles[ROLL] += v_idlescale * std::sin( pparams->time * v_iroll_cycle.value ) * v_iroll_level.value;
+	pparams->viewangles[PITCH] += v_idlescale * std::sin( pparams->time * v_ipitch_cycle.value ) * v_ipitch_level.value;
+	pparams->viewangles[YAW] += v_idlescale * std::sin( pparams->time * v_iyaw_cycle.value ) * v_iyaw_level.value;
 }
 
 extern cvar_t *cl_rollspeed;
@@ -527,6 +527,8 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 	// model origin for the view
 	bob = V_CalcBob( pparams );
 
+	const bool isIronSight = gHUD.InIronSight();
+	const bool viewBobEnabled = !isIronSight && gHUD.ViewBobEnabled();
 
 	// interpolate
 	const float defaultViewHeight = 28.0f;
@@ -681,7 +683,7 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 	}
 
 	// set up gun position
-	V_CalcGunAngle( pparams );
+	V_CalcGunAngle( pparams, viewBobEnabled );
 
 	// Use predicted origin as view origin.
 	VectorCopy( pparams->simorg, view->origin );      
@@ -704,10 +706,11 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 
 	// pushing the view origin down off of the same X/Z plane as the ent's origin will give the
 	// gun a very nice 'shifting' effect when the player looks up/down. If there is a problem
-	// with view model distortion, this may be a cause. (SJB). 
-	view->origin[2] -= 1.0f;
+	// with view model distortion, this may be a cause. (SJB).
+	if (!isIronSight)
+		view->origin[2] -= 1.0f;
 
-	if (gHUD.ViewModelLagEnabled())
+	if (gHUD.ViewModelLagEnabled() && !gHUD.m_inScope)
 		V_CalcViewModelLag(pparams, view->origin, pparams->viewangles, pparams->cl_viewangles);
 
 	// fudge position around to keep amount of weapon visible
@@ -873,7 +876,7 @@ void V_CalcNormalRefdef( struct ref_params_s *pparams )
 		}
 	}
 
-	if( gHUD.ViewBobEnabled() )
+	if (viewBobEnabled)
 	{
 		VectorCopy( view->origin, view->curstate.origin );
 		VectorCopy( view->origin, view->latched.prevorigin );
@@ -906,7 +909,7 @@ void V_SmoothInterpolateAngles( float * startAngle, float * endAngle, float * fi
 			d += 360.0f;
 		}
 
-		absd = fabs( d );
+		absd = std::fabs( d );
 
 		if( absd > 0.01f )
 		{
@@ -1130,7 +1133,7 @@ float MaxAngleBetweenAngles( float *a1, float *a2 )
 			d += 360.0f;
 		}
 
-		d = fabs( d );
+		d = std::fabs( d );
 
 		if( d > maxd )
 			maxd = d;

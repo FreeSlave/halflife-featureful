@@ -19,7 +19,7 @@ struct DamageInfo
 	float damage = 0.0f;
 	int type = DMG_GENERIC;
 	int gibPolicy = GIB_NORMAL;
-	bool nonLethal = false; // this damage shouldn't kill player or monster
+	float healthFloor = 0.0f;
 	bool timedNonLethal = false;
 	bool ignoreArmor = false; // ignore player's armor, deal damage to health only
 	bool timedIgnoreArmor = false;
@@ -29,6 +29,7 @@ struct DamageInfo
 	bool ignoreTransform = false;
 	bool enforceLightDamage = false;
 	bool ignorePowerShield = false;
+	bool gibCorpse = false;
 
 	bool mustSkip = false;
 
@@ -37,7 +38,19 @@ struct DamageInfo
 		return *this;
 	}
 	DamageInfo& SetNonLethal(bool enable = true) {
-		nonLethal = enable;
+		if (enable)
+		{
+			if (healthFloor <= 0.0f)
+				healthFloor = 1.0f;
+		}
+		else
+		{
+			healthFloor = 0.0f;
+		}
+		return *this;
+	}
+	DamageInfo& SetHealthFloor(float threshold) {
+		healthFloor = threshold;
 		return *this;
 	}
 	DamageInfo& SetTimedNonLethal(bool enable = true) {
@@ -124,5 +137,13 @@ struct RadiusDamageInfoPatch
 };
 
 int ParseDamageType(const char *type);
+
+struct PainSoundRule
+{
+	FloatRange delay = 0.25f;
+	float chance = 1.0f;
+	float lowerBound = 0.0f;
+	bool allowWhenDying = false;
+};
 
 #endif

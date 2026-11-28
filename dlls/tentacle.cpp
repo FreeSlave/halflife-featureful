@@ -40,6 +40,14 @@ public:
 
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override {
+		if (FBitSet(pev->spawnflags, SF_TENTACLE_USE_TENTACLE3))
+			return "models/tentacle3.mdl";
+		else
+			return "models/tentacle2.mdl";
+	}
+	float DefaultHealth() override { return GetSkillValue("tentacle_health"); }
+	const char* DefaultDisplayName() override { return "Tentacle"; }
 	void KeyValue( KeyValueData *pkvd ) override;
 
 	int Save( CSave &save ) override;
@@ -304,16 +312,13 @@ void CTentacle::Spawn()
 	pev->solid = SOLID_BBOX;
 	pev->movetype = MOVETYPE_FLY;
 	pev->effects = 0;
-	SetMyHealth(GetSkillValue("tentacle_health"));
+	SetMyHealth();
 	pev->max_health = pev->health;
 	pev->sequence = 0;
 	//Always interpolate tentacles since they don't actually move.
 	m_EFlags |= EFLAG_SLERP;
 
-	if (FBitSet(pev->spawnflags, SF_TENTACLE_USE_TENTACLE3))
-		SetMyModel( "models/tentacle3.mdl" );
-	else
-		SetMyModel( "models/tentacle2.mdl" );
+	SetMyModel();
 	UTIL_SetSize( pev, Vector( -32, -32, 0 ), Vector( 32, 32, 64 ) );
 
 	pev->takedamage = DAMAGE_AIM;
@@ -352,10 +357,7 @@ void CTentacle::Spawn()
 
 void CTentacle::Precache()
 {
-	if (FBitSet(pev->spawnflags, SF_TENTACLE_USE_TENTACLE3))
-		PrecacheMyModel( "models/tentacle3.mdl" );
-	else
-		PrecacheMyModel( "models/tentacle2.mdl" );
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(fliesSoundScript);
 	RegisterAndPrecacheSoundScript(squirmSoundScript);
@@ -915,7 +917,7 @@ void CTentacle::HandleAnimEvent( MonsterEvent_t *pEvent )
 	case 6:
 		// light tap
 		{
-			Vector vecSrc = pev->origin + m_flTapRadius * Vector( cos( pev->angles.y * ( M_PI_F / 180.0f ) ), sin( pev->angles.y * ( M_PI_F / 180.0f ) ), 0.0f );
+			Vector vecSrc = pev->origin + m_flTapRadius * Vector( std::cos( pev->angles.y * ( M_PI_F / 180.0f ) ), std::sin( pev->angles.y * ( M_PI_F / 180.0f ) ), 0.0f );
 
 			vecSrc.z += MyHeight();
 
@@ -1027,9 +1029,8 @@ TakeDamageResult CTentacle::TakeDamage( entvars_t *pevInflictor, entvars_t *pevA
 		return takeDamageResult;
 
 	PainReaction(damageInfo);
-	if (ApplyDamageToHealth(damageInfo.damage, pevAttacker))
+	if (ApplyDamageToHealth(damageInfo, pevAttacker, takeDamageResult))
 	{
-		takeDamageResult.SetTookDamageToHealth();
 		if (pev->health <= 0)
 			pev->health = 1;
 	}
@@ -1058,6 +1059,8 @@ class CTentacleMaw : public CBaseMonster
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/maw.mdl"; }
+	float DefaultHealth() override { return 75; }
 };
 
 LINK_ENTITY_TO_CLASS( monster_tentaclemaw, CTentacleMaw )
@@ -1068,13 +1071,13 @@ LINK_ENTITY_TO_CLASS( monster_tentaclemaw, CTentacleMaw )
 void CTentacleMaw::Spawn()
 {
 	Precache();
-	SET_MODEL( ENT( pev ), "models/maw.mdl" );
+	SetMyModel();
 	UTIL_SetSize( pev, Vector( -32, -32, 0 ), Vector( 32, 32, 64 ) );
 
 	pev->solid = SOLID_NOT;
 	pev->movetype = MOVETYPE_STEP;
 	pev->effects = 0;
-	pev->health = 75;
+	SetMyHealth();
 	pev->yaw_speed = 8;
 	pev->sequence = 0;
 
@@ -1084,5 +1087,5 @@ void CTentacleMaw::Spawn()
 
 void CTentacleMaw::Precache()
 {
-	PRECACHE_MODEL( "models/maw.mdl" );
+	PrecacheEntityResources();
 }

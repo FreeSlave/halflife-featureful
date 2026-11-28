@@ -193,6 +193,11 @@ void CBreakable::KeyValue( KeyValueData* pkvd )
 		m_sparkWhenHit = atoi( pkvd->szValue ) != 0;
 		pkvd->fHandled = true;
 	}
+	else if( FStrEq( pkvd->szKeyName, "damagetype" ) )
+	{
+		m_bitsDamageInflict = atoi( pkvd->szValue );
+		pkvd->fHandled = true;
+	}
 	else
 		CBaseDelay::KeyValue( pkvd );
 }
@@ -221,6 +226,8 @@ TYPEDESCRIPTION CBreakable::m_SaveData[] =
 	DEFINE_FIELD( CBreakable, m_pHitProxy, FIELD_CLASSPTR ),
 	DEFINE_FIELD( CBreakable, m_switchTextureWhenDamaged, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CBreakable, m_sparkWhenHit, FIELD_BOOLEAN ),
+
+	DEFINE_FIELD( CBreakable, m_bitsDamageInflict, FIELD_INTEGER ),
 
 	// Explosion magnitude is stored in pev->impulse
 };
@@ -254,7 +261,7 @@ void CBreakable::Spawn()
 	if( FBitSet( pev->spawnflags, SF_BREAK_TRIGGER_ONLY ) )		// Only break on trigger
 		SetTouch( NULL );
 
-	//SetMyHealth(0.0f);
+	//SetMyHealth();
 	pev->max_health = pev->health;
 
 	// Flag unbreakable glass as "worldbrush" so it will block ALL tracelines
@@ -522,6 +529,7 @@ void CBreakable::Precache()
 	}
 
 	PrecacheRegenAndPowerShield();
+	PrecacheEntTemplateResources();
 }
 
 // play shard sound when func_breakable takes damage.
@@ -703,6 +711,9 @@ TakeDamageResult CBreakable::TakeDamage( entvars_t *pevInflictor, entvars_t *pev
 	if (damageInfo.mustSkip)
 		return takeDamageResult;
 
+	if (m_bitsDamageInflict && (damageInfo.type & m_bitsDamageInflict) == 0)
+		return takeDamageResult;
+
 	// if Attacker == Inflictor, the attack was a melee or other instant-hit attack.
 	// (that is, no actual entity projectile was involved in the attack so use the shooter's origin). 
 	if( pevAttacker == pevInflictor )	
@@ -730,10 +741,7 @@ TakeDamageResult CBreakable::TakeDamage( entvars_t *pevInflictor, entvars_t *pev
 
 	if (pev->takedamage != DAMAGE_NO)
 	{
-		if (damageInfo.nonLethal)
-			SetNonLethalHealthThreshold();
-		if (ApplyDamageToHealth(damageInfo.damage, pevAttacker))
-			takeDamageResult.SetTookDamageToHealth();
+		ApplyDamageToHealth(damageInfo, pevAttacker, takeDamageResult);
 	}
 
 	if( pev->health <= 0 )
@@ -848,7 +856,7 @@ void CBreakable::DieToActivator( CBaseEntity* pActivator )
 	// The more negative pev->health, the louder
 	// the sound should be.
 
-	fvol = RANDOM_FLOAT( 0.85f, 1.0 ) + ( fabs( pev->health ) / 100.0f );
+	fvol = RANDOM_FLOAT( 0.85f, 1.0 ) + ( std::fabs( pev->health ) / 100.0f );
 
 	if( fvol > 1.0f )
 		fvol = 1.0f;
@@ -1305,14 +1313,14 @@ void CPushable::Move( CBaseEntity *pOther, int push )
 			if( sv_pushable_fixed_tick_fudge.value >= 0 )
 				factor *= ( sv_pushable_fixed_tick_fudge.value * gpGlobals->frametime );
 
-			if( fabs( pev->velocity.x ) < fabs( pevToucher->velocity.x - pevToucher->velocity.x * factor ))
+			if( std::fabs( pev->velocity.x ) < std::fabs( pevToucher->velocity.x - pevToucher->velocity.x * factor ))
 				pev->velocity.x += pevToucher->velocity.x * factor;
-			if( fabs( pev->velocity.y ) < fabs( pevToucher->velocity.y - pevToucher->velocity.y * factor ))
+			if( std::fabs( pev->velocity.y ) < std::fabs( pevToucher->velocity.y - pevToucher->velocity.y * factor ))
 				pev->velocity.y += pevToucher->velocity.y * factor;
 		}
 	}
 
-	float length = sqrt( pev->velocity.x * pev->velocity.x + pev->velocity.y * pev->velocity.y );
+	float length = std::sqrt( pev->velocity.x * pev->velocity.x + pev->velocity.y * pev->velocity.y );
 	if( ( push && pushablemode.value != 0 )
 	    || pushablemode.value == 0 )
 	{

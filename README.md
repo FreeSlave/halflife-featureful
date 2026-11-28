@@ -14,6 +14,10 @@ To clone the repository with git type in Git Bash (on Windows) or in terminal (o
 git clone --recursive https://github.com/FreeSlave/halflife-featureful
 ```
 
+# CI Builds
+
+Fresh builds is always available in [artifacts](https://github.com/FWGS/hlsdk-portable/actions) for most common platforms and you can download it if you logged in to github.
+
 # Build Instructions
 
 ## Windows x86.
@@ -134,7 +138,7 @@ sudo apt install cmake build-essential gcc-multilib g++-multilib libsdl2-dev:i38
 
 #### RedHat/Fedora/CentOS:
 ```
-sudo dnf install cmake gcc gcc-c++ glibc-devel.i686 SDL-devel.i686
+sudo dnf install cmake gcc gcc-c++ glibc-devel.i686 SDL2-devel.i686
 ```
 
 ### Building
@@ -328,14 +332,13 @@ Some useful build options that can be set during the cmake step.
 
 * **GOLDSOURCE_SUPPORT** - allows to turn off/on the support for GoldSource input. Set to **ON** by default on x86 Windows and x86 Linux, **OFF** on other platforms.
 * **64BIT** - allows to turn off/on 64-bit build. Set to **OFF** by default on x86_64 Windows, x86_64 Linux and 32-bit platforms, **ON** on other 64-bit platforms.
-* **USE_VGUI** - whether to use VGUI library. **OFF** by default. You need to init `vgui_support` submodule in order to build with VGUI.
 
 This list is incomplete. Look at `mod_options.txt` to see all available options and their default values.
 
 Prepend option names with `-D` when passing to cmake. Boolean options can take values **OFF** and **ON**. Example:
 
 ```
-cmake .. -DUSE_VGUI=ON -DGOLDSOURCE_SUPPORT=ON
+cmake .. -DGOLDSOURCE_SUPPORT=ON
 ```
 
 To add new build options for your mod, you can add them to `mod_options.txt` file in the following format:

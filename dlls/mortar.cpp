@@ -57,12 +57,6 @@ public:
 	int m_fControl;
 
 	static const NamedSoundScript launchSoundScript;
-
-	EntityOverrides MortarStrikeOverrides() {
-		EntityOverrides entityOverrides;
-		entityOverrides.ownerEntTemplate = m_entTemplate;
-		return entityOverrides;
-	}
 };
 
 LINK_ENTITY_TO_CLASS( func_mortar_field, CFuncMortarField )
@@ -218,6 +212,7 @@ class CMortar : public CGrenade
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return nullptr; }
 
 	RadiusDamageInfo GetDefaultProjectileRadiusDamageInfo() override;
 	void EXPORT MortarExplode();
@@ -270,7 +265,9 @@ void CMortar::MortarExplode()
 {
 	SendBeam(pev->origin, pev->origin + Vector(0, 0, 1024), GetVisual(beamVisual));
 
-	SendBeamWave(pev->origin + Vector(0,0,32), pev->dmg * 2 / .2, GetVisual(circleVisual));
+	RadiusDamageInfo radiusDmgInfo = GetProjectileRadiusDamageInfo();
+
+	SendBeamWave(pev->origin + Vector(0,0,32), radiusDmgInfo.damageInfo.damage * 2 / .2f, GetVisual(circleVisual));
 
 	TraceResult tr;
 	UTIL_TraceLine( pev->origin + Vector( 0, 0, 1024 ), pev->origin - Vector( 0, 0, 1024 ), dont_ignore_monsters, ENT( pev ), &tr );

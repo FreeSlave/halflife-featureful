@@ -36,6 +36,7 @@
 #include "common_soundscripts.h"
 #include "player_templates.h"
 #include "weapon_templates.h"
+#include "weapon_carry_categories.h"
 
 extern bool gEvilImpulse101;
 
@@ -346,7 +347,6 @@ void W_Precache( CBaseEntity* pWorld )
 	UTIL_PrecacheOther( "item_healthkit" );
 	UTIL_PrecacheOther( "item_battery" );
 	UTIL_PrecacheOther( "item_antidote" );
-	UTIL_PrecacheOther( "item_security" );
 	UTIL_PrecacheOther( "item_longjump" );
 
 	UTIL_PrecacheOther( "item_flashlight" );
@@ -362,7 +362,7 @@ void W_Precache( CBaseEntity* pWorld )
 	UTIL_PrecacheOther( "ammo_rpgclip" );
 	UTIL_PrecacheOther( "ammo_crossbow" );
 
-	if( g_pGameRules->IsDeathmatch() )
+	if (g_pGameRules->DeadPlayerWeapons(nullptr) != GR_PLR_DROP_GUN_NO)
 	{
 		UTIL_PrecacheOther( "weaponbox" );// container for dropped deathmatch weapons
 	}
@@ -505,6 +505,7 @@ TYPEDESCRIPTION	CBasePlayerWeapon::m_SaveData[] =
 	DEFINE_FIELD( CBasePlayerWeapon, m_packedTime, FIELD_TIME ),
 
 	DEFINE_FIELD( CBasePlayerWeapon, m_inAltMode, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CBasePlayerWeapon, m_bAltFireHudHintDisplayed, FIELD_BOOLEAN ),
 };
 
 IMPLEMENT_SAVERESTORE( CBasePlayerWeapon, CBaseAnimating )
@@ -713,8 +714,13 @@ static bool IsPickableByUse(CBaseEntity* pEntity)
 void CBasePlayerWeapon::DefaultTouch( CBaseEntity *pOther )
 {
 	if (IsPickableByTouch(this)) {
-		TouchOrUse(pOther);
+		TouchOrUse(pOther, false);
 	}
+}
+
+bool CBasePlayerWeapon::IsPickableByUse()
+{
+	return ::IsPickableByUse(this) || g_WeaponCarryCategories.Categorize(WeaponId()) != 0;
 }
 
 int CBasePlayerWeapon::ObjectCaps()
@@ -724,21 +730,21 @@ int CBasePlayerWeapon::ObjectCaps()
 	{
 		ClearBits(caps, FCAP_ACROSS_TRANSITION);
 	}
-	if (IsPickableByUse(this) && !(pev->effects & EF_NODRAW)) {
-		return caps | FCAP_IMPULSE_USE | FCAP_ONLYVISIBLE_USE;
-	} else {
-		return caps;
+	if (!FBitSet(pev->effects, EF_NODRAW) && IsPickableByUse())
+	{
+		caps |= FCAP_IMPULSE_USE | FCAP_ONLYVISIBLE_USE;
 	}
+	return caps;
 }
 
 void CBasePlayerWeapon::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	if (IsPickableByUse(this) && !(pev->effects & EF_NODRAW) ) {
-		TouchOrUse(pCaller);
+	if (!FBitSet(pev->effects, EF_NODRAW) && IsPickableByUse()) {
+		TouchOrUse(pCaller, true);
 	}
 }
 
-void CBasePlayerWeapon::TouchOrUse(CBaseEntity *pOther )
+void CBasePlayerWeapon::TouchOrUse(CBaseEntity *pOther, bool use)
 {
 	// if it's not a player, ignore
 	if( !pOther->IsPlayer() )
@@ -759,12 +765,64 @@ void CBasePlayerWeapon::TouchOrUse(CBaseEntity *pOther )
 	if (!UTIL_IsMasterTriggered(m_sMaster, pOther))
 		return;
 
+	if (!use && !g_WeaponCarryCategories.Empty())
+	{
+		int weaponCarryCategory = g_WeaponCarryCategories.Categorize(WeaponId());
+		CBasePlayerWeapon* pWeapon = pPlayer->WeaponOfCarryCategory(weaponCarryCategory);
+		if (pWeapon && pWeapon->WeaponId() != WeaponId())
+		{
+			return;
+		}
+	}
+
 	if( pOther->AddPlayerItem( this ) == GOT_NEW_ITEM )
 	{
 		pPlayer->EmitSoundScript(GetSoundScript(Items::weaponPickupSoundScript));
 	}
 
 	SUB_UseTargets( pOther );
+}
+
+extern int gmsgHudHint;
+
+void CBasePlayerWeapon::ItemPreFrame()
+{
+	if (!m_bAltFireHudHintDisplayed)
+	{
+		const WeaponParameters& params = MyParameters();
+		if (params.secondaryFireType != SecondaryFireType::DISABLED)
+		{
+			const WeaponParameters::Fire& fire = params.fire;
+			const int ammoPerFire = fire.ammoPerFire.Get(true);
+			bool shouldShowAltFireHint = false;
+			if (ammoPerFire >= 1)
+			{
+				if (fire.useSecondaryAmmo.Get(true))
+				{
+					shouldShowAltFireHint = m_pPlayer->m_rgAmmo[SecondaryAmmoIndex()] >= ammoPerFire;
+				}
+				else
+				{
+					shouldShowAltFireHint = HasAmmoToFire(ammoPerFire);
+				}
+			}
+			else
+				shouldShowAltFireHint = true;
+
+			if (shouldShowAltFireHint)
+			{
+				m_bAltFireHudHintDisplayed = true;
+
+				std::string text = "__HINT_ALT_FIRE_";
+				text += STRING(pev->classname);
+
+				MESSAGE_BEGIN(MSG_ONE, gmsgHudHint, nullptr, m_pPlayer->pev);
+				WRITE_STRING("+attack2");
+				WRITE_STRING(text.c_str());
+				MESSAGE_END();
+			}
+		}
+	}
 }
 
 void CBasePlayerWeapon::DestroyItem()
@@ -903,8 +961,10 @@ int CBasePlayerWeapon::UpdateClientData( CBasePlayer *pPlayer )
 		}
 	}
 
+	const bool inAltMode = InAltMode();
+
 	// If the ammo, state, or fov has changed, update the weapon
-	if( m_iClip != m_iClientClip || state != m_iClientWeaponState || pPlayer->m_iFOV != pPlayer->m_iClientFOV )
+	if( m_iClip != m_iClientClip || state != m_iClientWeaponState || pPlayer->m_iFOV != pPlayer->m_iClientFOV || m_ClientInAltMode != inAltMode)
 	{
 		bSend = true;
 	}
@@ -916,10 +976,12 @@ int CBasePlayerWeapon::UpdateClientData( CBasePlayer *pPlayer )
 			WRITE_BYTE( WeaponId() );
 			WRITE_SHORT( m_iClip );
 			WRITE_SHORT( m_iMaxClip );
+			WRITE_BYTE( inAltMode );
 		MESSAGE_END();
 
 		m_iClientClip = m_iClip;
 		m_iClientWeaponState = state;
+		m_ClientInAltMode = inAltMode;
 		pPlayer->m_fWeapon = true;
 	}
 
@@ -1106,7 +1168,7 @@ void CBasePlayerWeapon::PrecacheWeaponModels()
 {
 	const WeaponParameters& params = MyParameters();
 
-	PrecacheMyModel(params.worldModel.c_str());
+	PrecacheEntityResources();
 	PRECACHE_MODEL(params.ViewModel());
 	PrecachePModel(params.PlayerModel());
 
@@ -1367,6 +1429,16 @@ void CConfigurableWeapon::SetBody(int body)
 	MESSAGE_END();
 }
 
+void CConfigurableWeapon::SendMessages(CBaseEntity *pClient)
+{
+	if (pClient && pClient == m_pPlayer && m_pPlayer->m_pActiveItem == this)
+	{
+		MESSAGE_BEGIN(MSG_ONE, gmsgSetBody, nullptr, m_pPlayer->pev);
+		WRITE_SHORT(pev->body);
+		MESSAGE_END();
+	}
+}
+
 void CConfigurableWeapon::KickBack(const WeaponKickBack& kickBack)
 {
 	auto applyKickBack = [this](float currentPunchAngle, float base, float modifier, float maxValue, bool direction, int shotsFired) {
@@ -1434,7 +1506,7 @@ IMPLEMENT_SAVERESTORE( CWeaponBox, CBaseDelay )
 //=========================================================
 void CWeaponBox::Precache()
 {
-	PRECACHE_MODEL( "models/w_weaponbox.mdl" );
+	PrecacheEntityResources();
 }
 
 //=========================================================
@@ -1476,7 +1548,7 @@ void CWeaponBox::Spawn()
 	const int itemSize = 24;
 	UTIL_SetSize( pev, Vector( -itemSize, -itemSize, 0 ), Vector( itemSize, itemSize, itemSize ) );
 
-	SET_MODEL( ENT( pev ), "models/w_weaponbox.mdl" );
+	SetMyModel();
 }
 
 //=========================================================
@@ -1512,27 +1584,46 @@ void CWeaponBox::Kill()
 void CWeaponBox::Touch( CBaseEntity *pOther )
 {
 	if (IsPickableByTouch(this)) {
-		TouchOrUse(pOther);
+		TouchOrUse(pOther, false);
 	}
+}
+
+bool CWeaponBox::IsPickableByUse()
+{
+	if (::IsPickableByUse(this))
+	{
+		return true;
+	}
+	for (int i = 0; i < MAX_WEAPONS; i++)
+	{
+		CBasePlayerWeapon *pWeapon = m_rgpPlayerWeapons[i];
+		if (pWeapon && g_WeaponCarryCategories.Categorize(pWeapon->WeaponId()) != 0)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 int CWeaponBox::ObjectCaps()
 {
-	if (IsPickableByUse(this) && !(pev->effects & EF_NODRAW)) {
-		return CBaseDelay::ObjectCaps() | FCAP_IMPULSE_USE | FCAP_ONLYVISIBLE_USE;
-	} else {
-		return CBaseDelay::ObjectCaps();
+	int caps = CBaseDelay::ObjectCaps();
+
+	if (!FBitSet(pev->effects, EF_NODRAW) && IsPickableByUse())
+	{
+		caps |= FCAP_IMPULSE_USE | FCAP_ONLYVISIBLE_USE;
 	}
+	return caps;
 }
 
 void CWeaponBox::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	if (IsPickableByUse(this) && !(pev->effects & EF_NODRAW) ) {
-		TouchOrUse(pCaller);
+	if (!FBitSet(pev->effects, EF_NODRAW) && IsPickableByUse()) {
+		TouchOrUse(pCaller, true);
 	}
 }
 
-void CWeaponBox::TouchOrUse( CBaseEntity *pOther )
+void CWeaponBox::TouchOrUse( CBaseEntity *pOther, bool use )
 {
 	if( pev->movetype == MOVETYPE_TOSS && !( pev->flags & FL_ONGROUND ) )
 	{
@@ -1552,7 +1643,23 @@ void CWeaponBox::TouchOrUse( CBaseEntity *pOther )
 	}
 
 	CBasePlayer *pPlayer = (CBasePlayer *)pOther;
-	int i;
+
+	if (!use && !g_WeaponCarryCategories.Empty())
+	{
+		for (int i = 0; i < MAX_WEAPONS; i++)
+		{
+			CBasePlayerWeapon *pWeapon = m_rgpPlayerWeapons[i];
+			if (pWeapon)
+			{
+				int weaponCarryCategory = g_WeaponCarryCategories.Categorize(pWeapon->WeaponId());
+				CBasePlayerWeapon* pPlayerWeapon = pPlayer->WeaponOfCarryCategory(weaponCarryCategory);
+				if (pPlayerWeapon && pPlayerWeapon->WeaponId() != pWeapon->WeaponId())
+				{
+					return;
+				}
+			}
+		}
+	}
 
 	bool shouldRemove = false;
 
@@ -1561,7 +1668,7 @@ void CWeaponBox::TouchOrUse( CBaseEntity *pOther )
 	// to deploy a better weapon that the player may pick up because he has no ammo for it.
 
 	// dole out ammo
-	for( i = 0; i < MAX_AMMO_TYPES; i++ )
+	for( int i = 0; i < MAX_AMMO_TYPES; i++ )
 	{
 		if( !FStringNull( m_rgiszAmmo[i] ) )
 		{
@@ -1576,7 +1683,7 @@ void CWeaponBox::TouchOrUse( CBaseEntity *pOther )
 		}
 	}
 
-	for( i = 0; i < MAX_WEAPONS; i++ )
+	for( int i = 0; i < MAX_WEAPONS; i++ )
 	{
 		CBasePlayerWeapon *pItem = m_rgpPlayerWeapons[i];
 

@@ -24,10 +24,8 @@
 #include "parsetext.h"
 #include "arraysize.h"
 #include "clamp.h"
-#if USE_VGUI
 #include "vgui_int.h"
 #include "vgui_TeamFortressViewport.h"
-#endif
 
 #include "demo.h"
 #include "demo_api.h"
@@ -132,6 +130,13 @@ ClientFeatures::ClientFeatures()
 
 	memset(bucket_slot_sprite, 0, sizeof (bucket_slot_sprite));
 	use_divider_sprite = false;
+	weaponmode_uses_hud_color = false;
+
+	health_vertical_align = VerticalAlign::DEFAULT;
+	armor_vertical_align = VerticalAlign::DEFAULT;
+
+	water_hit_splash = "sprites/xsmoke3.spr";
+	water_hit_puff = "sprites/mommaspout.spr";
 
 	fullbright_textures = true;
 
@@ -189,7 +194,6 @@ static void CreateBooleanCvarConditionally(cvar_t*& cvarPtr, const char* name, c
 		cvarPtr = 0;
 }
 
-#if USE_VGUI
 #include "vgui_ScorePanel.h"
 
 class CHLVoiceStatusHelper : public IVoiceStatusHelper
@@ -235,7 +239,6 @@ public:
 	}
 };
 static CHLVoiceStatusHelper g_VoiceStatusHelper;
-#endif
 
 extern client_sprite_t *GetSpriteList( client_sprite_t *pList, const char *psz, int iRes, int iCount );
 
@@ -252,6 +255,7 @@ cvar_t *cl_grenadephysics = NULL;
 
 cvar_t* cl_weapon_sparks = NULL;
 cvar_t* cl_weapon_wallpuff = NULL;
+cvar_t* cl_weapon_watersplash = NULL;
 cvar_t* cl_gunsmoke = NULL;
 
 cvar_t* cl_weather = NULL;
@@ -381,6 +385,7 @@ extern int __MsgFunc_MaxClip(const char* pszName, int iSize, void* pbuf);
 extern int __MsgFunc_MaxAmmo(const char* pszName, int iSize, void* pbuf);
 extern int __MsgFunc_WeaponTool(const char* pszName, int iSize, void* pbuf);
 extern int __MsgFunc_ToolState(const char* pszName, int iSize, void* pbuf);
+extern int __MsgFunc_ToolACost(const char* pszName, int iSize, void* pbuf);
 
 int __MsgFunc_SetBody(const char* pszName, int iSize, void* pbuf)
 {
@@ -471,88 +476,70 @@ int __MsgFunc_Mirror( const char *pszName, int iSize, void *pbuf )
 // TFFree Command Menu
 void __CmdFunc_OpenCommandMenu()
 {
-#if USE_VGUI
 	if ( gViewPort )
 	{
 		gViewPort->ShowCommandMenu( gViewPort->m_StandardMenu );
 	}
-#endif
 }
 
 // TFC "special" command
 void __CmdFunc_InputPlayerSpecial()
 {
-#if USE_VGUI
 	if ( gViewPort )
 	{
 		gViewPort->InputPlayerSpecial();
 	}
-#endif
 }
 
 void __CmdFunc_CloseCommandMenu()
 {
-#if USE_VGUI
 	if ( gViewPort )
 	{
 		gViewPort->InputSignalHideCommandMenu();
 	}
-#endif
 }
 
 void __CmdFunc_ForceCloseCommandMenu()
 {
-#if USE_VGUI
 	if ( gViewPort )
 	{
 		gViewPort->HideCommandMenu();
 	}
-#endif
 }
 
 // TFFree Command Menu Message Handlers
 int __MsgFunc_ValClass( const char *pszName, int iSize, void *pbuf )
 {
-#if USE_VGUI
 	if (gViewPort)
 			return gViewPort->MsgFunc_ValClass( pszName, iSize, pbuf );
-#endif
 	return 0;
 }
 
 int __MsgFunc_TeamNames( const char *pszName, int iSize, void *pbuf )
 {
-#if USE_VGUI
 	if (gViewPort)
 		return gViewPort->MsgFunc_TeamNames( pszName, iSize, pbuf );
-#endif
 	return 0;
 }
 
 int __MsgFunc_Feign( const char *pszName, int iSize, void *pbuf )
 {
-#if USE_VGUI
 	if (gViewPort)
 		return gViewPort->MsgFunc_Feign( pszName, iSize, pbuf );
-#endif
 	return 0;
 }
 
 int __MsgFunc_Detpack( const char *pszName, int iSize, void *pbuf )
 {
-#if USE_VGUI
 	if (gViewPort)
 		return gViewPort->MsgFunc_Detpack( pszName, iSize, pbuf );
-#endif
 	return 0;
 }
 
 int __MsgFunc_VGUIMenu( const char *pszName, int iSize, void *pbuf )
 {
-#if USE_VGUI
 	if (gViewPort)
 		return gViewPort->MsgFunc_VGUIMenu( pszName, iSize, pbuf );
-#endif
 	return 0;
 }
 
@@ -561,13 +548,11 @@ int __MsgFunc_MOTD(const char *pszName, int iSize, void *pbuf)
 	bool finished = gHUD.m_MOTD.HandleMOTDMessage(pszName, iSize, pbuf);
 	if (finished)
 	{
-#if USE_VGUI
 		if (gHUD.UseVguiMOTD() && gViewPort)
 		{
 			gViewPort->ShowMOTD();
 			return 1;
 		}
-#endif
 		gHUD.m_MOTD.m_bShow = true;
 	}
 
@@ -576,28 +561,22 @@ int __MsgFunc_MOTD(const char *pszName, int iSize, void *pbuf)
 
 int __MsgFunc_BuildSt( const char *pszName, int iSize, void *pbuf )
 {
-#if USE_VGUI
 	if (gViewPort)
 		return gViewPort->MsgFunc_BuildSt( pszName, iSize, pbuf );
-#endif
 	return 0;
 }
 
 int __MsgFunc_RandomPC( const char *pszName, int iSize, void *pbuf )
 {
-#if USE_VGUI
 	if (gViewPort)
 		return gViewPort->MsgFunc_RandomPC( pszName, iSize, pbuf );
-#endif
 	return 0;
 }
  
 int __MsgFunc_ServerName( const char *pszName, int iSize, void *pbuf )
 {
-#if USE_VGUI
 	if (gViewPort)
 		return gViewPort->MsgFunc_ServerName( pszName, iSize, pbuf );
-#endif
 	return 0;
 }
 
@@ -614,23 +593,18 @@ int __MsgFunc_TeamScore(const char *pszName, int iSize, void *pbuf)
 int __MsgFunc_TeamInfo(const char *pszName, int iSize, void *pbuf)
 {
 	int result = gHUD.m_Scoreboard.MsgFunc_TeamInfo( pszName, iSize, pbuf );
-#if USE_VGUI
 	if (gViewPort)
 		gViewPort->m_pScoreBoard->Update();
-#endif
 	return result;
 }
 
 int __MsgFunc_Spectator( const char *pszName, int iSize, void *pbuf )
 {
-#if USE_VGUI
 	if (gViewPort)
 		return gViewPort->MsgFunc_Spectator( pszName, iSize, pbuf );
-#endif
 	return 0;
 }
 
-#if USE_VGUI
 int __MsgFunc_SpecFade(const char *pszName, int iSize, void *pbuf)
 {
 	if (gViewPort)
@@ -645,14 +619,11 @@ int __MsgFunc_ResetFade(const char *pszName, int iSize, void *pbuf)
 	return 0;
 
 }
-#endif
 
 int __MsgFunc_AllowSpec( const char *pszName, int iSize, void *pbuf )
 {
-#if USE_VGUI
 	if (gViewPort)
 		return gViewPort->MsgFunc_AllowSpec( pszName, iSize, pbuf );
-#endif
 	return 0;
 }
 
@@ -734,6 +705,11 @@ bool CHud::IsDeveloperModeOn()
 	return m_pCvarDeveloper && m_pCvarDeveloper->value;
 }
 
+bool CHud::CheatsOn()
+{
+	return m_pCvarCheats && m_pCvarCheats->value;
+}
+
 // This is called every time the DLL is loaded
 void CHud::Init()
 {
@@ -749,6 +725,7 @@ void CHud::Init()
 	HOOK_MESSAGE( MaxAmmo );
 	HOOK_MESSAGE( WeaponTool );
 	HOOK_MESSAGE( ToolState );
+	HOOK_MESSAGE( ToolACost );
 	HOOK_MESSAGE( SetBody );
 	HOOK_MESSAGE( Items );
 	HOOK_MESSAGE( SetFog );
@@ -770,6 +747,7 @@ void CHud::Init()
 	HOOK_MESSAGE( BuildSt );
 	HOOK_MESSAGE( RandomPC );
 	HOOK_MESSAGE( ServerName );
+
 	HOOK_MESSAGE( MOTD );
 
 	HOOK_MESSAGE( ScoreInfo );
@@ -779,10 +757,8 @@ void CHud::Init()
 	HOOK_MESSAGE( Spectator );
 	HOOK_MESSAGE( AllowSpec );
 
-#if USE_VGUI
 	HOOK_MESSAGE( SpecFade );
 	HOOK_MESSAGE( ResetFade );
-#endif
 
 	// VGUI Menus
 	HOOK_MESSAGE( VGUIMenu );
@@ -829,6 +805,7 @@ void CHud::Init()
 	cl_lw = gEngfuncs.pfnGetCvarPointer( "cl_lw" );
 	cl_righthand = CVAR_CREATE( "cl_righthand", "0", 0 );
 	m_pCvarDeveloper = gEngfuncs.pfnGetCvarPointer( "developer" );
+	m_pCvarCheats = gEngfuncs.pfnGetCvarPointer("sv_cheats");
 	r_decals = gEngfuncs.pfnGetCvarPointer( "r_decals" );
 	m_pCvarCrosshair = gEngfuncs.pfnGetCvarPointer( "crosshair" );
 
@@ -839,6 +816,7 @@ void CHud::Init()
 
 	CreateIntegerCvarConditionally(m_pCvarMinAlpha, "hud_min_alpha", clientFeatures.hud_min_alpha);
 	CreateBooleanCvarConditionally(m_pCvarArmorNearHealth, "hud_armor_near_health", clientFeatures.hud_armor_near_health);
+	CreateBooleanCvarConditionally(m_pCvarHudToolsBelowCross, "hud_tools_below_cross", clientFeatures.hud_tools_below_cross);
 	int hudR, hudG, hudB;
 	UnpackRGB(hudR, hudG, hudB, clientFeatures.hud_color);
 
@@ -853,6 +831,7 @@ void CHud::Init()
 
 	CreateBooleanCvarConditionally(cl_weapon_sparks, "cl_weapon_sparks", clientFeatures.weapon_sparks);
 	CreateBooleanCvarConditionally(cl_weapon_wallpuff, "cl_weapon_wallpuff", clientFeatures.weapon_wallpuff);
+	CreateBooleanCvarConditionally(cl_weapon_watersplash, "cl_weapon_watersplash", clientFeatures.weapon_watersplash);
 	CreateBooleanCvarConditionally(cl_gunsmoke, "cl_gunsmoke", clientFeatures.gunsmoke);
 
 	cl_weather = CVAR_CREATE( "cl_weather", "1", FCVAR_ARCHIVE );
@@ -924,9 +903,7 @@ void CHud::Init()
 	m_TextMessage.Init();
 	m_StatusIcons.Init();
 	m_Nightvision.Init();
-#if USE_VGUI
 	GetClientVoiceMgr()->Init(&g_VoiceStatusHelper, (vgui::Panel**)&gViewPort);
-#endif
 
 	m_MOTD.Init();
 	m_Scoreboard.Init();
@@ -940,6 +917,7 @@ void CHud::Init()
 	m_Meter.Init();
 	m_MessageBox.Init();
 	m_CombatText.Init();
+	m_HudHint.Init();
 
 	hudRenderer.Init();
 
@@ -954,12 +932,14 @@ void CHud::Init()
 	gEngfuncs.pfnAddCommand("teleport_to", nullptr);
 	gEngfuncs.pfnAddCommand("recruit_followers", nullptr);
 	gEngfuncs.pfnAddCommand("disband_followers", nullptr);
-	gEngfuncs.pfnAddCommand("make_stop_following", nullptr);
-	gEngfuncs.pfnAddCommand("make_start_following", nullptr);
+	gEngfuncs.pfnAddCommand("request_stop_following", nullptr);
+	gEngfuncs.pfnAddCommand("request_start_following", nullptr);
 	gEngfuncs.pfnAddCommand("buddha", nullptr);
 	gEngfuncs.pfnAddCommand("ent_remove_all", nullptr);
 	gEngfuncs.pfnAddCommand("ent_remove", nullptr);
 	gEngfuncs.pfnAddCommand("noclip_fast", nullptr);
+	gEngfuncs.pfnAddCommand("toggle_frozen", nullptr);
+	gEngfuncs.pfnAddCommand("reset_screenfade", nullptr);
 
 	MsgFunc_ResetHUD( 0, 0, NULL );
 	ClientCmd( "richpresence_gamemode\n" );
@@ -1097,11 +1077,13 @@ void CHud::ParseClientFeatures()
 	};
 	KeyValueDefinition<ConfigurableBooleanValue> configurableBooleans[] = {
 		{ "hud_armor_near_health.", clientFeatures.hud_armor_near_health},
+		{ "hud_tools_below_cross.", clientFeatures.hud_tools_below_cross},
 		{ "flashlight.custom.", clientFeatures.flashlight.custom},
 		{ "view_bob.", clientFeatures.view_bob},
 		{ "viewmodel_lag.", clientFeatures.viewmodel_lag},
 		{ "weapon_wallpuff.", clientFeatures.weapon_wallpuff},
 		{ "weapon_sparks.", clientFeatures.weapon_sparks},
+		{ "weapon_watersplash.", clientFeatures.weapon_watersplash},
 		{ "gunsmoke.", clientFeatures.gunsmoke},
 		{ "muzzlelight.", clientFeatures.muzzlelight},
 		{ "movemode.", clientFeatures.movemode},
@@ -1128,7 +1110,13 @@ void CHud::ParseClientFeatures()
 		{ "hud_color.configurable", clientFeatures.hud_color_configurable },
 		{ "hud_draw_nosuit", clientFeatures.hud_draw_nosuit },
 		{ "use_divider_sprite", clientFeatures.use_divider_sprite },
+		{ "weaponmode_uses_hud_color", clientFeatures.weaponmode_uses_hud_color },
 		{ "fullbright_textures", clientFeatures.fullbright_textures },
+	};
+	KeyValueDefinition<ClientFeatures::VerticalAlign> verticalAligns[] = {
+		{ "health_vertical_align", clientFeatures.health_vertical_align },
+		{ "armor_vertical_align", clientFeatures.armor_vertical_align },
+		{ "weaponmode_vertical_align", clientFeatures.weaponmode_vertical_align },
 	};
 
 	char valueBuf[CLIENT_FEATURE_VALUE_LENGTH+1];
@@ -1236,6 +1224,31 @@ void CHud::ParseClientFeatures()
 					break;
 				}
 			}
+			for (i = 0; shouldContinue && i<ARRAYSIZE(verticalAligns); ++i)
+			{
+				if (strcmp(keyName, verticalAligns[i].name) == 0)
+				{
+					if (stricmp(valueBuf, "default") == 0)
+					{
+						verticalAligns[i].value = ClientFeatures::VerticalAlign::DEFAULT;
+					}
+					else if (stricmp(valueBuf, "middle") == 0)
+					{
+						verticalAligns[i].value = ClientFeatures::VerticalAlign::MIDDLE;
+					}
+					else if (stricmp(valueBuf, "bottom") == 0)
+					{
+						verticalAligns[i].value = ClientFeatures::VerticalAlign::BOTTOM;
+					}
+					else if (stricmp(valueBuf, "top") == 0)
+					{
+						verticalAligns[i].value = ClientFeatures::VerticalAlign::TOP;
+					}
+
+					shouldContinue = false;
+					break;
+				}
+			}
 			if (shouldContinue)
 			{
 				if ((subKey = strStartsWith(keyName, "nvg_cs.")))
@@ -1273,6 +1286,18 @@ void CHud::ParseClientFeatures()
 				else if (strcmp(keyName, "bucket_slot_sprite") == 0)
 				{
 					strncpyEnsureTermination(clientFeatures.bucket_slot_sprite, valueBuf);
+				}
+				else if (strcmp(keyName, "water_hit_splash") == 0)
+				{
+					clientFeatures.water_hit_splash = valueBuf;
+				}
+				else if (strcmp(keyName, "water_hit_puff") == 0)
+				{
+					clientFeatures.water_hit_puff = valueBuf;
+				}
+				else if (strcmp(keyName, "water_hit_ripple") == 0)
+				{
+					clientFeatures.water_hit_ripple = valueBuf;
 				}
 			}
 		}
@@ -1343,6 +1368,7 @@ void CHud::VidInit()
 		if (IsDeveloperModeOn())
 		{
 			gEngfuncs.Con_DPrintf("Re-parsing mod client configs\n");
+			ParseClientFeatures();
 			ParseModConfigs();
 		}
 	}
@@ -1488,9 +1514,7 @@ void CHud::VidInit()
 	m_AmmoSecondary.VidInit();
 	m_TextMessage.VidInit();
 	m_StatusIcons.VidInit();
-#if USE_VGUI
 	GetClientVoiceMgr()->VidInit();
-#endif
 	m_MOTD.VidInit();
 	m_Scoreboard.VidInit();
 	m_Journal.VidInit();
@@ -1502,6 +1526,7 @@ void CHud::VidInit()
 	m_Meter.VidInit();
 	m_MessageBox.VidInit();
 	m_CombatText.VidInit();
+	m_HudHint.VidInit();
 
 	hudRenderer.VidInit();
 	memset(&fog, 0, sizeof(fog));
@@ -1739,6 +1764,11 @@ bool CHud::DrawArmorNearHealth()
 	return ClientFeatureEnabled(m_pCvarArmorNearHealth, clientFeatures.hud_armor_near_health.enabled_by_default);
 }
 
+bool CHud::DrawToolsBelowCross()
+{
+	return ClientFeatureEnabled(m_pCvarHudToolsBelowCross, clientFeatures.hud_tools_below_cross.enabled_by_default);
+}
+
 bool CHud::WeaponWallpuffEnabled()
 {
 	return ClientFeatureEnabled(cl_weapon_wallpuff, clientFeatures.weapon_wallpuff.enabled_by_default);
@@ -1747,6 +1777,11 @@ bool CHud::WeaponWallpuffEnabled()
 bool CHud::WeaponSparksEnabled()
 {
 	return ClientFeatureEnabled(cl_weapon_sparks, clientFeatures.weapon_sparks.enabled_by_default);
+}
+
+bool CHud::WeaponWaterSplashEnabled()
+{
+	return ClientFeatureEnabled(cl_weapon_watersplash, clientFeatures.weapon_watersplash.enabled_by_default);
 }
 
 bool CHud::GunSmokeEnabled()
@@ -1813,6 +1848,7 @@ bool CHud::CrosshairColorable()
 }
 
 extern bool ShouldHideViewModelOnZoom(int weaponId);
+extern bool ShouldUseIronSight(int weaponId);
 
 bool CHud::ShouldHideViewModel()
 {
@@ -1823,6 +1859,19 @@ bool CHud::ShouldHideViewModel()
 		{
 			return ShouldHideViewModelOnZoom(curWeapon->iId);
 		}
+	}
+	return false;
+}
+
+bool CHud::InIronSight()
+{
+	if (!m_inScope)
+		return false;
+
+	WEAPON* curWeapon = m_Ammo.GetWeapon();
+	if (curWeapon)
+	{
+		return ShouldUseIronSight(curWeapon->iId);
 	}
 	return false;
 }
@@ -2117,20 +2166,12 @@ int CHud::TopRightInventoryCoordinate()
 
 bool CHud::UseVguiMOTD()
 {
-#if USE_VGUI
 	return m_pCvarMOTDVGUI && m_pCvarMOTDVGUI->value;
-#else
-	return false;
-#endif
 }
 
 bool CHud::UseVguiScoreBoard()
 {
-#if USE_VGUI
 	return m_pCvarScoreboardVGUI && m_pCvarScoreboardVGUI->value;
-#else
-	return false;
-#endif
 }
 
 bool CHud::HandleClientButton(int button)

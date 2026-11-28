@@ -19,6 +19,7 @@ public:
 	void EXPORT BurnThink();
 	void EXPORT MortarExplodeTouch(CBaseEntity *pOther);
 	void Spawn() override;
+	const char* DefaultModel() override { return "models/mortarshell.mdl"; }
 	void EXPORT FlyThink();
 
 	RadiusDamageInfo GetDefaultProjectileRadiusDamageInfo() override {
@@ -73,7 +74,7 @@ const NamedVisual CMortarShell::trailVisual = BuildVisual::Spray("Op4Mortar.Trai
 void CMortarShell::Precache()
 {
 	PrecacheBaseGrenadeSounds();
-	PrecacheMyModel("models/mortarshell.mdl");
+	PrecacheEntityResources();
 	RegisterVisual(trailVisual);
 	RegisterAndPrecacheSoundScript(flySoundScript);
 }
@@ -85,7 +86,7 @@ void CMortarShell::Spawn()
 	pev->movetype = MOVETYPE_BOUNCE;
 	pev->solid = SOLID_BBOX;
 
-	SetMyModel("models/mortarshell.mdl");
+	SetMyModel();
 
 	UTIL_SetSize(pev, g_vecZero, g_vecZero);
 	UTIL_SetOrigin(pev, pev->origin);
@@ -180,6 +181,8 @@ public:
 	TakeDamageResult TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo) override;
 	void Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value) override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/mortar.mdl"; }
+	float DefaultHealth() override { return 1.0f; }
 	void KeyValue(KeyValueData *pvkd) override;
 	void UpdatePosition(int direction, int controller);
 	void AIUpdatePosition();
@@ -263,10 +266,10 @@ const NamedSoundScript COp4Mortar::launchSoundScript = {
 
 void COp4Mortar::Precache()
 {
-	PRECACHE_MODEL("models/mortar.mdl");
+	PrecacheEntityResources();
 	RegisterAndPrecacheSoundScript(rotateSoundScript);
 	RegisterAndPrecacheSoundScript(launchSoundScript);
-	UTIL_PrecacheOther("mortar_shell");
+	UTIL_PrecacheOther("mortar_shell", GetProjectileOverrides());
 }
 
 void COp4Mortar::Spawn()
@@ -275,9 +278,9 @@ void COp4Mortar::Spawn()
 
 	UTIL_SetOrigin(pev, pev->origin);
 
-	SET_MODEL(edict(), "models/mortar.mdl");
+	SetMyModel();
 
-	pev->health = 1;
+	SetMyHealth();
 	pev->sequence = LookupSequence("idle");
 
 	ResetSequenceInfo();
@@ -614,13 +617,13 @@ void COp4Mortar::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 
 void COp4Mortar::AIUpdatePosition()
 {
-	if (fabs(m_vGunAngle.x - m_vIdealGunAngle.x) >= 3.0)
+	if (std::fabs(m_vGunAngle.x - m_vIdealGunAngle.x) >= 3.0)
 	{
 		const float angle = UTIL_AngleDiff(m_vGunAngle.x, m_vIdealGunAngle.x);
 
 		if (angle != 0)
 		{
-			const float absolute = fabs(angle);
+			const float absolute = std::fabs(angle);
 			if (absolute <= 3.0)
 				d_x = static_cast<int>(-absolute);
 			else
@@ -630,13 +633,13 @@ void COp4Mortar::AIUpdatePosition()
 
 	const float yawAngle = UTIL_AngleMod(m_zeroYaw + m_vGunAngle.y);
 
-	if (fabs(yawAngle - m_vIdealGunAngle.y) >= 3.0)
+	if (std::fabs(yawAngle - m_vIdealGunAngle.y) >= 3.0)
 	{
 		const float angle = UTIL_AngleDiff(yawAngle, m_vIdealGunAngle.y);
 
 		if (angle != 0)
 		{
-			const float absolute = fabs(angle);
+			const float absolute = std::fabs(angle);
 			if (absolute <= 3.0)
 				d_y = static_cast<int>(-absolute);
 			else
@@ -694,6 +697,7 @@ void COp4Mortar::CreateMortarProjectile(CBaseEntity* pOwner, float speed)
 	vecAngle.y = UTIL_AngleMod(pev->angles.y + m_vGunAngle.y);
 
 	ProjectileParameters projectileParams("mortar_shell", vecPos, vecAngle, speed, pOwner);
+	projectileParams.entityOverrides = GetProjectileOverrides();
 	projectileParams.variant = 1;
 	CBaseEntity* pMortarShell = CreateAndLaunchAsProjectile(projectileParams);
 	if (pMortarShell)

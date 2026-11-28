@@ -35,7 +35,6 @@
 #include	"animation.h"
 #include	"combat.h"
 #include	"ggrenade.h"
-#include	"talkmonster.h"
 #include	"soundent.h"
 #include	"effects.h"
 #include	"customentity.h"
@@ -93,7 +92,6 @@ LINK_ENTITY_TO_CLASS( monster_human_grunt, CHGrunt )
 TYPEDESCRIPTION	CHGrunt::m_SaveData[] =
 {
 	DEFINE_FIELD( CHGrunt, m_flNextGrenadeCheck, FIELD_TIME ),
-	//DEFINE_FIELD( CHGrunt, m_flLastEnemySightTime, FIELD_TIME ), // don't save, go to zero
 	DEFINE_FIELD( CHGrunt, m_vecTossVelocity, FIELD_VECTOR ),
 	DEFINE_FIELD( CHGrunt, m_fThrowGrenade, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CHGrunt, m_fStanding, FIELD_BOOLEAN ),
@@ -102,6 +100,8 @@ TYPEDESCRIPTION	CHGrunt::m_SaveData[] =
 	//DEFINE_FIELD( CShotgun, m_iBrassShell, FIELD_INTEGER ),
 	//DEFINE_FIELD( CShotgun, m_iShotgunShell, FIELD_INTEGER ),
 	DEFINE_FIELD( CHGrunt, m_iSentence, FIELD_INTEGER ),
+	DEFINE_FIELD( CHGrunt, m_fStandingGround, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CHGrunt, m_flStandGroundRange, FIELD_FLOAT ),
 };
 
 IMPLEMENT_SAVERESTORE( CHGrunt, CFollowingMonster )
@@ -151,6 +151,14 @@ const NamedSoundScript CHGrunt::unuseSoundScript = {
 	"HGrunt.UnUse"
 };
 
+const NamedSoundScript CHGrunt::friendlyFireComplaintSoundScript = {
+	CHAN_VOICE,
+	{},
+	HGRUNT_SENTENCE_VOLUME,
+	GRUNT_ATTN,
+	"HGrunt.FriendlyFireComplaint"
+};
+
 //=========================================================
 // Speak Sentence - say your cued up sentence.
 //
@@ -193,12 +201,6 @@ bool CHGrunt::PlaySentenceGroup(const char *group, int flags)
 	return false;
 }
 
-void CHGrunt::PlaySentenceSoundScript(const char *soundScript)
-{
-	if (EmitSoundScriptTalk(soundScript))
-		JustSpoke();
-}
-
 bool CHGrunt::EmitSoundScriptTalk(const char* name)
 {
 	SoundScriptParamOverride paramOverride;
@@ -206,14 +208,19 @@ bool CHGrunt::EmitSoundScriptTalk(const char* name)
 	return EmitSoundScript(name, paramOverride);
 }
 
-void CHGrunt::PlayUseSentence()
+bool CHGrunt::PlayUseSentence()
 {
-	PlaySentenceSoundScript(useSoundScript);
+	return PlaySpokenSoundScript(useSoundScript);
 }
 
-void CHGrunt::PlayUnUseSentence()
+bool CHGrunt::PlayUnUseSentence()
 {
-	PlaySentenceSoundScript(unuseSoundScript);
+	return PlaySpokenSoundScript(unuseSoundScript);
+}
+
+bool CHGrunt::PlayFriendlyFireComplaint()
+{
+	return PlaySpokenSoundScript(friendlyFireComplaintSoundScript);
 }
 
 //=========================================================
@@ -312,7 +319,7 @@ int CHGrunt::DefaultISoundMask()
 bool CHGrunt::FOkToSpeak()
 {
 	// if someone else is talking, don't speak
-	if( CTalkMonster::SomeoneIsTalking() )
+	if( CFollowingMonster::SomeoneIsTalking() )
 		return false;
 
 	if( pev->spawnflags & SF_MONSTER_GAG )
@@ -335,7 +342,7 @@ bool CHGrunt::FOkToSpeak()
 //=========================================================
 void CHGrunt::JustSpoke()
 {
-	CTalkMonster::g_talkWaitTime = gpGlobals->time + RANDOM_FLOAT( 1.5f, 2.0f );
+	CFollowingMonster::JustSpoke();
 	m_iSentence = HGRUNT_SENT_NONE;
 }
 
@@ -441,6 +448,11 @@ bool CHGrunt::CheckMeleeAttack1( float flDot, float flDist )
 //=========================================================
 bool CHGrunt::CheckRangeAttack1( float flDot, float flDist )
 {
+	if (m_fStandingGround && m_flStandGroundRange >= flDist)
+	{
+		m_fStandingGround = false;
+	}
+
 	if( !HasConditions( bits_COND_ENEMY_OCCLUDED ) && flDist <= 2048.0f && flDot >= 0.5f && NoFriendlyFire() )
 	{
 		TraceResult tr;
@@ -1006,22 +1018,21 @@ void CHGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )
 //=========================================================
 // Spawn
 //=========================================================
-void CHGrunt::SpawnHelper(const char* modelName, int health, int bloodColor)
+void CHGrunt::SpawnHelper(int bloodColor)
 {
 	Precache();
 
-	SetMyModel( modelName );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid		= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	SetMyBloodColor( bloodColor );
 	pev->effects		= 0;
-	SetMyHealth( health );
+	SetMyHealth();
 	SetMyFieldOfView(0.2f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 	m_flNextGrenadeCheck	= gpGlobals->time + 1;
-	m_flNextPainTime	= gpGlobals->time;
 	m_iSentence		= HGRUNT_SENT_NONE;
 
 	m_afCapability		= bits_CAP_TURN_HEAD;
@@ -1032,6 +1043,11 @@ void CHGrunt::SpawnHelper(const char* modelName, int health, int bloodColor)
 	m_fFirstEncounter	= true;// this is true when the grunt spawns, because he hasn't encountered an enemy yet.
 
 	m_HackedGunPos = Vector( 0, 0, 55 );
+
+	m_fStandingGround = m_flStandGroundRange > 0.0f;
+
+	if (m_fStandingGround)
+		ALERT(at_console, "%s is standing ground\n", STRING(pev->classname));
 }
 
 void CHGrunt::KeyValue(KeyValueData *pkvd)
@@ -1041,13 +1057,18 @@ void CHGrunt::KeyValue(KeyValueData *pkvd)
 		m_desiredSkin = atoi( pkvd->szValue );
 		pkvd->fHandled = true;
 	}
+	else if (FStrEq("standgroundrange", pkvd->szKeyName))
+	{
+		m_flStandGroundRange = atof(pkvd->szValue);
+		pkvd->fHandled = true;
+	}
 	else
 		CFollowingMonster::KeyValue( pkvd );
 }
 
 void CHGrunt::Spawn()
 {
-	SpawnHelper("models/hgrunt.mdl", GetSkillValue("hgrunt_health"));
+	SpawnHelper();
 	if( pev->weapons == 0 )
 	{
 		// initialize to original values
@@ -1094,18 +1115,16 @@ void CHGrunt::Spawn()
 		pev->skin = 1; // alway dark skin
 	}
 
-	CTalkMonster::g_talkWaitTime = 0;
-
+	ResetTalkWaitTime();
 	FollowingMonsterInit();
 }
 
 //=========================================================
 // Precache - precaches all resources this monster needs
 //=========================================================
-void CHGrunt::PrecacheHelper(const char *modelName)
+void CHGrunt::PrecacheHelper()
 {
-	PrecacheMyModel( modelName );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 	RegisterAndPrecacheSoundScript(NPC::swishSoundScript);// because we use the basemonster SWIPE animation event
 
 	PrecacheEquipmentDrop();
@@ -1113,7 +1132,7 @@ void CHGrunt::PrecacheHelper(const char *modelName)
 
 void CHGrunt::Precache()
 {
-	PrecacheHelper("models/hgrunt.mdl");
+	PrecacheHelper();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
@@ -1125,6 +1144,7 @@ void CHGrunt::Precache()
 
 	RegisterAndPrecacheSoundScript(useSoundScript);
 	RegisterAndPrecacheSoundScript(unuseSoundScript);
+	RegisterAndPrecacheSoundScript(friendlyFireComplaintSoundScript);
 
 	UTIL_PrecacheOther("grenade", GetProjectileOverrides());
 
@@ -1480,7 +1500,7 @@ Schedule_t slGruntCombatFace[] =
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_RANGE_ATTACK2,
 		0,
-		"Combat Face"
+		"Grunt Combat Face"
 	},
 };
 
@@ -2008,35 +2028,20 @@ Schedule_t *CHGrunt::GetSchedule()
 	}
 
 	// grunts place HIGH priority on running away from danger sounds.
-	if( HasConditions( bits_COND_HEAR_SOUND ) )
+	if (ShouldCoverFromDanger())
 	{
-		CSound *pSound = PBestSound();
+		// dangerous sound nearby!
 
-		ASSERT( pSound != NULL );
-		if( pSound )
+		//!!!KELLY - currently, this is the grunt's signal that a grenade has landed nearby,
+		// and the grunt should find cover from the blast
+		// good place for "SHIT!" or some other colorful verbal indicator of dismay.
+		// It's not safe to play a verbal order here "Scatter", etc cause
+		// this may only affect a single individual in a squad.
+		if( FOkToSpeak() )
 		{
-			if( pSound->m_iType & bits_SOUND_DANGER )
-			{
-				// dangerous sound nearby!
-
-				//!!!KELLY - currently, this is the grunt's signal that a grenade has landed nearby,
-				// and the grunt should find cover from the blast
-				// good place for "SHIT!" or some other colorful verbal indicator of dismay.
-				// It's not safe to play a verbal order here "Scatter", etc cause
-				// this may only affect a single individual in a squad.
-				if( FOkToSpeak() )
-				{
-					PlayGruntSentence(HGRUNT_SENT_GREN);
-				}
-				return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
-			}
-			/*
-			if( !HasConditions( bits_COND_SEE_ENEMY ) && ( pSound->m_iType & ( bits_SOUND_PLAYER | bits_SOUND_COMBAT ) ) )
-			{
-				MakeIdealYaw( pSound->m_vecOrigin );
-			}
-			*/
+			PlayGruntSentence(HGRUNT_SENT_GREN);
 		}
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
 	}
 	switch( m_MonsterState )
 	{
@@ -2047,6 +2052,15 @@ Schedule_t *CHGrunt::GetSchedule()
 			{
 				// call base class, all code to handle dead enemies is centralized there.
 				return CBaseMonster::GetSchedule();
+			}
+
+			if (m_fStandingGround)
+			{
+				if (HasConditions(bits_COND_NO_AMMO_LOADED))
+					return GetScheduleOfType(SCHED_RELOAD);
+				if (HasConditions(bits_COND_CAN_RANGE_ATTACK1))
+					return GetScheduleOfType(SCHED_RANGE_ATTACK1);
+				return GetScheduleOfType(SCHED_STANDOFF);
 			}
 
 			// new enemy
@@ -2188,10 +2202,6 @@ Schedule_t *CHGrunt::GetSchedule()
 		Schedule_t* reloadSched = GetIdleReloadSchedule();
 		if (reloadSched)
 			return reloadSched;
-
-		Schedule_t* utilitySchedule = GetUtilitySchedule();
-		if (utilitySchedule)
-			return utilitySchedule;
 		break;
 	}
 	default:

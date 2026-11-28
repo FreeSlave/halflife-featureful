@@ -20,13 +20,15 @@
 #include "util.h"
 #include "cbase.h"
 #include "player.h"
-#include "talkmonster.h"
+#include "followingmonster.h"
 #include "gamerules.h"
 #include "tex_materials.h"
 #include "soundent.h"
 #include "pm_shared.h"
 #include "locus.h"
 #include "common_soundscripts.h"
+
+char *PM_memfgets( byte *pMemFile, int fileSize, int *pFilePos, char *pBuffer, int bufferSize );
 
 // ==================== GENERIC AMBIENT SOUND ======================================
 
@@ -1558,7 +1560,7 @@ void SENTENCEG_Init()
 	memset( buffer, 0, 512 );
 	memset( szgroup, 0, 64 );
 	// for each line in the file...
-	while( memfgets( pMemFile, fileSize, filePos, buffer, 511 ) != NULL )
+	while( PM_memfgets( pMemFile, fileSize, &filePos, buffer, 511 ) != NULL )
 	{
 		// skip whitespace
 		i = 0;
@@ -1765,16 +1767,6 @@ void EMIT_GROUPNAME_SUIT( edict_t *entity, const char *groupname )
 		SENTENCEG_PlayRndSz( entity, groupname, fvol, ATTN_NORM, 0, pitch );
 }
 
-// ===================== MATERIAL TYPE DETECTION, MAIN ROUTINES ========================
-// 
-// Used to detect the texture the player is standing on, map the
-// texture name to a material type.  Play footstep sound based
-// on material type.
-
-// open materials.txt,  get size, alloc space, 
-// save in array.  Only works first time called, 
-// ignored on subsequent calls.
-
 // given texture name, find texture type
 // if not found, return type 'concrete'
 
@@ -1955,9 +1947,9 @@ void CSpeaker::SpeakerThink()
 	int pitch = 100;
 
 	// Wait for the talkmonster to finish first.
-	if( CTalkMonster::SomeoneIsTalking() )
+	if( CFollowingMonster::SomeoneIsTalking() )
 	{
-		pev->nextthink = CTalkMonster::g_talkWaitTime + RANDOM_FLOAT( 5.0f, 10.0f );
+		pev->nextthink = CFollowingMonster::g_talkWaitTime + RANDOM_FLOAT( 5.0f, 10.0f );
 		return;
 	}
 
@@ -2025,7 +2017,7 @@ void CSpeaker::SpeakerThink()
 		// set next announcement time for random 5 to 10 minute delay
 		pev->nextthink = gpGlobals->time + RANDOM_FLOAT( ANNOUNCE_MINUTES_MIN * 60.0f, ANNOUNCE_MINUTES_MAX * 60.0f );
 
-		CTalkMonster::g_talkWaitTime = gpGlobals->time + 5.0f;		// time delay until it's ok to speak: used so that two NPCs don't talk at once
+		CFollowingMonster::DelayTalkWaitTime(5.0f);		// time delay until it's ok to speak: used so that two NPCs don't talk at once
 	}
 
 	return;

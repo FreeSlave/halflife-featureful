@@ -242,7 +242,7 @@ void FX_SparkShower(Vector pos, const SparkEffectParams& params)
 	pTemp->entity.curstate.fuser3 = params.sparkScaleMax;
 }
 
-void FX_Spray(Vector pos, Vector dir, int modelIndex, int count, int speed, float noise, int rendermode, color24 color, IntRange renderamt, int renderfx, float scale, float framerate, int flags, const FloatRange& life)
+void FX_Spray(Vector pos, Vector dir, int modelIndex, int count, int speed, float noise, int rendermode, color24 color, IntRange renderamt, int renderfx, float scale, float framerate, int flags, const FloatRange& life, int bounceSound)
 {
 	model_t	*pmodel = gEngfuncs.pfnGetModelByIndex(modelIndex);
 	if (!pmodel)
@@ -311,14 +311,21 @@ void FX_Spray(Vector pos, Vector dir, int modelIndex, int count, int speed, floa
 		pTemp->entity.baseline.origin[1] = dir[1] + Com_RandomFloat( -noise, noise );
 		pTemp->entity.baseline.origin[2] = dir[2] + Com_RandomFloat( 0, znoise );
 		pTemp->entity.baseline.origin *= Com_RandomFloat(( speed * 0.8f ), ( speed * 1.2f ));
+
+		if (pmodel->type == mod_studio)
+		{
+			VectorAngles(pTemp->entity.baseline.origin, pTemp->entity.angles);
+		}
+
+		pTemp->hitSound = bounceSound;
 	}
 }
 
-void FX_Spray(Vector pos, Vector dir, int modelIndex, int count, int speed, float noise, const Visual& visual, int flags)
+void FX_Spray(Vector pos, Vector dir, int modelIndex, int count, int speed, float noise, const Visual& visual, int flags, int bounceSound)
 {
 	FX_Spray(pos, dir, modelIndex, count, speed, noise,
 		visual.rendermode, MakeColor24(visual.rendercolor.r, visual.rendercolor.g, visual.rendercolor.b), visual.renderamt, visual.renderfx,
-		RandomizeNumberFromRange(visual.scale), RandomizeNumberFromRange(visual.framerate), flags, visual.life);
+		RandomizeNumberFromRange(visual.scale), RandomizeNumberFromRange(visual.framerate), flags, visual.life, bounceSound);
 }
 
 void FX_BloodSpray(const Vector& org, int colorIndex, int modelIndex, float size)
@@ -526,7 +533,7 @@ public:
 		m_iRendermode = cl_sprite_dot_index ? kRenderTransAlpha : kRenderTransAdd;
 
 		SetLightFlag(LIGHT_NONE);
-		SetCullFlag(CULL_PVS);
+		SetCullFlag(CULL_PVS|CULL_FRUSTUM_PLANE);
 		SetRenderFlag(RENDER_FACEPLAYER);
 
 		m_flGravity = 0.05f;

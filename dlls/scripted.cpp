@@ -456,23 +456,6 @@ void CCineMonster::Touch( CBaseEntity *pOther )
 }
 */
 
-
-//
-// ********** Cinematic DIE **********
-//
-void CCineMonster::Die()
-{
-	SetThink( &CBaseEntity::SUB_Remove );
-}
-
-//
-// ********** Cinematic PAIN **********
-//
-void CCineMonster::Pain()
-{
-
-}
-
 //
 // ********** Cinematic Think **********
 //
@@ -1808,6 +1791,7 @@ class CFurniture : public CBaseMonster
 {
 public:
 	void Spawn() override;
+	float DefaultHealth() override { return 80000; }
 	int DefaultClassify() override;
 	int ObjectCaps() override { return (CBaseMonster::ObjectCaps() & ~FCAP_ACROSS_TRANSITION); }
 };
@@ -1825,7 +1809,7 @@ void CFurniture::Spawn()
 
 	pev->movetype = MOVETYPE_NONE;
 	pev->solid = SOLID_BBOX;
-	pev->health = 80000;
+	SetMyHealth();
 	pev->takedamage = DAMAGE_AIM;
 	pev->effects = 0;
 	pev->yaw_speed = 0;

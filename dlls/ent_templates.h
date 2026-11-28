@@ -12,6 +12,7 @@
 #include "ent_filter.h"
 #include "sentences.h"
 #include "skillbasedvalue.h"
+#include "npc_behavior.h"
 
 #include <map>
 #include <string>
@@ -34,14 +35,6 @@ struct SquadCapabilities
 	tribool allowDifferentClassification;
 	tribool requireSameClassname;
 	tribool requireSameEntTemplate;
-};
-
-struct PainSoundRule
-{
-	FloatRange delay = 0.25f;
-	float chance = 1.0f;
-	float lowerBound = 0.0f;
-	bool allowWhenDying = false;
 };
 
 enum class FlagSetMatch
@@ -267,6 +260,8 @@ public:
 
 		std::string hitSoundScript;
 		std::string missSoundScript;
+		std::string soundScript;
+		float soundScriptChance{1.0f};
 	};
 
 	struct LeapAttack
@@ -274,7 +269,7 @@ public:
 		DamageInfoPatch damageInfo;
 		PunchAngle punchAngle;
 		tribool spawnBlood;
-		float maxJumpDistance{0.0f};
+		float maxJumpSpeed{0.0f};
 		float maxJumpHeight{0.0f};
 		optional<int> animationEvent;
 		optional<float> startFrameFraction;
@@ -429,6 +424,64 @@ public:
 		optional<int> uncloakSpeed;
 	};
 
+	struct Jumping
+	{
+		static constexpr float DefaultMaxDistance = 360.0f;
+		static constexpr float DefaultMaxHeight = 160.0f;
+
+		SkillBasedValue ability;
+		float maxDistance{360.0f};
+		float maxHeight{160.0f};
+
+		optional<int> animationEvent;
+		optional<float> startFrameFraction;
+
+		optional<std::string> startSequence;
+		optional<std::string> upSequence;
+		optional<std::string> downSequence;
+	};
+
+	struct NPCBehavior
+	{
+		optional<int> chaseEnemyFailed;
+		bool playerCanInteract{true};
+		tribool investigateSounds;
+		tribool coverFromDanger;
+	};
+
+	struct GibInfo
+	{
+		GibInfo() = default;
+		GibInfo(int gibCount, int body): count(gibCount), bodyRange(body) {}
+
+		enum {
+			POSITION_BOX,
+			POSITION_HEAD
+		};
+
+		enum {
+			FLY_AWAY_DIRECTED,
+			FLY_AWAY_RANDOM
+		};
+
+		IntRange count{1};
+		IntRange bodyRange{0, -1};
+		Visual visual;
+		int position{FLY_AWAY_DIRECTED};
+		int flyAway{FLY_AWAY_DIRECTED};
+		float throwAtPlayerChance{0.0f};
+		optional<int> bloodColor;
+	};
+
+	typedef std::vector<GibInfo> GibDisposition;
+
+	enum class SoundMaskOp
+	{
+		Replace,
+		Add,
+		Remove
+	};
+
 	struct WeaponDefinition
 	{
 		optional<int> weaponBit;
@@ -508,7 +561,7 @@ public:
 		return _hitGroupToBlood;
 	}
 	void SetHitGroupToBlood(EntTemplate::HitGroupToBlood&& hitGroupToBlood) {
-		_hitGroupToBlood = hitGroupToBlood;
+		_hitGroupToBlood = std::move(hitGroupToBlood);
 	}
 
 	bool IsHealthDefined() const {
@@ -518,7 +571,7 @@ public:
 		return _health;
 	}
 	void SetHealth(SkillBasedValue&& health) {
-		_health = health;
+		_health = std::move(health);
 	}
 
 	bool IsFielfOfViewDefined() const {
@@ -648,21 +701,21 @@ public:
 		return _childrenInfo;
 	}
 	void SetChildrenInfo(ChildrenInfo&& childrenInfo) {
-		_childrenInfo = childrenInfo;
+		_childrenInfo = std::move(childrenInfo);
 	}
 
 	const DropItemSet& GetLootDrop() const {
 		return _lootDrop;
 	}
 	void SetLootDrop(DropItemSet&& dropItemSet) {
-		_lootDrop = dropItemSet;
+		_lootDrop = std::move(dropItemSet);
 	}
 
 	const optional<std::vector<EquipmentItem>>& GetEquipmentDrop() const {
 		return _equipmentDrop;
 	}
 	void SetEquipmentDrop(std::vector<EquipmentItem>&& equipmentDrop) {
-		_equipmentDrop = equipmentDrop;
+		_equipmentDrop = std::move(equipmentDrop);
 	}
 
 	PainSoundRule GetPainSoundRule() const {
@@ -732,21 +785,56 @@ public:
 		return _powerShield;
 	}
 	void SetPowerShield(PowerShield&& powerShield) {
-		_powerShield = powerShield;
+		_powerShield = std::move(powerShield);
 	}
 
-	const Cloaking GetCloaking() const {
+	const Cloaking& GetCloaking() const {
 		return _cloaking;
 	}
 	void SetCloaking(Cloaking&& cloaking) {
-		_cloaking = cloaking;
+		_cloaking = std::move(cloaking);
+	}
+
+	const Jumping& GetJumping() const {
+		return _jumping;
+	}
+	void SetJumping(Jumping&& jumping) {
+		_jumping = std::move(jumping);
+	}
+
+	const NPCBehavior& GetNPCBehavior() const {
+		return _npcBehavior;
+	}
+	void SetNPCBehavior(NPCBehavior&& behavior) {
+		_npcBehavior = std::move(behavior);
+	}
+
+	bool IsSoundMaskDefined() const {
+		return _soundMask.has_value();
+	}
+	int GetSoundMask() const {
+		return _soundMask.value_or(0);
+	}
+	SoundMaskOp GetSoundMaskOp() const {
+		return _soundMaskOp;
+	}
+	void SetSoundMask(int soundMask, SoundMaskOp op) {
+		_soundMask = soundMask;
+		_soundMaskOp = op;
+	}
+
+	const GibDisposition& GetGibDisposition() const {
+		return _gibDisposition;
+	}
+	void SetGibDisposition(GibDisposition&& gibDisposition) {
+		_gibDisposition = std::move(gibDisposition);
 	}
 
 	const std::vector<WeaponDefinition>& GetWeaponDefinitions() const {
 		return _weaponsDefinitions;
 	}
 	void SetWeaponDefinitions(std::vector<WeaponDefinition>&& weaponDefinitions) {
-		_weaponsDefinitions = weaponDefinitions;
+		_weaponsDefinitions = std::move(weaponDefinitions);
 	}
 private:
 	mutable std::string tempString;
@@ -812,6 +900,15 @@ private:
 	PowerShield _powerShield;
 
 	Cloaking _cloaking;
+
+	Jumping _jumping;
+
+	NPCBehavior _npcBehavior;
+
+	optional<int> _soundMask;
+	SoundMaskOp _soundMaskOp{SoundMaskOp::Replace};
+
+	GibDisposition _gibDisposition;
 
 	std::vector<WeaponDefinition> _weaponsDefinitions;
 };

@@ -43,6 +43,8 @@ bookToC: false
 * **HoundEye.Sonic** - sonic blast.
 * **HoundEye.Anger1** - played on event 4 in the `madidle` sequence.
 * **HoundEye.Anger2** - played on event 5 in the `madidle` sequence.
+* **HoundEye.Use** - start following the ally player. Derived from **HoundEye.Idle**
+* **HoundEye.UnUse** - stop following the ally player. Derived from **HoundEye.Alert**
 
 ### Visuals
 
@@ -70,3 +72,28 @@ Note: when customizing the wave color you usually want to configure it for each 
 * `5` - play **HoundEye.Anger2** soundscript.
 * `6` - jump back.
 * `7` - set model skin to value 2 if blinking is allowed at the moment.
+
+### Entity template examples
+
+{{% tabs %}}
+
+{{% tab "Jumping" %}}
+
+Let houndeyes jump freely using the [jumping]({{< ref "entity-templates/#jumping" >}}) property.
+
+```json
+{
+    "monster_houndeye": {
+        "jumping": {
+            "ability": true,
+            "start_sequence": "madidle2",
+            "start_frame_fraction": 0.1
+        }
+    }
+}
+```
+
+{{% /tab %}}
+
+{{% /tabs %}}
+

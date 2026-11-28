@@ -193,9 +193,9 @@ Vector WeatherData::GetRandomOrigin(const Vector& weatherOrigin) const
 		if (DistanceIsRadius())
 		{
 			const float radius = Com_RandomFloat( -distance, distance );
-			const float angle = Com_RandomFloat(0.0f, M_PI * 2);
-			vecOrigin.x += radius * cos(angle);
-			vecOrigin.y += radius * sin(angle);
+			const float angle = Com_RandomFloat(0.0f, M_PI_F * 2);
+			vecOrigin.x += radius * std::cos(angle);
+			vecOrigin.y += radius * std::sin(angle);
 		}
 		else
 		{
@@ -250,8 +250,8 @@ RainData::RainData():
 
 float RainData::GetRaindropFallingSpeed() const
 {
-	float speed1 = fabs(raindropMinSpeed);
-	float speed2 = fabs(raindropMaxSpeed);
+	float speed1 = std::fabs(raindropMinSpeed);
+	float speed2 = std::fabs(raindropMaxSpeed);
 
 	float minSpeed = speed1 < speed2 ? speed1 : speed2;
 	float maxSpeed = speed1 > speed2 ? speed1 : speed2;
@@ -301,8 +301,8 @@ SnowData::SnowData():
 
 float SnowData::GetSnowflakeFallingSpeed() const
 {
-	float speed1 = fabs(snowflakeMinSpeed);
-	float speed2 = fabs(snowflakeMaxSpeed);
+	float speed1 = std::fabs(snowflakeMinSpeed);
+	float speed2 = std::fabs(snowflakeMaxSpeed);
 
 	float minSpeed = speed1 < speed2 ? speed1 : speed2;
 	float maxSpeed = speed1 > speed2 ? speed1 : speed2;
@@ -347,7 +347,7 @@ void CPartRainDrop::Think( float flTime )
 	AngleVectors( vecViewAngles, vecForward, vecRight, vecUp );
 
 	m_vAngles.y = vecViewAngles.y;
-	m_vAngles.z = atan( DotProduct( m_vVelocity, vecRight ) / m_vVelocity.z ) * ( 180.0 / M_PI );
+	m_vAngles.z = std::atan( DotProduct( m_vVelocity, vecRight ) / m_vVelocity.z ) * ( 180.0f / M_PI_F );
 
 	if( m_flBrightness < 155.0f )
 		m_flBrightness += 6.5f;
@@ -428,7 +428,7 @@ void CPartRainDrop::Touch(Vector pos, Vector normal, int index, bool enteringWat
 			pParticle->m_flMass = 1.0f;
 			pParticle->m_flGravity = 0.1f;
 
-			pParticle->SetCullFlag( CULL_PVS );
+			pParticle->SetCullFlag( CULL_PVS | CULL_FRUSTUM_PLANE );
 			pParticle->SetLightFlag( m_splashParams.lightFlag );
 
 			pParticle->m_vColor = m_splashParams.color;
@@ -454,7 +454,7 @@ void CPartRainDrop::Touch(Vector pos, Vector normal, int index, bool enteringWat
 			pParticle->m_iRendermode = m_rippleParams.renderMode;
 			pParticle->m_flScaleSpeed = 1.0f;
 			pParticle->m_vColor = m_rippleParams.color;
-			pParticle->SetCullFlag( CULL_PVS );
+			pParticle->SetCullFlag( CULL_PVS | CULL_FRUSTUM_PLANE );
 			pParticle->SetLightFlag( m_rippleParams.lightFlag );
 			pParticle->m_flFadeSpeed = 2.0f;
 			pParticle->m_flDieTime = gEngfuncs.GetClientTime() + 2.0f;
@@ -536,7 +536,7 @@ void CPartSnowFlake::Think( float flTime )
 	{
 		const float flDelta = flTime - g_Environment.GetOldTime();
 
-		const float flSpin = sin( flTime * 5.0 + reinterpret_cast<std::intptr_t>( this ) );
+		const float flSpin = std::sin( flTime * 5.0f + reinterpret_cast<std::intptr_t>( this ) );
 
 		m_vOrigin = m_vOrigin + m_vVelocity * flDelta;
 
@@ -648,8 +648,8 @@ void CEnvironment::Update()
 
 	m_flWeatherValue = cl_weather->value;
 
-	if( !IEngineStudio.IsHardware() )
-		m_flWeatherValue = 0;
+	if (!IEngineStudio.IsHardware())
+		m_flWeatherValue = Q_min(0.5f, cl_weather->value);
 
 	m_vecWeatherOrigin = vecOrigin;
 
@@ -712,7 +712,7 @@ void CEnvironment::UpdateWind()
 		}
 		else
 		{
-			m_flIdealYaw = floor( atan2( vecDir.y, vecDir.x ) * ( 180.0 / M_PI ) );
+			m_flIdealYaw = std::floor( std::atan2( vecDir.y, vecDir.x ) * ( 180.0f / M_PI_F ) );
 
 			if( m_flIdealYaw < 0.0f )
 				m_flIdealYaw += 360.0f;
@@ -731,7 +731,7 @@ void CEnvironment::UpdateWind()
 
 	if( vecAngles.y < 0.0f )
 	{
-		flYaw = 120 * ( 3 * static_cast<int>( floor( vecAngles.y / 360.0 ) ) + 3 );
+		flYaw = 120 * ( 3 * static_cast<int>( std::floor( vecAngles.y / 360.0f ) ) + 3 );
 	}
 	else
 	{
@@ -741,7 +741,7 @@ void CEnvironment::UpdateWind()
 		}
 		else
 		{
-			flYaw = vecAngles.y - ( 360 * floor( vecAngles.y / 360.0 ) );
+			flYaw = vecAngles.y - ( 360 * std::floor( vecAngles.y / 360.0f ) );
 		}
 	}
 
@@ -801,7 +801,7 @@ void CEnvironment::UpdateRain(const RainData& rainData)
 
 			gEngfuncs.pEventAPI->EV_SetTraceHull( large_hull );
 			gEngfuncs.pEventAPI->EV_PlayerTrace( vecOrigin, vecEndPos, traceFlags, -1, &trace );
-			const char* pszTexture = gEngfuncs.pEventAPI->EV_TraceTexture( trace.ent, vecOrigin, trace.endpos );
+			const char* pszTexture = gEngfuncs.pEventAPI->EV_TraceTexture( trace.ent, trace.endpos, vecEndPos );
 
 			if( allowIndoors || (pszTexture && strncmp( pszTexture, "sky", 3 ) == 0) )
 			{
@@ -824,7 +824,7 @@ void CEnvironment::UpdateRain(const RainData& rainData)
 
 						gEngfuncs.pEventAPI->EV_SetTraceHull( large_hull );
 						gEngfuncs.pEventAPI->EV_PlayerTrace( vecWindOrigin, vecEndPos, PM_WORLD_ONLY, -1, &trace );
-						pszTexture = gEngfuncs.pEventAPI->EV_TraceTexture( trace.ent, vecOrigin, trace.endpos );
+						pszTexture = gEngfuncs.pEventAPI->EV_TraceTexture( trace.ent, trace.endpos, vecEndPos );
 
 						if( allowIndoors || (pszTexture && strncmp( pszTexture, "sky", 3 ) == 0) )
 						{
@@ -893,7 +893,7 @@ void CEnvironment::UpdateSnow(const SnowData& snowData)
 
 			gEngfuncs.pEventAPI->EV_SetTraceHull( large_hull );
 			gEngfuncs.pEventAPI->EV_PlayerTrace( vecOrigin, vecEndPos, traceFlags, -1, &trace );
-			const char* pszTexture = gEngfuncs.pEventAPI->EV_TraceTexture( trace.ent, vecOrigin, trace.endpos );
+			const char* pszTexture = gEngfuncs.pEventAPI->EV_TraceTexture( trace.ent, trace.endpos, vecEndPos );
 
 			if( allowIndoors || (pszTexture && strncmp( pszTexture, "sky", 3 ) == 0) )
 			{
@@ -945,7 +945,7 @@ CPartRainDrop* CEnvironment::CreateRaindrop( const Vector& vecOrigin, const Rain
 
 	pParticle->m_flGravity = 0;
 
-	pParticle->SetCullFlag( CULL_PVS );
+	pParticle->SetCullFlag( CULL_PVS | CULL_FRUSTUM_PLANE );
 	pParticle->SetLightFlag( rainData.raindropParticleParams.lightFlag );
 
 	pParticle->m_iRendermode = rainData.raindropParticleParams.renderMode;
@@ -998,7 +998,7 @@ CPartWind* CEnvironment::CreateWindParticle( const Vector& vecOrigin, const Rain
 
 	pParticle->m_iRendermode = rainData.windParticleParams.renderMode;
 
-	pParticle->SetCullFlag( CULL_PVS );
+	pParticle->SetCullFlag( CULL_PVS | CULL_FRUSTUM_PLANE );
 	pParticle->SetLightFlag( rainData.windParticleParams.lightFlag );
 	pParticle->SetRenderFlag( RENDER_FACEPLAYER );
 
@@ -1079,7 +1079,7 @@ void CEnvironment::CreateSnowFlake( const Vector& vecOrigin, const SnowData& sno
 
 	pParticle->m_iRendermode = snowData.snowflakeParticleParams.renderMode;
 
-	pParticle->SetCullFlag( CULL_PVS );
+	pParticle->SetCullFlag( CULL_PVS | CULL_FRUSTUM_PLANE );
 	pParticle->SetLightFlag( snowData.snowflakeParticleParams.lightFlag );
 	pParticle->SetRenderFlag( RENDER_FACEPLAYER );
 

@@ -60,6 +60,8 @@ public:
 	void KeyValue(KeyValueData* pkvd) override;
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/hgrunt.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("hgrunt_health"); }
 	void SetYawSpeed() override;
 	int DefaultClassify() override;
 	const char* DefaultDisplayName() override { return "Human Grunt"; }
@@ -87,10 +89,10 @@ public:
 	virtual void SpeakSentence();
 	bool PlayGruntSentence(int sentence, int flags = 0);
 	bool PlaySentenceGroup(const char* group, int flags = 0);
-	void PlaySentenceSoundScript(const char* soundScript);
-	bool EmitSoundScriptTalk(const char* soundScript);
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool EmitSoundScriptTalk(const char* soundScript) override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
+	bool PlayFriendlyFireComplaint() override;
 
 	int Save( CSave &save ) override;
 	int Restore( CRestore &restore ) override;
@@ -99,6 +101,7 @@ public:
 	void PerformKick(int eventIndex, float damage, float zpunch = 0);
 	Schedule_t *GetSchedule() override;
 	Schedule_t *GetScheduleOfType( int Type ) override;
+	bool DefaultInterestedInCoverFromDanger() override { return true; }
 	DamageInfo DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr) override;
 	TakeDamageResult TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo ) override;
 
@@ -106,7 +109,7 @@ public:
 
 	virtual bool FOkToSpeak();
 	virtual bool CanDropGrenade() const;
-	void JustSpoke();
+	void JustSpoke() override;
 	void DropMyItems(bool isGibbed);
 	CBaseEntity* DropMyItem(const char *entityName, const Vector &vecGunPos, const Vector &vecGunAngles, bool isGibbed);
 
@@ -122,7 +125,6 @@ public:
 	// checking the feasibility of a grenade toss is kind of costly, so we do it every couple of seconds,
 	// not every server frame.
 	float m_flNextGrenadeCheck;
-	float m_flLastEnemySightTime;
 
 	Vector m_vecTossVelocity;
 
@@ -137,14 +139,17 @@ public:
 
 	int m_iSentence;
 
+	bool m_fStandingGround;
+	float m_flStandGroundRange;
+
 	short m_desiredSkin;
 protected:
 	void OnBecomingLeader() override;
 
 	static const char *pGruntSentences[HGRUNT_SENT_COUNT];
 
-	void SpawnHelper(const char* modelName, int health, int bloodColor = BLOOD_COLOR_RED);
-	void PrecacheHelper(const char* modelName);
+	void SpawnHelper(int bloodColor = BLOOD_COLOR_RED);
+	void PrecacheHelper();
 	virtual void PlayFirstBurstSounds();
 	virtual void PlayReloadSound();
 	virtual void PlayGrenadeLaunchSound();
@@ -175,6 +180,7 @@ public:
 
 	static const NamedSoundScript useSoundScript;
 	static const NamedSoundScript unuseSoundScript;
+	static const NamedSoundScript friendlyFireComplaintSoundScript;
 };
 
 class CHGruntRepel : public CFollowingMonster

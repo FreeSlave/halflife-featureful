@@ -112,7 +112,7 @@ void CPitdroneSpike::Spawn()
 
 void CPitdroneSpike::Precache()
 {
-	RegisterVisualAsMineOwn(spikeVisual);
+	PrecacheEntityResourcesWithOwnVisual(spikeVisual);
 	RegisterAndPrecacheSoundScript(hitWorldSoundScript);
 	RegisterAndPrecacheSoundScript(hitBodySoundScript);
 	RegisterVisual(trailVisual);
@@ -218,7 +218,8 @@ class CPitdrone : public CFollowingMonster
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("pitdrone"); }
+	const char* DefaultModel() override { return "models/pit_drone.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("pitdrone_health"); }
 	void HandleAnimEvent(MonsterEvent_t *pEvent) override;
 	void SetYawSpeed() override;
 	int DefaultISoundMask() override;
@@ -233,8 +234,8 @@ public:
 	void PainSound() override;
 	void AlertSound() override;
 	void DeathSound() override;
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
 	void BodyChange(int horns);
 	TakeDamageResult TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& info) override;
 	int IgnoreConditions() override;
@@ -422,7 +423,7 @@ bool CPitdrone::CheckRangeAttack1(float flDot, float flDist)
 		else
 		{
 			// not moving, so spit again pretty soon.
-			m_flNextSpitTime = gpGlobals->time + 1;
+			m_flNextSpitTime = gpGlobals->time + 0.5f;
 		}
 
 		return true;
@@ -607,14 +608,14 @@ void CPitdrone::Spawn()
 {
 	Precache();
 
-	SetMyModel("models/pit_drone.mdl");
+	SetMyModel();
 	SetMySize();
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
 	pev->effects = 0;
-	SetMyHealth( GetSkillValue("pitdrone_health") );
+	SetMyHealth();
 	SetMyFieldOfView(0.2f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState = MONSTERSTATE_NONE;
 	SetMySquadCapabilities(bits_CAP_SQUAD);
@@ -640,8 +641,7 @@ void CPitdrone::Spawn()
 //=========================================================
 void CPitdrone::Precache()
 {
-	PrecacheMyModel("models/pit_drone.mdl");
-	PrecacheMyGibModel(DefaultGibModel());
+	PrecacheEntityResources();
 	RegisterVisual(tinySpitVisual);// client side spittle.
 
 	RegisterAndPrecacheSoundScript(idleSoundScript);
@@ -977,15 +977,11 @@ IMPLEMENT_CUSTOM_SCHEDULES(CPitdrone, CFollowingMonster)
 //=========================================================
 Schedule_t *CPitdrone::GetSchedule()
 {
+	if (ShouldCoverFromDanger())
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+
 	switch (m_MonsterState)
 	{
-	case MONSTERSTATE_IDLE:
-	{
-		Schedule_t* utilitySchedule = GetUtilitySchedule();
-		if (utilitySchedule)
-			return utilitySchedule;
-		break;
-	}
 	case MONSTERSTATE_ALERT:
 	case MONSTERSTATE_HUNT:
 	{
@@ -1007,7 +1003,7 @@ Schedule_t *CPitdrone::GetSchedule()
 		{
 			CSound *pSound = PBestScent();
 
-			if (pSound && (!FInViewCone(&pSound->m_vecOrigin) || !FVisible(pSound->m_vecOrigin)))
+			if (pSound && (!FInViewCone(pSound->m_vecOrigin) || !FVisible(pSound->m_vecOrigin)))
 			{
 				// scent is behind or occluded
 				return GetScheduleOfType(SCHED_PDRONE_SNIFF_AND_EAT);
@@ -1016,11 +1012,6 @@ Schedule_t *CPitdrone::GetSchedule()
 			// food is right out in the open. Just go get it.
 			return GetScheduleOfType(SCHED_PDRONE_EAT);
 		}
-
-		Schedule_t* followingSchedule = GetFollowingSchedule();
-		if (followingSchedule)
-			return followingSchedule;
-
 		break;
 	}
 	case MONSTERSTATE_COMBAT:
@@ -1100,6 +1091,9 @@ Schedule_t* CPitdrone::GetScheduleOfType(int Type)
 	case SCHED_VICTORY_DANCE:
 		return slPDroneVictoryDance;
 		break;
+	case SCHED_CHASE_ENEMY_FAILED:
+		m_flNextSpitTime = gpGlobals->time;
+		break;
 	}
 
 	return CFollowingMonster::GetScheduleOfType(Type);
@@ -1155,23 +1149,22 @@ void CPitdrone::RunTask(Task_t *pTask)
 	}
 }
 
-void CPitdrone::PlayUseSentence()
+bool CPitdrone::PlayUseSentence()
 {
-	EmitSoundScript(useSoundScript);
+	return EmitSoundScript(useSoundScript);
 }
 
-void CPitdrone::PlayUnUseSentence()
+bool CPitdrone::PlayUnUseSentence()
 {
-	EmitSoundScript(unuseSoundScript);
+	return EmitSoundScript(unuseSoundScript);
 }
 
 class CDeadPitdrone : public CDeadMonster
 {
 public:
 	void Spawn() override;
-	void Precache() override;
 	const char* DefaultModel() override { return "models/pit_drone.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("pitdrone"); }
+	float DefaultHealth() override { return GetSkillValue("pitdrone_health")/2; }
 	int	DefaultClassify() override { return	CLASS_RACEX_PREDATOR; }
 	const char* DefaultGibModel() override {
 		return "models/pit_drone_gibs.mdl";
@@ -1190,15 +1183,9 @@ const char* CDeadPitdrone::getPos(int pos) const
 
 LINK_ENTITY_TO_CLASS( monster_pitdrone_dead, CDeadPitdrone )
 
-void CDeadPitdrone::Precache()
-{
-	PrecacheMyModel(DefaultModel());
-	PrecacheMyGibModel(DefaultGibModel());
-}
-
 void CDeadPitdrone::Spawn()
 {
-	SpawnHelper(BLOOD_COLOR_YELLOW, GetSkillValue("pitdrone_health")/2);
+	SpawnHelper(BLOOD_COLOR_YELLOW);
 	MonsterInitDead();
 	pev->frame = 255;
 }

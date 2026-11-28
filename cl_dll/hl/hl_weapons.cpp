@@ -149,12 +149,15 @@ int __MsgFunc_MaxAmmo(const char* pszName, int iSize, void* pbuf)
 	return 1;
 }
 
+extern void InitToolWeaponSprite(int weaponId);
+
 int __MsgFunc_WeaponTool(const char* pszName, int iSize, void* pbuf)
 {
 	BEGIN_READ( pbuf, iSize );
 	int id = READ_BYTE();
 	int toolIndex = READ_BYTE();
 	AccessWeaponInfo(id).params.toolIndex = toolIndex;
+	InitToolWeaponSprite(id);
 	return 1;
 }
 
@@ -166,9 +169,41 @@ int __MsgFunc_ToolState(const char* pszName, int iSize, void* pbuf)
 	return 1;
 }
 
+int __MsgFunc_ToolACost(const char* pszName, int iSize, void* pbuf)
+{
+	BEGIN_READ( pbuf, iSize );
+	const int toolIndex = READ_BYTE();
+	const byte ammoCost = READ_BYTE();
+
+	if (toolIndex >= 0 && toolIndex < ARRAYSIZE(player.m_UseToolAmmoCosts))
+		player.m_UseToolAmmoCosts[toolIndex] = ammoCost;
+
+	return 1;
+}
+
+int ToolStateBits()
+{
+	return player.m_ToolStateBits;
+}
+
+int ToolUnalignedBits()
+{
+	return player.m_ToolUnalignedBits;
+}
+
+int ToolAmmoCost(int toolIndex)
+{
+	return player.m_UseToolAmmoCosts[toolIndex];
+}
+
 bool ShouldHideViewModelOnZoom(int weaponId)
 {
 	return AccessWeaponInfo(weaponId).params.altMode.hideViewModelOnZoom;
+}
+
+bool ShouldUseIronSight(int weaponId)
+{
+	return AccessWeaponInfo(weaponId).params.altMode.ironSight;
 }
 
 /*
@@ -268,6 +303,10 @@ void CConfigurableWeapon::SetBody(int body)
 	cl_entity_t* view = gEngfuncs.GetViewModel();
 	if (view)
 		view->curstate.body = body;
+}
+
+void CConfigurableWeapon::SendMessages(CBaseEntity *pClient)
+{
 }
 
 /*
@@ -537,6 +576,10 @@ void HUD_ResetClientWeaponData()
 		maxAmmo = 0;
 	}
 
+	player.m_ToolStateBits = 0;
+	player.m_ToolUnalignedBits = 0;
+	memset(player.m_UseToolAmmoCosts, 0, sizeof(player.m_UseToolAmmoCosts));
+
 	extern float g_nextGunSmoke;
 	g_nextGunSmoke = 0.0f;
 }
@@ -668,6 +711,7 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 		pCurrent->m_flNextPrimaryAttack	= pfrom->m_flNextPrimaryAttack;
 		pCurrent->m_flNextSecondaryAttack = pfrom->m_flNextSecondaryAttack;
 		pCurrent->m_flTimeWeaponIdle = pfrom->m_flTimeWeaponIdle;
+		pCurrent->m_flNextReloadSubstitute = pfrom->m_flNextReload;
 		pCurrent->pev->fuser1 = pfrom->fuser1;
 
 		pCurrent->m_iSecondaryAmmoType = (int)from->client.vuser3[2];
@@ -811,6 +855,7 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 		pto->m_flNextPrimaryAttack = pCurrent->m_flNextPrimaryAttack;
 		pto->m_flNextSecondaryAttack = pCurrent->m_flNextSecondaryAttack;
 		pto->m_flTimeWeaponIdle = pCurrent->m_flTimeWeaponIdle;
+		pto->m_flNextReload = pCurrent->m_flNextReloadSubstitute;
 		pto->fuser1 = pCurrent->pev->fuser1;
 
 		// Decrement weapon counters, server does this at same time ( during post think, after doing everything else )

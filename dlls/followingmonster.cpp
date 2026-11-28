@@ -11,6 +11,8 @@
 #include "gamerules.h"
 #include "player.h"
 
+float CFollowingMonster::g_talkWaitTime = 0;		// time delay until it's ok to speak: used so that two NPCs don't talk at once
+
 TYPEDESCRIPTION	CFollowingMonster::m_SaveData[] =
 {
 	DEFINE_FIELD( CFollowingMonster, m_followFailPolicy, FIELD_SHORT ),
@@ -219,6 +221,24 @@ Schedule_t slPVSIndependentFail[] =
 	},
 };
 
+Task_t tlJumpFollowing[] =
+{
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_JUMP, (float)0 },
+	{ TASK_FALL_TO_GROUND_FOLLOWING, (float)0 },
+};
+
+Schedule_t slJumpFollowing[] =
+{
+	{
+		tlJumpFollowing,
+		ARRAYSIZE( tlJumpFollowing ),
+		0,
+		0,
+		"JumpFollowing"
+	},
+};
+
 DEFINE_CUSTOM_SCHEDULES( CFollowingMonster )
 {
 	slFollow,
@@ -230,11 +250,12 @@ DEFINE_CUSTOM_SCHEDULES( CFollowingMonster )
 	slMoveAwayFail,
 	slStopFollowing,
 	slPVSIndependentFail,
+	slJumpFollowing,
 };
 
 IMPLEMENT_CUSTOM_SCHEDULES( CFollowingMonster, CSquadMonster )
 
-void CFollowingMonster::Touch( CBaseEntity *pOther )
+void CFollowingMonster::FollowerTouch( CBaseEntity *pOther )
 {
 	// Did the player touch me?
 	if( pOther->IsPlayer() )
@@ -243,7 +264,7 @@ void CFollowingMonster::Touch( CBaseEntity *pOther )
 			return;
 
 		// Heuristic for determining if the player is pushing me away
-		float speed = fabs( pOther->pev->velocity.x ) + fabs( pOther->pev->velocity.y );
+		float speed = std::fabs( pOther->pev->velocity.x ) + std::fabs( pOther->pev->velocity.y );
 		if( speed > 50.0f )
 		{
 			SetConditions( bits_COND_CLIENT_PUSH );
@@ -263,7 +284,7 @@ void CFollowingMonster::OnDying(bool gibbed, CBaseEntity* pKiller)
 int CFollowingMonster::ObjectCaps()
 {
 	int caps = CSquadMonster::ObjectCaps();
-	if ((m_afCapability & bits_CAP_USABLE) && IsFullyAlive())
+	if (CanAnswerToPlayerUse())
 	{
 		caps |= FCAP_IMPULSE_USE | FCAP_ONLYVISIBLE_USE;
 	}
@@ -286,6 +307,25 @@ void CFollowingMonster::KeyValue( KeyValueData *pkvd )
 		CSquadMonster::KeyValue( pkvd );
 }
 
+Schedule_t *CFollowingMonster::GetSchedule()
+{
+	switch (m_MonsterState)
+	{
+	case MONSTERSTATE_IDLE:
+	case MONSTERSTATE_ALERT:
+	case MONSTERSTATE_HUNT:
+	{
+		Schedule_t* utilitySchedule = GetUtilitySchedule();
+		if (utilitySchedule)
+			return utilitySchedule;
+		break;
+	}
+	default:
+		break;
+	}
+	return CSquadMonster::GetSchedule();
+}
+
 Schedule_t *CFollowingMonster::GetScheduleOfType( int Type )
 {
 	switch( Type )
@@ -303,7 +343,20 @@ Schedule_t *CFollowingMonster::GetScheduleOfType( int Type )
 	case SCHED_TARGET_REACHED:
 		return slFaceTarget;
 	case SCHED_TARGET_FACE_CHECK_JUMP:
+	{
+		if (NpcFollowNearest() && m_hTargetEnt != 0 && CanJumpFreely() && (m_hTargetEnt->pev->origin - pev->origin).IsLength2DGreaterThanOrEqual(128.0f))
+		{
+			if (m_flNextJump <= gpGlobals->time)
+			{
+				m_flNextJump = gpGlobals->time + 0.5f;
+				if (FindFollowJump())
+					return GetScheduleOfType(SCHED_JUMP_FOLLOWING);
+			}
+		}
 		return GetScheduleOfType(SCHED_TARGET_FACE);
+	}
+	case SCHED_JUMP_FOLLOWING:
+		return slJumpFollowing;
 	case SCHED_TARGET_CHASE:
 	case SCHED_FOLLOW:
 		return slFollow;
@@ -321,16 +374,34 @@ Schedule_t *CFollowingMonster::GetScheduleOfType( int Type )
 		else if (failPolicy == FOLLOW_FAIL_TRY_NEAREST)
 		{
 			MakeMyBlockerMoveAway();
+			if (m_flNextJump <= gpGlobals->time)
+			{
+				m_flNextJump = gpGlobals->time + 0.5f;
+				if (CanJumpFreely() && FindFollowJump())
+					return GetScheduleOfType(SCHED_JUMP_FOLLOWING);
+			}
 			return GetScheduleOfType(SCHED_FOLLOW_NEAREST);
 		}
 		else
 		{
 			MakeMyBlockerMoveAway();
+			if (m_flNextJump <= gpGlobals->time)
+			{
+				m_flNextJump = gpGlobals->time + 0.5f;
+				if (CanJumpFreely() && FindFollowJump())
+					return GetScheduleOfType(SCHED_JUMP_FOLLOWING);
+			}
 			return GetScheduleOfType(SCHED_FAIL_PVS_INDEPENDENT);
 		}
 	}
 	case SCHED_FOLLOW_NEAREST_FAILED:
 	{
+		if (m_flNextJump <= gpGlobals->time)
+		{
+			m_flNextJump = gpGlobals->time + 0.5f;
+			if (CanJumpFreely() && FindFollowJump())
+				return GetScheduleOfType(SCHED_JUMP_FOLLOWING);
+		}
 		if (m_hTargetEnt != 0 && FVisible(m_hTargetEnt))
 		{
 			if (RANDOM_LONG(0, 1) == 1)
@@ -492,6 +563,9 @@ void CFollowingMonster::StartTask( Task_t *pTask )
 		StopFollowing( false, false );
 		TaskComplete();
 		break;
+	case TASK_FALL_TO_GROUND_FOLLOWING:
+		StartJumpFallTask();
+		break;
 	default:
 		CSquadMonster::StartTask( pTask );
 		break;
@@ -547,6 +621,21 @@ void CFollowingMonster::RunTask( Task_t *pTask )
 			}
 		}
 		break;
+	case TASK_FALL_TO_GROUND_FOLLOWING:
+		{
+			Vector vecTarget;
+			CBaseEntity* pLeader = FollowedPlayer();
+			if (pLeader)
+			{
+				vecTarget = pLeader->pev->origin;
+				HandleJumpFallTask(&vecTarget, false);
+			}
+			else
+			{
+				HandleJumpFallTask(nullptr, false);
+			}
+		}
+		break;
 	default:
 		CSquadMonster::RunTask( pTask );
 		break;
@@ -562,13 +651,32 @@ void CFollowingMonster::PrescheduleThink()
 	CSquadMonster::PrescheduleThink();
 }
 
+void CFollowingMonster::RestoreTouchAfterLeapAttack()
+{
+	if (IDefaultRelationship(CLASS_PLAYER) == R_AL) {
+		SetTouch(&CFollowingMonster::FollowerTouch);
+	} else {
+		CSquadMonster::RestoreTouchAfterLeapAttack();
+	}
+}
+
+TakeDamageResult CFollowingMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo )
+{
+	TakeDamageResult ret = CSquadMonster::TakeDamage(pevInflictor, pevAttacker, damageInfo);
+	if (ret.TookDamageToHealth() && IsFullyAlive() && pevAttacker && m_MonsterState != MONSTERSTATE_PRONE && FBitSet(pevAttacker->flags, FL_CLIENT)
+		&& IDefaultRelationship(CLASS_PLAYER) == R_AL)
+	{
+		if (PlayFriendlyFireComplaint())
+			m_flNextIdleTime = gpGlobals->time + 2.8f;
+	}
+	return ret;
+}
+
 void CFollowingMonster::FollowingMonsterInit()
 {
 	MonsterInit();
-	if (IDefaultRelationship(CLASS_PLAYER) == R_AL) {
-		m_afCapability |= bits_CAP_USABLE;
-		SetUse( &CFollowingMonster::FollowerUse );
-	}
+	SetUse( &CFollowingMonster::FollowerUse );
+	SetTouch( &CFollowingMonster::FollowerTouch );
 }
 
 // turn head towards supplied origin
@@ -577,6 +685,12 @@ void CFollowingMonster::IdleHeadTurn( Vector &vecFriend )
 	// turn head in desired direction only if ent has a turnable head
 	if( m_afCapability & bits_CAP_TURN_HEAD )
 	{
+		if (!IsFullyAlive())
+		{
+			SetBoneController(0, 0);
+			return;
+		}
+
 		float yaw = VecToYaw( vecFriend - pev->origin ) - pev->angles.y;
 
 		if( yaw > 180 )
@@ -595,7 +709,8 @@ void CFollowingMonster::StopFollowing(bool clearSchedule , bool saySentence)
 	{
 		if( saySentence && !( m_afMemory & bits_MEMORY_PROVOKED ) )
 		{
-			PlayUnUseSentence();
+			if (PlayUnUseSentence())
+				m_flNextIdleTime = gpGlobals->time + 2.8f;
 		}
 
 		if( (m_movementGoal & MOVEGOAL_TARGETENT) && m_hTargetEnt == FollowedPlayer() )
@@ -615,7 +730,8 @@ void CFollowingMonster::StartFollowing(CBaseEntity *pLeader , bool saySentence)
 	m_hTargetEnt = pLeader;
 	if (saySentence)
 	{
-		PlayUseSentence();
+		if (PlayUseSentence())
+			m_flNextIdleTime = gpGlobals->time + 2.8f;
 	}
 
 	ClearConditions( bits_COND_CLIENT_PUSH );
@@ -623,9 +739,22 @@ void CFollowingMonster::StartFollowing(CBaseEntity *pLeader , bool saySentence)
 		ClearSchedule();
 }
 
-void CFollowingMonster::LimitFollowers( CBaseEntity *pPlayer, int maxFollowers )
+bool CFollowingMonster::IsAllyToPlayerClass()
 {
-	return;
+	return IDefaultRelationship(CLASS_PLAYER) == R_AL;
+}
+
+bool CFollowingMonster::CanAnswerToPlayerUse()
+{
+	bool interactionAllowed = true;
+
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		interactionAllowed = entTemplate->GetNPCBehavior().playerCanInteract;
+	}
+
+	return interactionAllowed && AbleToFollow() && m_pfnUse == &CFollowingMonster::FollowerUse && m_followagePolicy != FOLLOWAGE_SCRIPTED_ONLY && IsAllyToPlayerClass();
 }
 
 bool CFollowingMonster::CanFollow()
@@ -717,6 +846,18 @@ Schedule_t* CFollowingMonster::GetUtilitySchedule()
 	if (followingSchedule)
 		return followingSchedule;
 
+	if (WantsInvestigateSounds())
+	{
+		if (HasConditions(bits_COND_HEAR_SOUND))
+		{
+			CSound *pSound = PBestSound();
+			if (pSound && FBitSet(pSound->m_iType, bits_SOUND_COMBAT))
+			{
+				return GetScheduleOfType(SCHED_INVESTIGATE_SOUND);
+			}
+		}
+	}
+
 	return nullptr;
 }
 
@@ -786,8 +927,6 @@ int CFollowingMonster::DoFollowerUse(CBaseEntity *pCaller, bool saySentence, USE
 		}
 		if (!isFollowing && (useType == USE_TOGGLE || useType == USE_ON))
 		{
-			LimitFollowers( pCaller, MaxFollowers() );
-
 			if( m_afMemory & bits_MEMORY_PROVOKED )
 			{
 				ALERT( at_aiconsole, "%s: I'm not following you, you evil person!\n", STRING(pev->classname) );
@@ -806,6 +945,11 @@ int CFollowingMonster::DoFollowerUse(CBaseEntity *pCaller, bool saySentence, USE
 		}
 	}
 	return FOLLOWING_INVALID;
+}
+
+void CFollowingMonster::JustSpoke()
+{
+	g_talkWaitTime = gpGlobals->time + RANDOM_FLOAT(1.5f, 2.0f);
 }
 
 CBaseEntity* CFollowingMonster::PlayerToFace()
@@ -888,7 +1032,7 @@ bool CFollowingMonster::CanRoamAfterCombat()
 
 bool CFollowingMonster::IsUsefulToDisplayHint(CBaseEntity* pPlayer)
 {
-	if (!(m_afCapability & bits_CAP_USABLE))
+	if (!CanAnswerToPlayerUse())
 		return false;
 	if (ShouldDiscardFollowing(pPlayer))
 		return false;
@@ -897,4 +1041,24 @@ bool CFollowingMonster::IsUsefulToDisplayHint(CBaseEntity* pPlayer)
 	if (m_followagePolicy == FOLLOWAGE_SCRIPTED_ONLY || m_followagePolicy == FOLLOWAGE_SCRIPTED_ONLY_DECLINE_USE)
 		return false;
 	return true;
+}
+
+bool CFollowingMonster::FindFollowJump()
+{
+	return FindJumpToEntity(FollowedPlayer());
+}
+
+bool CFollowingMonster::SomeoneIsTalking()
+{
+	return gpGlobals->time <= g_talkWaitTime;
+}
+
+void CFollowingMonster::ResetTalkWaitTime()
+{
+	g_talkWaitTime = 0;
+}
+
+void CFollowingMonster::DelayTalkWaitTime(float delay)
+{
+	g_talkWaitTime = gpGlobals->time + delay;
 }

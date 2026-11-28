@@ -8,6 +8,10 @@ Half-Life Featureful introduces a lot of new monsters, as well as many changes t
 
 For the list of monsters refer to [entities page]({{< ref "entity-guide#monster-entities" >}}).
 
+## Skill variables
+
+* **sk_dead_takedamage_factor** - the incoming damage factor for dead monsters. Default value is 0.1 (this is what makes corpses so long to destroy in Half-Life). When the incoming damage exceeds the corpse's health it gets destroyed regardless of this skill variable.
+
 ## Common behavior changes
 
 * After battle, in alert state, monsters try to freeroam and investigate danger sounds if `npc_active_after_combat` is set.
@@ -19,6 +23,13 @@ For the list of monsters refer to [entities page]({{< ref "entity-guide#monster-
 
 * Monsters now properly detour brush entities that block the path between linked nodes (e.g. `func_breakable`, or a closed door which can't be opened by a monster), instead of getting stuck. If the detour doesn't exist they fallback to the classic behavior (waiting for door to open or for `func_breakable` to get broken).
 * Corpses no longer block path finding when the corpse lies at the top of the stairs and the NPC is going up the stairs (original Half-Life bug).
+
+## Restorable AI schedules
+
+In base Half-Life save-load or level transition made monsters reset their AI schedules. This, in turn, led to the animation sequence reset as well. Featureful SDK implements restorable schedules. In practice, this means:
+
+* Monsters no longer interrupt their attacks on save-load. No more AI abuse!
+* Monsters no longer restart their death or scripted animations on save-load. Restarting the scripted animation often led to unintended delays in the map logic.
 
 ## New parameters
 
@@ -61,7 +72,7 @@ For the list of monsters refer to [entities page]({{< ref "entity-guide#monster-
 
 ## Following monsters features
 
-Following monsters are monsters who can follow the player upon being 'used'. Most humanoid monsters automatically become following monsters if they're set to be player's allies.
+Following monsters are monsters who can follow the player upon being 'used' (and stop following upon the next use). Most land monsters (except headcrabs, shockroaches and snarks) automatically become following monsters if they're set to be player's allies.
 
 * New parameter `Follow fail policy` that configures what the following monster should do if can't build a path to the player, with the following options:
     - `Default for monster` - behavior depends on the monster. Most monsters will just stop for a few seconds. Scientists will refuse continuing following altogether.
@@ -108,7 +119,7 @@ Talkmonsters are the following monsters who can also talk to each other and to t
 * [Opfor Human Grunt]({{< ref monster_human_grunt_ally >}})
 * [Medic]({{< ref monster_human_medic_ally >}})
 * [Engineer (Torch)]({{< ref monster_human_torch_ally >}})
-* [Heave weapons grunt]({{< ref monster_hwgrunt >}})
+* [Heavy weapons grunt]({{< ref monster_hwgrunt >}})
 {{% /details_header %}}
 
 {{% details_header title="Blackops" %}}
@@ -123,11 +134,13 @@ Talkmonsters are the following monsters who can also talk to each other and to t
 {{% /details_header %}}
 
 {{% details_header title="Xen creatures" %}}
+* [Archer]({{< ref monster_archer >}})
 * [Baby Gargantua]({{< ref monster_babygarg >}})
 * [Floater]({{< ref monster_floater >}})
 * [Flybee]({{< ref monster_flybee >}})
 * [Kingpin]({{< ref monster_kingpin >}})
 * [Panthereye]({{< ref monster_panthereye >}})
+* [Stukabat]({{< ref monster_stukabat >}})
 * [Tor]({{< ref monster_alien_tor >}})
 {{% /details_header %}}
 
@@ -187,7 +200,7 @@ Currently the following monsters are considered to be tiny creatures:
 Commands used for testing and debugging the monster behavior:
 
 * `impulse 103` - report AI state of the monster in front of the player. This is now much more informative comparing to Half-Life.
-* `make_start_following` - make the monster (or monsters) start following the player. This applies only to monsters who are able to follow the player. The argument must be the classname or the targetname.
-* `make_stop_following` - make the monster (or monsters) stop following the player. This applies only to monsters who are able to follow the player. The argument must be the classname or the targetname.
+* `request_start_following` - make the monster (or monsters) start following the player. This applies only to monsters who are able to follow the player. The argument must be the classname or the targetname.
+* `request_stop_following` - make the monster (or monsters) stop following the player. This applies only to monsters who are able to follow the player. The argument must be the classname or the targetname.
 * `report_ai_state` - report AI state of all monsters with the provided classname. It's like `impulse 103`, but player doesn't have to look at the monster.
 * `watch_ai_schedules` - print the monster's schedule changes in the console. The monster is specified by a classname or by entity index. E.g. `watch_ai_schedules monster_barney` or `watch_ai_schedules 53`. Note: the watchers get reset on changelevel or save loading.

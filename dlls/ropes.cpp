@@ -33,8 +33,8 @@
 #define SPRING_DAMPING	0.1f
 #define ROPE_IGNORE_SAMPLES	4		// integrator may be hanging if less than
 
-const float RopeFrameRate = 100.f;
-const float RopeForceMultiplier = 50.f;
+constexpr const float RopeFrameRate = 100.f;
+constexpr const float RopeForceMultiplier = 50.f;
 
 /**
 *	Data for a single rope joint.
@@ -709,7 +709,7 @@ void GetAlignmentAngles( const Vector& vecTop, const Vector& vecBottom, Vector& 
 
 	Vector vecResult = vecDist.Normalize();
 
-	const float flRoll = acos( DotProduct( vecResult, RIGHT ) ) * ( 180.0 / M_PI );
+	const float flRoll = std::acos( DotProduct( vecResult, RIGHT ) ) * ( 180.0f / M_PI_F );
 
 	vecOut.z = -flRoll;
 
@@ -717,7 +717,7 @@ void GetAlignmentAngles( const Vector& vecTop, const Vector& vecBottom, Vector& 
 
 	vecResult = vecDist.Normalize();
 
-	const float flPitch = acos( DotProduct( vecResult, DOWN ) ) * ( 180.0 / M_PI );
+	const float flPitch = std::acos( DotProduct( vecResult, DOWN ) ) * ( 180.0f / M_PI_F );
 
 	vecOut.x = ( vecResult.x >= 0.0 ) ? flPitch : -flPitch;
 	vecOut.y = 0;
@@ -874,15 +874,18 @@ void CRope::TraceModels( CRopeSegment** ppPrimarySegs, CRopeSegment** ppHiddenSe
 void CRope::SetRopeSegments( const int uiNumSegments,
 							 CRopeSegment** ppPrimarySegs, CRopeSegment** ppHiddenSegs )
 {
+	const bool isMultiplayer = gpGlobals->maxClients > 1;
+
 	if( uiNumSegments > 0 )
 	{
 		TraceModels( ppPrimarySegs, ppHiddenSegs );
 
 		ppPrimarySegs[ 0 ]->pev->solid = SOLID_TRIGGER;
-		ppPrimarySegs[ 0 ]->pev->effects = 0;
+		ClearBits(ppPrimarySegs[ 0 ]->pev->effects, EF_NODRAW);
 
 		ppHiddenSegs[ 0 ]->pev->solid = SOLID_NOT;
-		ppHiddenSegs[ 0 ]->pev->effects = EF_NODRAW;
+		if (!isMultiplayer)
+			SetBits(ppHiddenSegs[ 0 ]->pev->effects, EF_NODRAW);
 
 		for( int uiIndex = 1; uiIndex < uiNumSegments; ++uiIndex )
 		{
@@ -890,10 +893,11 @@ void CRope::SetRopeSegments( const int uiNumSegments,
 			CRopeSegment* pHidden = ppHiddenSegs[ uiIndex ];
 
 			pPrim->pev->solid = SOLID_TRIGGER;
-			pPrim->pev->effects = 0;
+			ClearBits(pPrim->pev->effects, EF_NODRAW);
 
 			pHidden->pev->solid = SOLID_NOT;
-			pHidden->pev->effects = EF_NODRAW;
+			if (!isMultiplayer)
+				SetBits(pHidden->pev->effects, EF_NODRAW);
 
 			Vector vecOrigin = pPrim->pev->origin;
 
@@ -1286,7 +1290,7 @@ void CRopeSegment::Spawn()
 
 	pev->movetype = MOVETYPE_NOCLIP;
 	pev->solid = SOLID_TRIGGER;
-	pev->effects = EF_NODRAW;
+	SetBits(pev->effects, EF_NODRAW);
 	SetAbsOrigin( pev->origin );
 
 	UTIL_SetSize( pev, Vector( -30, -30, -30 ), Vector( 30, 30, 30 ) );
@@ -1370,6 +1374,7 @@ CRopeSegment* CRopeSegment::CreateSegment( CRopeSample* pSample, string_t iszMod
 	CRopeSegment* pSegment = GetClassPtr<CRopeSegment>( NULL );
 
 	pSegment->mModelName = iszModelName;
+	pSegment->pev->effects = rope->pev->effects;
 
 	pSegment->Spawn();
 

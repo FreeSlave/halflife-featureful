@@ -143,6 +143,13 @@ public:
 	int		Restore( CRestore &restore ) override;
 	static	TYPEDESCRIPTION m_SaveData[];
 #endif
+	bool ShouldCollide(CBaseEntity *pOther) override {
+		return pOther->MyWeaponPointer() == nullptr;
+	}
+	const char* DefaultModel() override {
+		const WeaponParameters& params = MyParameters();
+		return params.worldModel.c_str();
+	}
 	virtual int WeaponId() const = 0;
 	bool IsEnabledInMod() override;
 	virtual void PrecacheDefaultModelSounds() {}
@@ -155,6 +162,9 @@ public:
 	void EXPORT AttemptToMaterialize();  // the weapon desires to become visible and tangible, if the game rules allow for it
 	CBaseEntity* Respawn() override;// copy a weapon
 	bool IsLockedByMaster() override;
+	bool CanShowObjectHint() override {
+		return !m_pPlayer && !FBitSet(pev->effects, EF_NODRAW);
+	}
 	bool IsUsefulToDisplayHint(CBaseEntity* pPlayer) override;
 	void DropAsAmmoEnt(int amount) override;
 	void FallInit();
@@ -169,15 +179,16 @@ public:
 
 	virtual bool CanHolster() { return true; }// can this weapon be put away right now?
 
-	virtual void ItemPreFrame()	{ return; }		// called each frame by the player PreThink
+	virtual void ItemPreFrame();		// called each frame by the player PreThink
 
 	virtual void Drop();
 	virtual void Kill();
 	virtual void AttachToPlayer ( CBasePlayer *pPlayer );
 
+	bool IsPickableByUse();
 	int ObjectCaps() override;
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override;
-	void TouchOrUse( CBaseEntity* other );
+	void TouchOrUse(CBaseEntity* other, bool use);
 
 	static const AmmoType* GetAmmoType( const char* name );
 
@@ -227,8 +238,7 @@ public:
 	int m_fireState;
 
 	bool m_iPlayEmptySound;
-	bool m_fFireOnEmpty;		// True when the gun is empty and the player is still holding down the
-							// attack key(s)
+
 	virtual bool PlayEmptySound(bool altMode);
 	virtual void ResetEmptySound();
 
@@ -244,6 +254,7 @@ public:
 	void ReloadClipNow(int ammoCountPerReload);
 	void PrecachePModel(const char* name);
 
+	virtual void ItemPostFrameAlways() {}
 	virtual void ItemPostFrame();	// called each frame by the player PostThink
 	virtual void UpdateInaccuracy() {}
 	// called by CBasePlayerWeapons ItemPostFrame()
@@ -251,6 +262,7 @@ public:
 	virtual void SecondaryAttack() { return; }			// do "+ATTACK2"
 	bool CanReload();
 	virtual void Reload() { return; }						// do "+RELOAD"
+	virtual void ReloadSubstitute() { return; }
 	virtual void WeaponIdle() { return; }					// called when no buttons pressed
 	virtual int UpdateClientData( CBasePlayer *pPlayer );		// sends hud info to client dll, if things have changed
 	virtual void GetWeaponData(weapon_data_t& data) {}
@@ -279,7 +291,6 @@ public:
 	int	PrimaryAmmoIndex() const;
 	int	SecondaryAmmoIndex() const;
 	const char* AmmoName(const char* defaultAmmoName);
-	const char* SecondaryAmmoName(const char* defaultAmmoName);
 
 	void PrintState();
 
@@ -302,6 +313,7 @@ public:
 	int		m_iClientClip;										// the last version of m_iClip sent to hud dll
 	int		m_iClientWeaponState;								// the last version of the weapon state sent to hud dll (is current weapon, is on target)
 	int		m_fInReload;										// Are we in the middle of a reload;
+	float	m_flNextReloadSubstitute;
 
 	void	SetInitialAmmoAmount();
 	int		m_iDefaultAmmo;// how much ammo you get when you pick up this weapon as placed by a level designer.
@@ -322,6 +334,9 @@ public:
 	float m_packedTime;
 
 	bool m_inAltMode;
+	bool m_ClientInAltMode;
+
+	bool m_bAltFireHudHintDisplayed;
 
 	int m_dropAmmoAmount;
 	int m_dropSecondaryAmmoAmount;
@@ -361,6 +376,7 @@ public:
 
 	bool IsUseable() override;
 	void EjectBrassLate();
+	void ItemPostFrameAlways() override;
 	void ItemPostFrame() override;
 	void UpdateInaccuracy() override;
 	void SendScreenShake(const PlayerShake& shake);
@@ -373,17 +389,21 @@ public:
 	void ResetInaccuracy();
 	void PrimaryAttack() override;
 	void PrintSwitchMessage(bool prevMode);
+	void SwitchModeNow();
 	void SwitchMode(SwitchModeReason reason = SwitchModeReason::Regular);
 	void SecondaryAttack() override;
 	int GetReloadAnim(const WeaponParameters::ReloadAnimArray& arr);
 	bool PerformReload();
+	void PerformReloadSubstitute();
 	void Reload() override;
+	void ReloadSubstitute() override;
 	void SendIdleAnimation();
 	void WeaponIdle() override;
 	bool CanHolster() override;
 	void Holster() override;
 	int ViewModelBody() override;
 	void SetBody(int body);
+	void SendMessages(CBaseEntity* pClient) override;
 
 	void ProjectileAttack(bool altMode);
 	virtual void NativeAttack(bool altMode) { return; }
@@ -410,7 +430,7 @@ public:
 	void HitShake();
 	void DoHitWorld(const TraceResult& tr, const Vector& vecSrc, const Vector& vecEnd, bool altMode);
 	bool Swing(bool fFirst);
-	void BigSwing();
+	bool BigSwing();
 
 	bool CanRechargeAmmo();
 	void UpdateRechargeTime(bool altMode);
@@ -418,6 +438,7 @@ public:
 	float GetMaxSpeed() override;
 	void OnPlayerAttackCapabilityChanged(bool enabled) override;
 	void ResetOnRemoveAsActive() override;
+	virtual void ToolUsePrevented() {}
 	CConfigurableWeapon *MyConfigurableWeaponPointer() override { return this; }
 
 	void UpdateTape();
@@ -435,6 +456,8 @@ public:
 	int PackIParam2();
 	void PrecacheCommonEvent();
 	bool PreferNewGrenadePhysics();
+
+	void PrintToolDenyMessage();
 
 	bool m_wasEmptyReload;
 	bool m_switchingBody;
@@ -495,6 +518,7 @@ public:
 
 	// tool
 	float m_toolTriggerTime;
+	float m_toolDenyMessageTime;
 
 	// for max speed
 	float m_primaryFireEndTime;
@@ -519,14 +543,16 @@ class CWeaponBox : public CBaseDelay
 public:
 	void Precache() override;
 	void Spawn() override;
+	const char* DefaultModel() override { return "models/w_weaponbox.mdl"; }
 	void Touch( CBaseEntity *pOther ) override;
 	void KeyValue( KeyValueData *pkvd ) override;
 	bool IsEmpty();
 	void SetObjectCollisionBox() override;
 
+	bool IsPickableByUse();
 	int ObjectCaps() override;
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override;
-	void TouchOrUse( CBaseEntity* other );
+	void TouchOrUse( CBaseEntity* other, bool use );
 
 	void EXPORT Kill ();
 	int		Save( CSave &save ) override;

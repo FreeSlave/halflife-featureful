@@ -39,6 +39,9 @@ public:
 
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/apache.mdl"; }
+	const char* DefaultGibModel() override { return "models/metalplategibs_green.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("apache_health"); }
 	void KeyValue(KeyValueData* pkvd) override;
 	int DefaultClassify() override { return CLASS_HUMAN_MILITARY; }
 	bool HasFlesh() override { return false; }
@@ -76,7 +79,10 @@ public:
 	bool FireGun();
 
 	DamageInfo DefaultTransformDamageInfo(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& inputDamageInfo) override;
-	TakeDamageResult  TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, const DamageInfo& damageInfo ) override;
+	TakeDamageResult TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, const DamageInfo& damageInfo ) override;
+	void PainSound() override {
+		EmitSoundScript(painSoundScript);
+	}
 	bool MustDoSmoke(const DamageInfo& damageInfo, const TraceResult* ptr);
 	DamageInfo DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr) override;
 	void TraceAttack( entvars_t *pevInflictor,  entvars_t *pevAttacker, const DamageInfo& damageInfo, Vector vecDir, TraceResult *ptr ) override;
@@ -100,8 +106,6 @@ public:
 
 	int m_iSoundState; // don't save this
 
-	int m_iBodyGibs;
-
 	float m_flGoalSpeed;
 
 	int m_iDoSmokePuff;
@@ -113,6 +117,7 @@ public:
 	bool m_attackedRecently;
 
 	static const NamedSoundScript rotorSoundScript;
+	static const NamedSoundScript painSoundScript;
 	static const NamedSoundScript fireGunSoundScript;
 	static constexpr const char* crashSoundScript = "Apache.Crash";
 
@@ -125,8 +130,6 @@ public:
 	static const NamedVisual blastCircleVisual;
 
 protected:
-	void SpawnImpl(const char* modelName);
-	void PrecacheImpl(const char* modelName, const char* gibModel);
 	void SetRotorVolumeOverride(SoundScriptParamOverride& param)
 	{
 		if (m_rotorVolume > 0.0f && m_rotorVolume <= 1.0f)
@@ -154,7 +157,6 @@ TYPEDESCRIPTION	CApache::m_SaveData[] =
 	//DEFINE_FIELD( CApache, m_iSoundState, FIELD_INTEGER ),		// Don't save, precached
 	//DEFINE_FIELD( CApache, m_iSpriteTexture, FIELD_INTEGER ),
 	//DEFINE_FIELD( CApache, m_iExplode, FIELD_INTEGER ),
-	//DEFINE_FIELD( CApache, m_iBodyGibs, FIELD_INTEGER ),
 	DEFINE_FIELD( CApache, m_pBeam, FIELD_CLASSPTR ),
 	DEFINE_FIELD( CApache, m_flGoalSpeed, FIELD_FLOAT ),
 	DEFINE_FIELD( CApache, m_iDoSmokePuff, FIELD_INTEGER ),
@@ -171,6 +173,12 @@ const NamedSoundScript CApache::rotorSoundScript =  {
 	VOL_NORM,
 	0.3f,
 	"Apache.Rotor"
+};
+
+const NamedSoundScript CApache::painSoundScript = {
+	CHAN_VOICE,
+	{},
+	"Apache.Pain"
 };
 
 const NamedSoundScript CApache::fireGunSoundScript = {
@@ -222,24 +230,19 @@ const NamedVisual CApache::blastCircleVisual = BuildVisual("Apache.BlastCircle")
 
 void CApache::Spawn()
 {
-	SpawnImpl("models/apache.mdl");
-}
-
-void CApache::SpawnImpl(const char *modelName)
-{
 	Precache();
 	// motor
 	pev->movetype = MOVETYPE_FLY;
 	pev->solid = SOLID_BBOX;
 
-	SetMyModel( modelName );
+	SetMyModel();
 	SetMySize();
 	UTIL_SetOrigin( pev, pev->origin );
 
 	pev->flags |= FL_MONSTER;
 	pev->takedamage = DAMAGE_AIM;
 	SetMyBloodColor(DONT_BLEED);
-	SetMyHealth( GetSkillValue("apache_health") );
+	SetMyHealth();
 	pev->max_health = pev->health;
 
 	SetMyFieldOfView(-0.707f); // 270 degrees
@@ -271,19 +274,10 @@ void CApache::SpawnImpl(const char *modelName)
 
 void CApache::Precache()
 {
-	PrecacheImpl("models/apache.mdl", "models/metalplategibs_green.mdl");
-}
+	PrecacheEntityResources();
 
-void CApache::PrecacheImpl(const char* modelName, const char* gibModel)
-{
-	PrecacheMyModel( modelName );
-	m_iBodyGibs = PrecacheMyGibModel(gibModel);
-
-	PRECACHE_SOUND( "apache/ap_rotor1.wav" );
 	RegisterAndPrecacheSoundScript(rotorSoundScript);
-	PRECACHE_SOUND( "apache/ap_rotor3.wav" );
-	PRECACHE_SOUND( "apache/ap_whine1.wav" );
-
+	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(crashSoundScript, NPC::crashSoundScript);
 
 	RegisterVisual(blastCircleVisual);
@@ -294,8 +288,6 @@ void CApache::PrecacheImpl(const char* modelName, const char* gibModel)
 	RegisterVisual(crashSmokeVisual);
 	RegisterVisual(rocketSmokeVisual);
 	RegisterVisual(damageSmokeVisual);
-
-	PRECACHE_MODEL( "sprites/lgtning.spr" );
 
 	RegisterVisual(fireBallVisual);
 
@@ -841,9 +833,9 @@ void CApache::Flight()
 	}
 
 	// sideways drag
-	pev->velocity.x = pev->velocity.x * ( 1.0f - fabs( gpGlobals->v_right.x ) * 0.05f );
-	pev->velocity.y = pev->velocity.y * ( 1.0f - fabs( gpGlobals->v_right.y ) * 0.05f );
-	pev->velocity.z = pev->velocity.z * ( 1.0f - fabs( gpGlobals->v_right.z ) * 0.05f );
+	pev->velocity.x = pev->velocity.x * ( 1.0f - std::fabs( gpGlobals->v_right.x ) * 0.05f );
+	pev->velocity.y = pev->velocity.y * ( 1.0f - std::fabs( gpGlobals->v_right.y ) * 0.05f );
+	pev->velocity.z = pev->velocity.z * ( 1.0f - std::fabs( gpGlobals->v_right.z ) * 0.05f );
 
 	// general drag
 	pev->velocity = pev->velocity * 0.995f;
@@ -893,7 +885,6 @@ void CApache::Flight()
 		SetRotorVolumeOverride(param);
 		param.OverridePitchRelative(110);
 		EmitSoundScript(rotorSoundScript, param);
-		// EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "apache/ap_whine1.wav", 0.5, 0.2, 0, 110 );
 
 		m_iSoundState = SND_CHANGE_PITCH; // hack for going through level transitions
 	}
@@ -925,7 +916,6 @@ void CApache::Flight()
 			param.OverridePitchRelative(pitch);
 			EmitSoundScript(rotorSoundScript, param, SND_CHANGE_PITCH | SND_CHANGE_VOL);
 		}
-		// EMIT_SOUND_DYN( ENT( pev ), CHAN_STATIC, "apache/ap_whine1.wav", flVol, 0.2f, SND_CHANGE_PITCH | SND_CHANGE_VOL, pitch );
 	
 		// ALERT( at_console, "%.0f %.2f\n", pitch, flVol );
 	}
@@ -1088,8 +1078,6 @@ TakeDamageResult CApache::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAtt
 	*/
 
 	// ALERT( at_console, "%.0f\n", flDamage );
-	if (damageInfo.nonLethal)
-		SetNonLethalHealthThreshold();
 	TakeDamageResult result = CBaseEntity::TakeDamage( pevInflictor, pevAttacker, damageInfo );
 
 	//Are we damaged at all?
@@ -1258,7 +1246,7 @@ void CApacheHVR::Spawn()
 void CApacheHVR::Precache()
 {
 	PrecacheBaseGrenadeSounds();
-	RegisterVisualAsMineOwn(modelVisual);
+	PrecacheEntityResourcesWithOwnVisual(modelVisual);
 	RegisterVisual(trailVisual);
 	RegisterAndPrecacheSoundScript(rpgSoundScript);
 }
@@ -1312,9 +1300,8 @@ void CApacheHVR::LaunchAsProjectile(const ProjectileParameters &params)
 class CBlkopApache : public CApache
 {
 public:
-	void Spawn() override;
-	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("blkop_apache"); }
+	const char* DefaultModel() override { return "models/blkop_apache.mdl"; }
+	const char* DefaultGibModel() override { return "models/metalplategibs_dark.mdl"; }
 	int	DefaultClassify() override
 	{
 		if (g_modFeatures.blackops_classify)
@@ -1324,13 +1311,3 @@ public:
 };
 
 LINK_ENTITY_TO_CLASS( monster_blkop_apache, CBlkopApache )
-
-void CBlkopApache::Spawn()
-{
-	SpawnImpl("models/blkop_apache.mdl");
-}
-
-void CBlkopApache::Precache()
-{
-	PrecacheImpl("models/blkop_apache.mdl", "models/metalplategibs_dark.mdl");
-}

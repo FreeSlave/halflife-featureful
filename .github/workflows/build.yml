@@ -2,6 +2,10 @@ name: build
 
 on: 
   push:
+    branches:
+      - '**'
+    tags-ignore:
+      - '**'
     paths-ignore:
       - 'documentation/**'
       - 'modelsrc/**'
@@ -23,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
 
     outputs:
-      vgui_build: ${{ steps.vgui_build.outputs.vgui_build }}
       branch: ${{ steps.extract_branch.outputs.branch }}
       gamedir: ${{ steps.extract_gamedir.outputs.gamedir }}
 
@@ -32,10 +35,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           sparse-checkout: mod_options.txt
-      - name: Define VGUI build type
-        id: vgui_build
-        run: |
-          echo 'vgui_build=["non-vgui", "vgui"]' >> "$GITHUB_OUTPUT"
       - name: Extract branch name
         shell: bash
         run: echo "branch=$(echo ${GITHUB_REF#refs/heads/} | tr '/' '_')" >> $GITHUB_OUTPUT
@@ -50,7 +49,6 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
-        vgui_build: ${{ fromJSON(needs.definitions.outputs.vgui_build) }}
         include:
           - os: ubuntu-latest
             cc: gcc
@@ -69,16 +67,6 @@ jobs:
       uses: actions/checkout@v4
       with:
         submodules: recursive
-
-    - name: Setup VGUI-related environment variables
-      shell: bash
-      run: |
-        if [ ${{ matrix.vgui_build }} == 'vgui' ]
-        then
-        echo "USE_VGUI=ON" >> "$GITHUB_ENV"; echo "vgui_suffix=vgui" >> "$GITHUB_ENV"
-        else
-        echo "USE_VGUI=OFF" >> "$GITHUB_ENV"; echo "vgui_suffix=novgui" >> "$GITHUB_ENV"
-        fi
 
     - name: Checkout steam-runtime
       if: startsWith(matrix.os, 'ubuntu')
@@ -106,8 +94,7 @@ jobs:
     - name: Build on Linux
       if: startsWith(matrix.os, 'ubuntu')
       run: |
-        schroot --chroot steamrt_scout_i386 -- cmake -GNinja -DCMAKE_BUILD_TYPE=Release -DPOLLY=ON -B build -S . -DCMAKE_EXE_LINKER_FLAGS="-Wl,--no-undefined" -DUSE_VGUI=${{ env.USE_VGUI }} -DCMAKE_INSTALL_PREFIX="$PWD/dist"
-        if [ ${{ env.USE_VGUI == 'ON' }} ]; then cp vgui_support/vgui-dev/lib/vgui.so build/cl_dll; cp vgui_support/vgui-dev/lib/vgui.so build ; fi
+        schroot --chroot steamrt_scout_i386 -- cmake -GNinja -DCMAKE_BUILD_TYPE=Release -DPOLLY=ON -B build -S . -DCMAKE_EXE_LINKER_FLAGS="-Wl,--no-undefined" -DCMAKE_INSTALL_PREFIX="$PWD/dist"
         schroot --chroot steamrt_scout_i386 -- cmake --build build --target all
         schroot --chroot steamrt_scout_i386 -- cmake --build build --target install
 
@@ -120,7 +107,7 @@ jobs:
     - name: Build on Windows
       if: startsWith(matrix.os, 'windows')
       run: |
-        cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -B build -S . -DUSE_VGUI=${{ env.USE_VGUI }} -DCMAKE_INSTALL_PREFIX="dist"
+        cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -B build -S . -DCMAKE_INSTALL_PREFIX="dist"
         cmake --build build --target all
         cmake --build build --target install
 
@@ -161,80 +148,24 @@ jobs:
       if: startsWith(matrix.os, 'ubuntu')
       uses: actions/upload-artifact@v4
       with:
-        name: hlsdk-${{ needs.definitions.outputs.branch }}-linux-${{ env.vgui_suffix }}
+        name: hlsdk-${{ needs.definitions.outputs.branch }}-linux
         path: dist/${{ needs.definitions.outputs.gamedir }}
     - name: Upload windows artifact
       if: startsWith(matrix.os, 'windows')
       uses: actions/upload-artifact@v4
       with:
-        name: hlsdk-${{ needs.definitions.outputs.branch }}-windows-${{ env.vgui_suffix }}
+        name: hlsdk-${{ needs.definitions.outputs.branch }}-windows
         path: dist/${{ needs.definitions.outputs.gamedir }}
-
-  release:
-    if: false
-    name: Release
-    runs-on: ubuntu-latest
-    needs: [build]
-    steps:
-      - name: Fetch artifacts
-        if: ${{ github.event_name == 'push' && !github.event.pull_request }}
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts/
-
-      - name: Remove old release
-        uses: dev-drprasad/delete-tag-and-release@v0.2.1
-        if: ${{ github.event_name == 'push' && !github.event.pull_request }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: continuous-${{ github.ref_name }}
-          delete_release: true
-
-      - name: Prepare release
-        if: ${{ github.event_name == 'push' && !github.event.pull_request }}
-        continue-on-error: true
-        run: |
-          cd artifacts/
-          for i in hlsdk-*; do
-            zip -r "$i" "$i"
-            rm -rf "$i"
-          done
-          cd ..
-          sleep 20s
-
-      - name: Upload new release
-        if: ${{ github.event_name == 'push' && !github.event.pull_request }}
-        uses: softprops/action-gh-release@v0.1.15
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          files: artifacts/hlsdk-*.zip
-          tag_name: continuous-${{ github.ref_name }}
-          draft: false
-          prerelease: true
-          name: hlsdk-portable ${{ github.ref_name }} development build
 
   merge:
     runs-on: ubuntu-latest
     needs: [definitions, build]
-    strategy:
-      matrix:
-        vgui_build: ${{ fromJSON(needs.definitions.outputs.vgui_build) }}
     steps:
-      - name: Setup VGUI-related environment variables
-        shell: bash
-        run: |
-            if [ ${{ matrix.vgui_build }} == 'vgui' ]
-            then
-            echo "vgui_suffix=vgui" >> "$GITHUB_ENV"; echo "vgui_artifact_suffix=-vgui" >> "$GITHUB_ENV";
-            else
-            echo "vgui_suffix=novgui" >> "$GITHUB_ENV"; echo "vgui_artifact_suffix=" >> "$GITHUB_ENV";
-            fi
       - name: Merge Artifacts
         uses: actions/upload-artifact/merge@v4
         with:
-          name: hlsdk-${{ needs.definitions.outputs.branch }}${{ env.vgui_artifact_suffix }}
-          pattern: hlsdk-${{ needs.definitions.outputs.branch }}-*-${{ env.vgui_suffix }}
+          name: hlsdk-${{ needs.definitions.outputs.branch }}
+          pattern: hlsdk-${{ needs.definitions.outputs.branch }}-*
           delete-merged: true
 
   android:

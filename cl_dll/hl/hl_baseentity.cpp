@@ -51,7 +51,6 @@ CBaseEntity *CBaseEntity::GetNextTarget() { return NULL; }
 void CBaseEntity::KeyValue( KeyValueData* pkvd ) { pkvd->fHandled = false; }
 int CBaseEntity::Save( CSave &save ) { return 1; }
 int CBaseEntity::Restore( CRestore &restore ) { return 1; }
-void CBaseEntity::Activate() {}
 void CBaseEntity::PrecacheEntTemplateResources() {}
 void CBaseEntity::SetObjectCollisionBox() { }
 void CBaseEntity::SetMyObjectCollisionBox(const Vector& defaultMins, const Vector& defaultMaxs) { }
@@ -59,7 +58,7 @@ bool CBaseEntity::IsInWorld() { return true; }
 int CBaseEntity::DamageDecal( int bitsDamageType ) { return -1; }
 void CBaseEntity::UpdateOnRemove() { }
 int CBaseEntity::IRelationship( CBaseEntity *pTarget ) { return 0; }
-void CBaseEntity::SetMyModel(const char* defaultModel) {}
+void CBaseEntity::SetMyModel() {}
 int CBaseEntity::PRECACHE_SOUND(const char *soundName) { return 0; }
 float CBaseEntity::GetSkillValue(const char* name) { return 0.0f; }
 FloatRange CBaseEntity::GetSkillValueRange(const SkillBasedValue& skillValue) { return FloatRange{}; }
@@ -115,6 +114,7 @@ CSound *CBaseMonster::PBestScent() { return NULL; }
 float CBaseAnimating::StudioFrameAdvance( float flInterval ) { return 0.0; }
 void CBaseMonster::MonsterThink() { }
 void CBaseMonster::LeapAttackTouch(CBaseEntity* pOther) { }
+void CBaseMonster::RestoreTouchAfterLeapAttack() { }
 int CBaseMonster::IgnoreConditions() { return 0; }
 bool CBaseMonster::FBecomeProne() { return true; }
 bool CBaseMonster::CheckRangeAttack1( float flDot, float flDist ) { return false; }
@@ -136,7 +136,7 @@ int CBaseMonster::IRelationship( CBaseEntity *pTarget ) { return 0; }
 bool CBaseMonster::BuildNearestRoute( Vector vecThreat, Vector vecViewOffset, float flMinDist, float flMaxDist ) { return false; }
 CBaseEntity *CBaseMonster::BestVisibleEnemy() { return NULL; }
 bool CBaseMonster::FInViewCone( CBaseEntity *pEntity ) { return false; }
-bool CBaseMonster::FInViewCone( Vector *pOrigin ) { return false; }
+bool CBaseMonster::FInViewCone( const Vector& origin ) { return false; }
 bool CBaseEntity::FVisible( CBaseEntity *pEntity, CBaseEntity** ppSightBlocker ) { return false; }
 bool CBaseEntity::FVisible( const Vector &vecOrigin, CBaseEntity** ppSightBlocker ) { return false; }
 float CBaseMonster::ChangeYaw( int yawSpeed ) { return 0; }
@@ -207,7 +207,7 @@ bool CBaseMonster::IsAttackingCloakWise() { return false; }
 
 void CBasePlayer::DeathSound() { }
 int CBasePlayer::TakeHealth( CBaseEntity* pHealer, float flHealth, int healType ) { return 0; }
-bool CBasePlayer::TakeArmor(CBaseEntity *pCharger, float flArmor, int flags) { return false; }
+int CBasePlayer::TakeArmor(CBaseEntity *pCharger, float flArmor, int flags) { return 0; }
 void CBasePlayer::TraceAttack( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo, Vector vecDir, TraceResult *ptr) { }
 TakeDamageResult CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo ) { return TakeDamageResult(); }
 void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim ) { }
@@ -270,6 +270,7 @@ void CBasePlayerWeapon::DefaultTouch( CBaseEntity *pOther ) { }
 void CBasePlayerWeapon::DestroyItem() { }
 bool CBasePlayerWeapon::IsEnabledInMod() { return true; }
 bool CBasePlayerWeapon::AddToPlayer( CBasePlayer *pPlayer ) { return true; }
+void CBasePlayerWeapon::ItemPreFrame() { }
 void CBasePlayerWeapon::Drop() { }
 void CBasePlayerWeapon::Kill() { }
 void CBasePlayerWeapon::AttachToPlayer ( CBasePlayer *pPlayer ) { }

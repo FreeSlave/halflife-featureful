@@ -806,13 +806,15 @@ For melee attacks this is the delay between 'miss' swings (when it didn't hit an
 
 ### cycle_time_last_shot
 
-The delay before next shot after the ammo depletion. This makes sense only for weapons that use different ammo types for primary and secondary attacks. This is 0 by default. If it's 0 the value of `cycle_time` is used for the last shot.
+The delay before next shot after the ammo depletion. This is 0 by default. If it's 0 the value of `cycle_time` is used for the last shot.
 
 ### hit_cycle_time
 
 The delay before the next melee swing after hitting something. This is usually less than `"cycle_time"`. E.g. crowbar has `"cycle_time"` set to 0.5, but `"hit_cycle_time"` set to 0.25.
 
-If this is set to 0 the cycle time for hits is evaluated as: `min(cycle_time * 0.5, cycle_time - 0.25)`.
+If this is set to 0 the cycle time for hits is evaluated as: `min(cycle_time * 0.5, cycle_time - 0.25)`, but only for non-charged melee attacks.
+
+For charged melee `alt_fire` attacks it's only used if both `cycle_time` and `hit_cycle_time` are defined for `alt_fire`. If only `cycle_time` is defined in `alt_fire`, the `hit_cycle_time` from the main `fire` won't be inherited.
 
 ### damage
 
@@ -961,7 +963,7 @@ This is `true` by default. You must define [empty_sound](#empty_sound) to change
 
 ### extra_ai_sound
 
-An object defining an extra AI sound produced by player when firing this weapon. Monsters may react to it.
+An object defining an extra [AI sound]({{< ref "ai-sound" >}}) produced by player when firing this weapon. Monsters may react to it.
 
 ```json
 {
@@ -1712,6 +1714,8 @@ For melee weapons it's a "swing" sound. See also: [hit_body_sound](#hit_body_sou
 
 Configure spray effect played upon firing a weapon. The spray is a number of sprites (or models) fired roughly in the shooting direction. This is used by [weapon_sporelauncher]({{< ref weapon_sporelauncher >}}) by default and it's similar to the spray effect of bullsquid's spit.
 
+This is purely a visual effect - it doesn't affect gameplay.
+
 ```json
 {
     "weapon_shotgun": {
@@ -1733,6 +1737,14 @@ Configure spray effect played upon firing a weapon. The spray is a number of spr
                 "count": 6,
                 "speed": 300,
                 "spread": 0.5
+            }
+        }
+    },
+    "weapon_sporelauncher": {
+        "fire": {
+            "spray": {
+                "bounce_sound_type": "shotgun_shell",
+                "flags": ["collideworld", "fadeout"]
             }
         }
     }
@@ -1776,6 +1788,22 @@ The array of spray flags. Possible item values:
 * `"fadeout"` - whether the spray particles should fade out.
 * `"randombody"` - whether the model body should be randomized (works only with .mdl).
 * `"nogravity"` - don't apply gravity to the spray particles.
+
+#### bounce_sound_type
+
+Bounce sound played by the spray particles when they hit something (this works only for sprays that can hit things so the `"collideworld"` flag should be set). The sets of sound waves as well as chance of playing, volume and pitch properties are predefined in the engine.
+
+Possible values:
+
+* `null` or `""` - no bounce sound
+* `"glass"`
+* `"metal"`
+* `"flesh"`
+* `"wood"`
+* `"concrete"`
+* `"shrap"` - a ricochet/shrapnel
+* `"shell"` - regular bullet shell
+* `"shotgun_shell"`
 
 ### spread
 
@@ -2291,9 +2319,13 @@ For [manual_reload](#manual_reload) weapons it becomes a delay between ammo tran
 
 A boolean. Don't allow reloading until the weapon's [cycle_time](#cycle_time) has passed after the last fire. This is used by shotguns to ensure that reloading doesn't interrupt 'pump action' part of the fire animation.
 
+This also affects [reload_substitute](#reload_substitute).
+
 ### laser_suspend_time
 
-A boolean. Hide the laser spot (if any) for this amount of time (in seconds).
+Hide the laser spot (if any) for this amount of time (in seconds). The laser is getting suspended at least for the duration of the reload, so only values higher than `duration` and `attack_delay` make sense here.
+
+This also affects [reload_substitute](#reload_substitute).
 
 ### ammo_count
 
@@ -2407,6 +2439,47 @@ A boolean defining whether the weapon shot automatically start reloading instead
 
 This is true for [weapon_shotgun]({{< ref weapon_shotgun >}}) and [weapon_sporelauncher]({{< ref weapon_sporelauncher >}}).
 
+## reload_substitute
+
+An action to play when player presses the "reload" key but the current weapon clip is already full or the current weapon doesn't use clips at all. Currently it supports just playing an animation which may be useful if you want to add "inspect weapon" mechanic.
+
+Properties:
+
+* `"anim"` - animation index. Default value is -1 (i.e. disabled).
+* `"duration"` - minimum delay between "reload substitute" actions (usually should be the same as the animation duration). Also delays playing the next idle animation. Default value is 0.5.
+* `"suspend_laser"` - a boolean - whether to suspend (hide) the laser spot during the animation. Default value is `true`.
+
+{{% hint info %}}
+Reload substitute animation won't play when the weapon is scoped.
+{{% /hint %}}
+
+```json
+{
+    "weapon_gauss": {
+        "reload_substitute": {
+            "anim": 2,
+            "duration": 3.0
+        }
+    },
+    "weapon_357": {
+        "reload_substitute": {
+            "anim": 1,
+            "duration": 5.7
+        }
+    },
+    "weapon_sporelauncher": {
+        "reload_substitute": {
+            "anim": 1,
+            "duration": 4.0
+        }
+    }
+}
+```
+
+## alt_reload_substitute
+
+Same as [reload_substitute](#reload_substitute) but when the weapon is in alternative mode.
+
 ## secondary_attack
 
 Defines how the secondary attack works. The available values are:
@@ -2469,6 +2542,10 @@ The index animation to play after the mode has been switched. This will play onl
 
 If `"end_anim"` is defined, this is the delay before the weapon becomes usable (usually this should be the animation duration).
 
+### prefer_resuming_fire_anim
+
+A boolean - whether to prefer resuming the fire animation if the mode switch has its own animation and the switch was requested during the weapon fire [cycle_time](#cycle_time).
+
 ### print_message
 
 The string to display on the fire mode switch (like it's done for Glock and FAMAS in Counter Strike). If the string starts with `#` symbol it will search the entry in **titles.txt** and in [translatable messages]({{< ref "text-messages/#translatable-messages" >}}).
@@ -2521,7 +2598,7 @@ Example:
 
 ### icon
 
-The sprite icon to show when player is in the tool zone. This must be defined in **sprites/hud.txt**.
+The sprite icon to show when player is in the [tool zone]({{< ref trigger_usetool >}}). This must be defined in **sprites/hud.txt**.
 
 ### trigger_delay
 
@@ -2534,6 +2611,36 @@ When tool is used in the designated area, fire the tool target with this delay. 
 ### delay_after_deny
 
 Delay before the weapon is usable again after the out of bounds usage attempt.
+
+### deny_message
+
+The string to display when player is trying to use a tool weapon outside of the tool zone. If the string starts with `#` symbol it will search the entry in **titles.txt** and in [translatable messages]({{< ref "text-messages/#translatable-messages" >}}).
+
+Example:
+
+```json
+{
+    "weapon_camera": {
+        "tool": {
+            "deny_message": "#CAMERA_MESSAGE"
+        }
+    }
+}
+```
+
+`CAMERA_MESSAGE` defined in **messages.en.json** (`\n` denotes a newline separator):
+
+```json
+{
+    "CAMERA_MESSAGE": "The camera can only be\nused in a camera zone."
+}
+```
+
+### allow_out_of_zone
+
+A boolean - whether the weapon can be activated out of the [tool zone]({{< ref trigger_usetool >}}). Useful to allow [weapon_blowtorch]({{< ref weapon_blowtorch >}}) fire at any place.
+
+While in the tool zone the icon will be shown as usual.
 
 ## viewmodel_body
 
@@ -2619,6 +2726,14 @@ A boolean defining whether the weapon should zoom in again after resetting zoom 
 ### hide_viewmodel
 
 A boolean defining whether the weapon viewmodel should be hidden when zoomed.
+
+### iron_sight
+
+A boolean defining whether the weapon viewmodel shouldn't be affected by the player looking up or down, and also by `cl_viewbob`.
+
+Enable this property for weapons that use the iron sight animation when zoomed to ensure the view model is always correctly aligned.
+
+Making the iron sight animations is out of the scope of this documentation.
 
 # Weapon soundscript
 

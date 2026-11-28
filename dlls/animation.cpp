@@ -98,7 +98,7 @@ void GetEyePosition( void *pmodel, Vector& vecEyePosition )
 		return;
 	}
 
-	vecEyePosition = pstudiohdr->eyeposition, vecEyePosition;
+	vecEyePosition = pstudiohdr->eyeposition;
 }
 
 int LookupSequence( void *pmodel, const char *label )
@@ -176,7 +176,7 @@ void GetSequenceInfo( void *pmodel, entvars_t *pev, float *pflFrameRate, float *
 	if( pseqdesc->numframes > 1 )
 	{
 		*pflFrameRate = 256.0f * pseqdesc->fps / ( pseqdesc->numframes - 1 );
-		*pflGroundSpeed = sqrt( pseqdesc->linearmovement[0] * pseqdesc->linearmovement[0] + pseqdesc->linearmovement[1] * pseqdesc->linearmovement[1] + pseqdesc->linearmovement[2] * pseqdesc->linearmovement[2] );
+		*pflGroundSpeed = std::sqrt( pseqdesc->linearmovement[0] * pseqdesc->linearmovement[0] + pseqdesc->linearmovement[1] * pseqdesc->linearmovement[1] + pseqdesc->linearmovement[2] * pseqdesc->linearmovement[2] );
 		*pflGroundSpeed = *pflGroundSpeed * pseqdesc->fps / ( pseqdesc->numframes - 1 );
 	}
 	else
@@ -185,6 +185,23 @@ void GetSequenceInfo( void *pmodel, entvars_t *pev, float *pflFrameRate, float *
 		*pflGroundSpeed = 0.0f;
 	}
 }
+
+const char *GetSequenceName( void *pmodel, int iSequence )
+{
+	studiohdr_t *pstudiohdr = (studiohdr_t *)pmodel;
+	if (!pstudiohdr || iSequence < 0 || iSequence >= pstudiohdr->numseq)
+	{
+		if (pstudiohdr)
+		{
+			ALERT( at_error, "Bad sequence in GetSequenceName() for model '%s'!\n", pstudiohdr->name );
+		}
+		return nullptr;
+	}
+
+	mstudioseqdesc_t *pseqdesc = (mstudioseqdesc_t *)( (byte *)pstudiohdr + pstudiohdr->seqindex ) + (int)iSequence;
+	return pseqdesc->label;
+}
+
 
 int GetSequenceFlags( void *pmodel, entvars_t *pev )
 {

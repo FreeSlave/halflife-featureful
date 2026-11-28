@@ -8,19 +8,11 @@ import os
 def options(opt):
 	grp = opt.add_option_group('Client options')
 
-	grp.add_option('--enable-vgui', action = 'store_true', dest = 'USE_VGUI', default = False,
-		help = 'Enable VGUI1')
 	grp.add_option('--disable-goldsrc-support', action = 'store_false', dest = 'GOLDSOURCE_SUPPORT',
 		default=True, help = 'disable GoldSource compatibility on i386 Win/Mac/Linux')
 
-	opt.load('vgui')
-
 def configure(conf):
-	conf.options.VGUI_DEV = os.path.join('vgui_support', 'vgui-dev') # vgui is in submodule
-	conf.env.USE_VGUI = conf.options.USE_VGUI
-	conf.env.USE_VOICEMGR = conf.options.USE_VOICEMGR
-
-	if (conf.env.DEST_CPU == 'x86' or (conf.env.DEST_CPU == 'x86_64' and not conf.options.ALLOW64)) and conf.env.DEST_OS in ['win32', 'linux', 'darwin']:
+	if conf.env.DEST_OS in ['win32', 'linux', 'darwin'] and conf.env.DEST_CPU == 'x86':
 		conf.env.GOLDSOURCE_SUPPORT = conf.options.GOLDSOURCE_SUPPORT
 	else:
 		conf.env.GOLDSOURCE_SUPPORT = False
@@ -28,15 +20,13 @@ def configure(conf):
 	if conf.env.GOLDSOURCE_SUPPORT and not conf.env.DEST_OS == 'win32':
 		conf.check_cc(lib='dl')
 
-	if conf.env.USE_VGUI:
-		conf.load('vgui')
-		if not conf.check_vgui():
-			conf.fatal('VGUI was enabled but VGUI cannot be used')
-
 def build(bld):
 	libs = ['vcs_info']
 	defines = ['CLIENT_DLL']
 	defines += bld.env.EXPORT_DEFINES_LIST
+
+	# the idea is to always include original vgui headers set (because nobody is gonna port their code to freevgui headers)
+	# but compile freevgui as a shared library here so we can link against it, but skip it from install
 	includes = ['.',
 		'../dlls',
 		'../common',
@@ -44,17 +34,10 @@ def build(bld):
 		'../pm_shared',
 		'../game_shared',
 		'particleman',
-		'../public']
-	excluded_files = ['GameStudioModelRenderer_Sample.cpp', 'voice_vgui_tweakdlg.cpp']
-
-	if bld.env.USE_VGUI:
-		defines += ['USE_VGUI']
-		libs += ['VGUI']
-	else:
-		includes += ['../utils/fake_vgui/include']
-		excluded_files += ['voice_status.cpp',
-			'vgui_*.cpp',
-			'voice_banmgr.cpp']
+		'../public',
+		'../utils/vgui/include']
+	excluded_files = ['GameStudioModelRenderer_Sample.cpp']
+	libs += ['vgui']
 
 	source = bld.path.ant_glob('**/*.cpp', excl=excluded_files)
 	source += bld.path.parent.ant_glob('game_shared/*.cpp', excl=excluded_files)
@@ -63,6 +46,7 @@ def build(bld):
 		'public/safe_snprintf.c',
 		'dlls/ammoregistry.cpp',
 		'dlls/weapons_shared.cpp',
+		'dlls/weapon_tools.cpp',
 		'dlls/crossbow.cpp',
 		'dlls/crowbar.cpp',
 		'dlls/egon.cpp',
@@ -88,6 +72,8 @@ def build(bld):
 		'dlls/sporelauncher.cpp',
 		'dlls/medkit.cpp',
 		'dlls/uzi.cpp',
+		'dlls/nailgun.cpp',
+		'dlls/grenadelauncher.cpp',
 	])
 
 	if bld.env.DEST_OS == 'win32':
@@ -108,6 +94,9 @@ def build(bld):
 	if 'HAVE_STRLCAT=1' not in defines:
 		source += bld.path.parent.ant_glob('external/openbsd/strlcat.c')
 
+	if bld.env.USE_STATIC_FREEVGUI:
+		defines += ['INTERNAL_VGUI_SUPPORT']
+
 	if bld.env.DEST_OS != 'dos' and not bld.env.ANDROID_APK:
 		install_path = os.path.join(bld.env.GAMEDIR, bld.env.CLIENT_INSTALL_DIR)
 	else:
@@ -117,11 +106,10 @@ def build(bld):
 		source   = source,
 		target   = 'client' + bld.env.POSTFIX,
 		name     = 'client',
-		features = 'c cxx',
+		features = 'c cxx fix_freevgui_link',
 		includes = includes,
 		defines  = defines,
 		use      = libs,
 		install_path = install_path,
 		idx = bld.get_taskgen_count()
 	)
-

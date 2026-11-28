@@ -25,12 +25,40 @@
 #include "ammohistory.h"
 #include "string_utils.h"
 #include "arraysize.h"
+#include "weapon_parameters.h"
+
+extern int ToolStateBits();
+extern int ToolUnalignedBits();
+extern int ToolAmmoCost(int toolIndex);
+extern const WeaponParameters& GetWeaponParameters(int id);
+
+enum
+{
+	TOOL_PLACE_TOP_LEFT = 0,
+	TOOL_PLACE_UNDER_CROSSHAIR
+};
 
 DECLARE_MESSAGE( m_StatusIcons, StatusIcon )
 DECLARE_MESSAGE( m_StatusIcons, Inventory )
 DECLARE_MESSAGE( m_StatusIcons, Antidotes )
 DECLARE_MESSAGE( m_StatusIcons, Radcans )
 DECLARE_MESSAGE( m_StatusIcons, Adrenalines )
+
+void InitToolWeaponSprite(int weaponId)
+{
+	const WeaponParameters& params = GetWeaponParameters(weaponId);
+	tool_icon_t& toolIcon = gHUD.m_StatusIcons.m_tools[params.toolIndex];
+	const int spr_index = gHUD.GetSpriteIndex(params.toolIcon.c_str());
+	if (spr_index != -1)
+	{
+		toolIcon.spr = gHUD.GetSprite(spr_index);
+		toolIcon.rc = gHUD.GetSpriteRect(spr_index);
+	}
+	else
+	{
+		toolIcon = tool_icon_t{};
+	}
+}
 
 int CHudStatusIcons::Init()
 {
@@ -92,7 +120,11 @@ void CHudStatusIcons::Reset()
 	{
 		item = inventory_t();
 	}
-	m_iFlags &= ~HUD_ACTIVE;
+}
+
+void CHudStatusIcons::InitHUDData()
+{
+	m_iFlags |= HUD_ACTIVE;
 }
 
 #define BUF_FOR_SHORT_SIZE 24
@@ -118,9 +150,6 @@ int CHudStatusIcons::Draw( float flTime )
 	if (gHUD.m_Journal.m_iShowscoresHeld && gHUD.m_Journal.HasInventorySection())
 		return 1;
 
-	bool drawStatusIcons = true;//gHUD.CanDrawStatusIcons();
-
-	int i;
 	int xIcons = 5;
 	int yIcons = 135;
 	const int statusIconGap = 5;
@@ -131,7 +160,7 @@ int CHudStatusIcons::Draw( float flTime )
 
 	int bottomItemCount = 0;
 	int bottomWidth = 0;
-	for (i=0; i<MAX_INVENTORY_ITEMS; ++i)
+	for (int i=0; i<MAX_INVENTORY_ITEMS; ++i)
 	{
 		const inventory_t& item = m_InventoryList[i];
 		if (item.spr && item.position == INVENTORY_PLACE_BOTTOM_CENTER)
@@ -236,17 +265,136 @@ int CHudStatusIcons::Draw( float flTime )
 		drawItem(m_radcan);
 	if (m_adrenaline.count > 0)
 		drawItem(m_adrenaline);
-	for (i=0; i<MAX_INVENTORY_ITEMS; ++i)
+	for (int i=0; i<MAX_INVENTORY_ITEMS; ++i)
 	{
 		drawItem(m_InventoryList[i]);
 	}
 
-	if (!drawStatusIcons)
-		return 1;
+	const int toolStateBits = ToolStateBits();
+	if (toolStateBits != 0)
+	{
+		auto getToolSpriteColor = [](bool toolDeployed, bool toolAligned)
+		{
+			// TODO: make these colors configurable?
+			if (toolDeployed)
+			{
+				if (toolAligned)
+				{
+					return Color3(0, 200, 0);
+				}
+				else
+				{
+					return Color3(200, 100, 0);
+				}
+			}
+			else
+			{
+				if (toolAligned)
+				{
+					return Color3(200, 100, 0);
+				}
+				else
+				{
+					return Color3(200, 0, 0);
+				}
+			}
+		};
+
+		const bool drawToolsUnderCrosshair = gHUD.DrawToolsBelowCross();
+
+		int underCrosshairWidth = 0;
+		int underCrosshairCount = 0;
+
+		if (drawToolsUnderCrosshair)
+		{
+			for (int i=1; i<MAX_WEAPONS; ++i)
+			{
+				const WeaponParameters& params = GetWeaponParameters(i);
+				if (params.toolIndex >= 0)
+				{
+					const int toolBit = 1<<params.toolIndex;
+
+					if (toolBit & toolStateBits)
+					{
+						const tool_icon_t& toolIcon = m_tools[params.toolIndex];
+
+						if (toolIcon.spr)
+						{
+							const int ammoCost = ToolAmmoCost(params.toolIndex);
+							underCrosshairWidth += toolIcon.rc.right - toolIcon.rc.left + (ammoCost > 0 ? ItemNumberSuffixWidth(ammoCost) : 0);
+							underCrosshairCount++;
+						}
+					}
+				}
+			}
+		}
+
+		const int toolUnalignedBits = ToolUnalignedBits();
+
+		int xUnderCrosshair = (renderer.PerceviedScreenWidth() - underCrosshairWidth - ((underCrosshairCount-1)*bottomIconGap)) / 2;
+		const int yUnderCrosshair = renderer.PerceviedScreenHeight()/2 + 24;
+
+		for (int i=1; i<MAX_WEAPONS; ++i)
+		{
+			const WeaponParameters& params = GetWeaponParameters(i);
+			if (params.toolIndex >= 0)
+			{
+				const int toolBit = 1<<params.toolIndex;
+
+				if (toolBit & toolStateBits)
+				{
+					WEAPON* curWeapon = gHUD.m_Ammo.GetWeapon();
+					const bool toolDeployed = curWeapon && curWeapon->iId == i;
+					const bool toolAligned = (toolUnalignedBits & toolBit) == 0;
+					const Color3 color = getToolSpriteColor(toolDeployed, toolAligned);
+
+					const tool_icon_t& toolIcon = m_tools[params.toolIndex];
+
+					if (toolIcon.spr)
+					{
+						const int width = toolIcon.rc.right - toolIcon.rc.left;
+						const int height = toolIcon.rc.bottom - toolIcon.rc.top;
+						const int heightInScreenSpace = renderer.ScaleScreen(height);
+						const int textYShift = heightInScreenSpace - Q_min(textLineHeight, heightInScreenSpace);
+
+						const int ammoCost = ToolAmmoCost(params.toolIndex);
+
+						if (drawToolsUnderCrosshair)
+						{
+							renderer.SPR_DrawAdditive(toolIcon.spr, color.r, color.g, color.b, xUnderCrosshair, yUnderCrosshair, &toolIcon.rc);
+							xUnderCrosshair += width;
+
+							if (ammoCost > 0)
+							{
+								char buf[BUF_FOR_SHORT_SIZE];
+								FillCharBufWithNumberSuffix(buf, sizeof(buf), ammoCost);
+								CHud::AdditiveText::DrawString(renderer.ScaleScreen(xUnderCrosshair), renderer.ScaleScreen(yUnderCrosshair) + textYShift, ScreenWidth, buf, color.r, color.g, color.b);
+								xUnderCrosshair += renderer.UnscaleScreen(CHud::AdditiveText::LineWidth(buf));
+							}
+						}
+						else
+						{
+							renderer.SPR_DrawAdditive(toolIcon.spr, color.r, color.g, color.b, xIcons, yIcons, &toolIcon.rc);
+
+							if (ammoCost > 0)
+							{
+								char buf[BUF_FOR_SHORT_SIZE];
+								FillCharBufWithNumberSuffix(buf, sizeof(buf), ammoCost);
+								CHud::AdditiveText::DrawString(renderer.ScaleScreen(xIcons + width), renderer.ScaleScreen(yIcons) + textYShift, ScreenWidth, buf, color.r, color.g, color.b);
+							}
+
+							yIcons += ( toolIcon.rc.bottom - toolIcon.rc.top ) + statusIconGap;
+							itemsDrawnAsStatusIcons++;
+						}
+					}
+				}
+			}
+		}
+	}
 
 	int statusIconsLeft = MAX_ICONSPRITES - itemsDrawnAsStatusIcons;
 	// loop through icon list, and draw any valid icons drawing up from the middle of screen
-	for( i = 0; i < statusIconsLeft; i++ )
+	for( int i = 0; i < statusIconsLeft; i++ )
 	{
 		if( m_IconList[i].spr )
 		{
@@ -256,6 +404,19 @@ int CHudStatusIcons::Draw( float flTime )
 			if (r == 0 && g == 0 && b == 0)
 				UnpackRGB(r, g, b, gHUD.HUDColor());
 			renderer.SPR_DrawAdditive(m_IconList[i].spr, r, g, b, xIcons, yIcons, &m_IconList[i].rc);
+
+			if (m_IconList[i].number > 0)
+			{
+				const int height = m_IconList[i].rc.bottom - m_IconList[i].rc.top;
+				const int width = m_IconList[i].rc.right - m_IconList[i].rc.left;
+				const int heightInScreenSpace = renderer.ScaleScreen(height);
+				const int textYShift = heightInScreenSpace - Q_min(textLineHeight, heightInScreenSpace);
+
+				char buf[BUF_FOR_SHORT_SIZE];
+				FillCharBufWithNumberSuffix(buf, sizeof(buf), m_IconList[i].number);
+				CHud::AdditiveText::DrawString(renderer.ScaleScreen(xIcons + width), renderer.ScaleScreen(yIcons) + textYShift, ScreenWidth, buf, r, g, b);
+			}
+
 			yIcons += ( m_IconList[i].rc.bottom - m_IconList[i].rc.top ) + statusIconGap;
 		}
 	}
@@ -283,8 +444,8 @@ int CHudStatusIcons::MsgFunc_StatusIcon( const char *pszName, int iSize, void *p
 		int r = READ_BYTE();
 		int g = READ_BYTE();
 		int b = READ_BYTE();
-		EnableIcon( pszIconName, r, g, b, allowDuplicate );
-		m_iFlags |= HUD_ACTIVE;
+		int n = READ_BYTE();
+		EnableIcon( pszIconName, r, g, b, n, allowDuplicate );
 	}
 	else
 	{
@@ -374,7 +535,6 @@ int CHudStatusIcons::MsgFunc_Inventory(const char *pszName, int iSize, void *pbu
 
 	item.spr = gHUD.GetSprite( spr_index );
 	item.rc = gHUD.GetSpriteRect( spr_index );
-	m_iFlags |= HUD_ACTIVE;
 
 	if (!(flags & INVENTORY_DONT_SHOW_IN_HISTORY) && countDiff >= 1 && (!itemSpec || itemSpec->showInHistory))
 		gHR.AddToHistory(HISTSLOT_ITEM, spriteName, countDiff, itemSpec ? itemSpec->packedColor : 0);
@@ -383,7 +543,7 @@ int CHudStatusIcons::MsgFunc_Inventory(const char *pszName, int iSize, void *pbu
 }
 
 // add the icon to the icon list, and set it's drawing color
-void CHudStatusIcons::EnableIcon(const char *pszIconName, unsigned char red, unsigned char green, unsigned char blue , bool allowDuplicate)
+void CHudStatusIcons::EnableIcon(const char *pszIconName, unsigned char red, unsigned char green, unsigned char blue, int number, bool allowDuplicate)
 {
 	int i = 0;
 
@@ -424,6 +584,7 @@ void CHudStatusIcons::EnableIcon(const char *pszIconName, unsigned char red, uns
 	m_IconList[i].r = red;
 	m_IconList[i].g = green;
 	m_IconList[i].b = blue;
+	m_IconList[i].number = number;
 	strncpyEnsureTermination( m_IconList[i].szSpriteName, pszIconName );
 
 	// Hack: Play Timer sound when a grenade icon is played (in 0.8 seconds)
@@ -457,9 +618,6 @@ int CHudStatusIcons::HandleCanisterItemMessage(const char *pszName, int iSize, v
 
 	int count = READ_SHORT();
 	item.count = count;
-
-	if (count > 0)
-		m_iFlags |= HUD_ACTIVE;
 
 	return 1;
 }

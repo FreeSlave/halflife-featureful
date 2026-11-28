@@ -26,8 +26,12 @@
 #include "pm_defs.h"
 #include "pmtrace.h"
 #include "clamp.h"
+#include "hud.h"
 
 extern const Vector g_vecZero;
+extern cvar_t* cl_pman_optimize_collisions;
+extern cvar_t* cl_pman_min_collision_delay;
+extern cvar_t* cl_pman_max_collision_delay;
 
 void CBaseParticle::InitializeSprite(Vector org, Vector normal, model_s* sprite, float size, float brightness)
 {
@@ -117,25 +121,28 @@ bool CBaseParticle::CheckVisibility()
 		m_flNextPVSCheck = gEngfuncs.GetClientTime() + 0.1;
 	}
 
-	if ((m_iRenderFlags & CULL_FRUSTUM_SPHERE) != 0)
+	if (gHUD.m_iHardwareMode != 0)
 	{
-		if (!g_cFrustum.SphereInsideFrustum(m_vOrigin.x, m_vOrigin.y, m_vOrigin.z, radius))
+		if ((m_iRenderFlags & CULL_FRUSTUM_SPHERE) != 0)
 		{
-			return false;
+			if (!g_cFrustum.SphereInsideFrustum(m_vOrigin.x, m_vOrigin.y, m_vOrigin.z, radius))
+			{
+				return false;
+			}
 		}
-	}
-	else if ((m_iRenderFlags & CULL_FRUSTUM_PLANE) != 0)
-	{
-		if (!g_cFrustum.PlaneInsideFrustum(m_vOrigin.x, m_vOrigin.y, m_vOrigin.z, radius))
+		else if ((m_iRenderFlags & CULL_FRUSTUM_PLANE) != 0)
 		{
-			return false;
+			if (!g_cFrustum.PlaneInsideFrustum(m_vOrigin.x, m_vOrigin.y, m_vOrigin.z, radius))
+			{
+				return false;
+			}
 		}
-	}
-	else if ((m_iRenderFlags & CULL_FRUSTUM_POINT) != 0)
-	{
-		if (!g_cFrustum.PointInsideFrustum(m_vOrigin.x, m_vOrigin.y, m_vOrigin.z))
+		else if ((m_iRenderFlags & CULL_FRUSTUM_POINT) != 0)
 		{
-			return false;
+			if (!g_cFrustum.PointInsideFrustum(m_vOrigin.x, m_vOrigin.y, m_vOrigin.z))
+			{
+				return false;
+			}
 		}
 	}
 
@@ -214,7 +221,7 @@ void CBaseParticle::Draw()
 	const Vector topRight = lowRight + height;
 
 	gEngfuncs.pTriAPI->SpriteTexture(m_pTexture, m_iFrame);
-	gEngfuncs.pTriAPI->RenderMode(m_iRendermode);
+	gEngfuncs.pTriAPI->RenderMode(m_iRendermode == kRenderTransAlpha && gHUD.m_iHardwareMode == 0 ? kRenderTransAdd : m_iRendermode);
 	gEngfuncs.pTriAPI->CullFace(TRI_NONE);
 
 	gEngfuncs.pTriAPI->Begin(TRI_QUADS);
@@ -321,12 +328,7 @@ void CBaseParticle::Spin(float time)
 		return;
 	}
 
-	//Superfluous; overwritten below.
-	//m_vAngles = m_vAngles + m_vAVelocity;
-
-	Vector point = m_vAVelocity;
-
-	const float length = VectorNormalize(point) * 30.0 * (time - m_flTimeCreated);
+	const float length = m_vAVelocity.Length() * 30.0 * (time - m_flTimeCreated);
 
 	m_vAngles = m_vOriginalAngles + m_vAVelocity * length;
 }
@@ -345,8 +347,8 @@ void CBaseParticle::CalculateVelocity(float time)
 	{
 		m_vOrigin = m_vOrigin + m_vVelocity * deltaTime;
 
-		m_vOrigin.x += sin(time * 5.0 + reinterpret_cast<std::intptr_t>(this)) * 2;
-		m_vOrigin.y += sin(time * 7.5 + reinterpret_cast<std::intptr_t>(this));
+		m_vOrigin.x += std::sin(time * 5.0f + reinterpret_cast<std::intptr_t>(this)) * 2;
+		m_vOrigin.y += std::sin(time * 7.5f + reinterpret_cast<std::intptr_t>(this));
 	}
 	else
 	{
@@ -363,7 +365,17 @@ void CBaseParticle::CheckCollision(float time)
 		return;
 	}
 
-	m_flNextCollisionTime = time;
+	if (m_flNextCollisionTime > time)
+		return;
+
+	float collistionCheckDelay = 0.0f;
+	if (cl_pman_optimize_collisions->value > 0.0f)
+	{
+		auto totalParticles = CMiniMem::Instance()->GetTotalParticles();
+		collistionCheckDelay = clamp(time - g_flOldTime + 0.00002f * totalParticles, cl_pman_min_collision_delay->value, cl_pman_max_collision_delay->value);
+	}
+
+	m_flNextCollisionTime = time + collistionCheckDelay;
 
 	if ((m_iCollisionFlags & (TRI_WATERTRACE | TRI_COLLIDEBRUSHENTS | TRI_COLLIDEWORLD)) == 0)
 	{
@@ -383,7 +395,7 @@ void CBaseParticle::CheckCollision(float time)
 		gEngfuncs.pEventAPI->EV_SetTraceHull(2);
 		gEngfuncs.pEventAPI->EV_PlayerTrace(m_vPrevOrigin, m_vOrigin, traceFlags, -1, &trace);
 
-		if (trace.fraction != 1.0)
+		if (trace.fraction != 1.0f)
 		{
 			if (trace.ent != 0 && (m_iCollisionFlags & (TRI_COLLIDEBRUSHENTS)) != 0)
 			{

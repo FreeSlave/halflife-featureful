@@ -348,4 +348,48 @@ The [check melee]({{< ref "entity-templates/#check_melee_attack1" >}}) rules and
 ```
 {{% /tab %}}
 
+{{% tab "Jumping" %}}
+
+Let vortigaunts jump freely using the [jumping]({{< ref "entity-templates/#jumping" >}}) property.
+
+Note: the `jump` animation in the default **models/islave.mdl** features some vertical motion by itself. So ideally it should be changed to a different animation; this is just an example.
+
+```json
+{
+    "monster_alien_slave": {
+        "jumping": {
+            "ability": true,
+            "start_sequence": "jump",
+            "start_frame_fraction": 0.25
+        }
+    }
+}
+```
+
+{{% /tab %}}
+
+{{% tab "Gib disposition" %}}
+
+The [gib disposition]({{< ref "entity-templates/#gib_disposition" >}}) that utilizes the unused **models/islave_gibs1.mdl** model.
+
+```json
+{
+    "monster_alien_slave": {
+        "gib_disposition": [
+            {
+                "count": 4,
+            },
+            {
+                "count": 1,
+                "visual": {
+                    "model": "models/islave_gibs1.mdl"
+                }
+            }
+        ]
+    }
+}
+```
+
+{{% /tab %}}
+
 {{% /tabs %}}

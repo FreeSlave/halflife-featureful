@@ -76,6 +76,20 @@ void CBaseMonster::SetState( MONSTERSTATE State )
 
 extern cvar_t npc_idlesound_requires_pvs;
 
+void CBaseMonster::MayPlayIdleSound()
+{
+	// IDLE sound permitted in ALERT state is because monsters were silent in ALERT state. Only play IDLE sound in IDLE state
+	// once we have sounds for that state.
+	if( ( m_MonsterState == MONSTERSTATE_IDLE || m_MonsterState == MONSTERSTATE_ALERT ) && m_flNextIdleTime <= gpGlobals->time && !FBitSet(pev->spawnflags, SF_MONSTER_GAG) && RANDOM_LONG( 0, 99 ) == 0 )
+	{
+		if (npc_idlesound_requires_pvs.value == 0.0f || !FNullEnt(FIND_CLIENT_IN_PVS(edict())))
+		{
+			IdleSound();
+			m_flNextIdleTime = gpGlobals->time + 0.1f;
+		}
+	}
+}
+
 //=========================================================
 // RunAI
 //=========================================================
@@ -84,13 +98,7 @@ void CBaseMonster::RunAI()
 	// to test model's eye height
 	//UTIL_ParticleEffect ( pev->origin + pev->view_ofs, g_vecZero, 255, 10 );
 
-	// IDLE sound permitted in ALERT state is because monsters were silent in ALERT state. Only play IDLE sound in IDLE state
-	// once we have sounds for that state.
-	if( ( m_MonsterState == MONSTERSTATE_IDLE || m_MonsterState == MONSTERSTATE_ALERT ) && RANDOM_LONG( 0, 99 ) == 0 && !( pev->spawnflags & SF_MONSTER_GAG ) )
-	{
-		if (npc_idlesound_requires_pvs.value == 0.0f || !FNullEnt(FIND_CLIENT_IN_PVS(edict())))
-			IdleSound();
-	}
+	MayPlayIdleSound();
 
 	if( m_MonsterState != MONSTERSTATE_NONE &&
 		 m_MonsterState != MONSTERSTATE_PRONE &&
@@ -106,13 +114,17 @@ void CBaseMonster::RunAI()
 		// an area where monsters are fighting, and the fight will continue.
 		if( bForcedGather || FBitSet(pev->spawnflags, SF_MONSTER_ACT_OUT_OF_PVS) || ( m_MonsterState == MONSTERSTATE_COMBAT ) || !FNullEnt( FIND_CLIENT_IN_PVS( edict() ) ) )
 		{
-			Look( m_flDistLook );
+			Look( CurrentLookDistance() );
 			Listen();// check for audible sounds. 
 
 			// now filter conditions.
 			ClearConditions( IgnoreConditions() );
 
 			GetEnemy(false);
+		}
+		else
+		{
+			ClearConditions( IgnoreConditions() | bits_COND_LOOK | bits_COND_LISTEN );
 		}
 
 		// do these calculations if monster has an enemy.
@@ -122,6 +134,19 @@ void CBaseMonster::RunAI()
 		}
 
 		CheckAmmo();
+
+		if (m_appliedJumpVelocity)
+		{
+			if (m_doingRightAngleJump && pev->origin.z >= (m_vecJumpTarget.z - 16.0f))
+			{
+				const Vector2D additionalVelocity = (m_vecJumpTarget - pev->origin).Make2D().Normalize() * pev->size.x;
+				pev->velocity.x += additionalVelocity.x;
+				pev->velocity.y += additionalVelocity.y;
+			}
+
+			if (FBitSet(pev->flags, FL_ONGROUND))
+				ResetCurrentJump();
+		}
 	}
 
 	FCheckAITrigger();
@@ -134,6 +159,7 @@ void CBaseMonster::RunAI()
 	// we throw them out cause we don't want them sitting around through the lifespan of a schedule
 	// that doesn't use them. 
 	m_afConditions &= ~( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE );
+	m_bForceTakeDamageTriggerCondition = false;
 	Forget(bits_MEMORY_BLOCKER_IS_ENEMY);
 }
 

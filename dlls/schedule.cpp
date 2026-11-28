@@ -598,12 +598,15 @@ void CBaseMonster::RunTask( Task_t *pTask )
 					TaskComplete();
 					RouteClear();		// Stop moving
 				}
-				else if ( pTask->iTask == TASK_CATCH_WITH_TARGET_RANGE && m_hTargetEnt->IsMoving() )
-					m_movementActivity = ACT_RUN;
-				else if( distance < 190 && m_movementActivity != ACT_WALK )
-					m_movementActivity = ACT_WALK;
-				else if( distance >= 270 && m_movementActivity != ACT_RUN )
-					m_movementActivity = ACT_RUN;
+				else
+				{
+					if ( pTask->iTask == TASK_CATCH_WITH_TARGET_RANGE && m_hTargetEnt->IsMoving() )
+						m_movementActivity = ACT_RUN;
+					else if( distance < 190 && m_movementActivity != ACT_WALK )
+						m_movementActivity = ACT_WALK;
+					else if( distance >= 270 && m_movementActivity != ACT_RUN )
+						m_movementActivity = ACT_RUN;
+				}
 			}
 			break;
 		}
@@ -842,6 +845,58 @@ void CBaseMonster::RunTask( Task_t *pTask )
 					break;
 				}
 			}
+			break;
+		}
+	case TASK_JUMP:
+		{
+			int jumpAnimationEvent = -1;
+			float frameFraction = -1.0f;
+			const EntTemplate* entTemplate = GetMyEntTemplate();
+			if (entTemplate)
+			{
+				const EntTemplate::Jumping& jumping = entTemplate->GetJumping();
+				if (jumping.startFrameFraction.has_value())
+				{
+					frameFraction = *jumping.startFrameFraction;
+				}
+				else
+				{
+					if (jumping.animationEvent.has_value())
+					{
+						jumpAnimationEvent = *jumping.animationEvent;
+					}
+					else
+					{
+						jumpAnimationEvent = DefaultJumpAnimationEvent();
+					}
+
+					if (jumpAnimationEvent == -1)
+					{
+						frameFraction = 0.0f;
+					}
+				}
+			}
+			if (frameFraction >= 0.0f)
+			{
+				if (pev->frame / 255.0f >= frameFraction || m_fSequenceFinished)
+				{
+					MakeCurrentJump();
+					TaskComplete();
+				}
+			}
+			else
+			{
+				if (m_fSequenceFinished)
+				{
+					TaskComplete();
+				}
+			}
+			break;
+		}
+	case TASK_FALL_TO_GROUND:
+		{
+			const Vector vecTarget = m_vecEnemyLKP;
+			HandleJumpFallTask(&vecTarget, m_hEnemy != 0);
 			break;
 		}
 	}
@@ -1207,6 +1262,15 @@ void CBaseMonster::StartTask( Task_t *pTask )
 				TaskFail("no sound to cover from");
 			}
 
+			break;
+		}
+	case TASK_FIND_LATERAL_SPOT:
+		{
+			const Vector vecThreat = m_MonsterState == MONSTERSTATE_COMBAT ? m_vecEnemyLKP : pev->origin;
+			if (FindLateralSpotAway(vecThreat, COVER_DELTA, COVER_DELTA * 2.0f, FINDSPOTAWAY_RUN|FINDSPOTAWAY_DONT_AVOID_THREAT_NODE))
+				TaskComplete();
+			else
+				TaskFail("no lateral spot found");
 			break;
 		}
 	case TASK_FACE_HINTNODE:
@@ -1603,7 +1667,7 @@ void CBaseMonster::StartTask( Task_t *pTask )
 			if (CalcSuggestedSpot(&vecSpot))
 			{
 				UTIL_MakeVectors( pev->angles );
-				if( BuildRoute( vecSpot - gpGlobals->v_forward * SuggestedMinDist(0), bits_MF_TO_LOCATION, NULL ) )
+				if (MoveToLocation(GetSuggestedMovementActivity(ACT_WALK), 0, vecSpot - gpGlobals->v_forward * SuggestedMinDist(0)))
 				{
 					TaskComplete();
 				}
@@ -1620,14 +1684,21 @@ void CBaseMonster::StartTask( Task_t *pTask )
 		}
 	case TASK_RUN_PATH:
 		{
-			// UNDONE: This is in some default AI and some monsters can't run? -- walk instead?
-			if( LookupActivity( ACT_RUN ) != ACTIVITY_NOT_AVAILABLE )
+			if( pev->movetype == MOVETYPE_FLY )
 			{
-				m_movementActivity = ACT_RUN;
+				m_movementActivity = ACT_FLY;
 			}
 			else
 			{
-				m_movementActivity = ACT_WALK;
+				// UNDONE: This is in some default AI and some monsters can't run? -- walk instead?
+				if( LookupActivity( ACT_RUN ) != ACTIVITY_NOT_AVAILABLE )
+				{
+					m_movementActivity = ACT_RUN;
+				}
+				else
+				{
+					m_movementActivity = ACT_WALK;
+				}
 			}
 			TaskComplete();
 			break;
@@ -1638,13 +1709,16 @@ void CBaseMonster::StartTask( Task_t *pTask )
 			{
 				m_movementActivity = ACT_FLY;
 			}
-			if( LookupActivity( ACT_WALK ) != ACTIVITY_NOT_AVAILABLE )
-			{
-				m_movementActivity = ACT_WALK;
-			}
 			else
 			{
-				m_movementActivity = ACT_RUN;
+				if( LookupActivity( ACT_WALK ) != ACTIVITY_NOT_AVAILABLE )
+				{
+					m_movementActivity = ACT_WALK;
+				}
+				else
+				{
+					m_movementActivity = ACT_RUN;
+				}
 			}
 			TaskComplete();
 			break;
@@ -2028,6 +2102,16 @@ void CBaseMonster::StartTask( Task_t *pTask )
 			m_IdealActivity = ACT_REGEN;
 			break;
 		}
+	case TASK_JUMP:
+		{
+			m_IdealActivity = ACT_JUMP;
+			break;
+		}
+	case TASK_FALL_TO_GROUND:
+		{
+			StartJumpFallTask();
+			break;
+		}
 	default:
 		{
 			ALERT( at_aiconsole, "No StartTask entry for %d\n", (SHARED_TASKS)pTask->iTask );
@@ -2238,7 +2322,7 @@ Schedule_t *CBaseMonster::GetSchedule()
 		}
 	case MONSTERSTATE_NONE:
 		{
-			ALERT( at_aiconsole, "MONSTERSTATE IS NONE!\n" );
+			ALERT( at_aiconsole, "%s: MONSTERSTATE IS NONE!\n", STRING(pev->classname) );
 			break;
 		}
 	case MONSTERSTATE_IDLE:
@@ -2293,7 +2377,7 @@ Schedule_t *CBaseMonster::GetSchedule()
 
 			if( HasConditions( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) )
 			{
-				if( fabs( FlYawDiff() ) < ( 1.0f - m_flFieldOfView ) * 60.0f ) // roughly in the correct direction
+				if( std::fabs( FlYawDiff() ) < ( 1.0f - m_flFieldOfView ) * 60.0f ) // roughly in the correct direction
 				{
 					return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ORIGIN );
 				}

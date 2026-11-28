@@ -78,7 +78,8 @@ public:
 	void Spawn() override;
 	void MonsterThink() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("shocktrooper"); }
+	const char* DefaultModel() override { return "models/strooper.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("shocktrooper_health") * GetSkillValue("shocktrooper_health_factor"); }
 	int  DefaultClassify() override;
 	const char* ReverseRelationshipModel() override { return nullptr; }
 	const char* DefaultDisplayName() override { return "Shock Trooper"; }
@@ -89,8 +90,9 @@ public:
 	void DeathSound() override;
 	void PainSound() override;
 	void GibMonster() override;
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
+	bool PlayFriendlyFireComplaint() override;
 
 	DamageInfo DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr) override {
 		return inputDamageInfo;
@@ -138,6 +140,7 @@ public:
 
 	static const NamedSoundScript useSoundScript;
 	static const NamedSoundScript unuseSoundScript;
+	static const NamedSoundScript friendlyFireComplaintSoundScript;
 
 	static const NamedVisual muzzleFlashVisual;
 };
@@ -188,6 +191,12 @@ const NamedSoundScript CShockTrooper::unuseSoundScript = {
 	CHAN_VOICE,
 	{"ST_ALERT"},
 	"ShockTrooper.UnUse"
+};
+
+const NamedSoundScript CShockTrooper::friendlyFireComplaintSoundScript = {
+	CHAN_VOICE,
+	{},
+	"ShockTrooper.FriendlyFireComplaint"
 };
 
 const NamedVisual CShockTrooper::muzzleFlashVisual = BuildVisual("ShockTrooper.MuzzleFlash")
@@ -457,7 +466,7 @@ void CShockTrooper::Spawn()
 {
 	Precache();
 
-	SpawnHelper("models/strooper.mdl", GetSkillValue("shocktrooper_health") * GetSkillValue("shocktrooper_health_factor"), BLOOD_COLOR_YELLOW);
+	SpawnHelper(BLOOD_COLOR_YELLOW);
 	SetMySize();
 
 	if (pev->weapons == 0)
@@ -472,7 +481,7 @@ void CShockTrooper::Spawn()
 
 	m_bRightClaw = false;
 
-	CTalkMonster::g_talkWaitTime = 0;
+	ResetTalkWaitTime();
 	m_rechargeTime = gpGlobals->time + GetSkillValue("shocktrooper_rchgspeed");
 	m_blinkTime = gpGlobals->time + RANDOM_FLOAT(3.0f, 7.0f);
 
@@ -513,8 +522,7 @@ void CShockTrooper::MonsterThink()
 //=========================================================
 void CShockTrooper::Precache()
 {
-	PrecacheMyModel("models/strooper.mdl");
-	PrecacheMyGibModel(DefaultGibModel());
+	PrecacheEntityResources();
 	RegisterVisual(muzzleFlashVisual);
 	if (!ShouldAutoPrecacheSounds())
 	{
@@ -526,6 +534,7 @@ void CShockTrooper::Precache()
 	RegisterAndPrecacheSoundScript(fireSoundScript);
 	RegisterAndPrecacheSoundScript(useSoundScript);
 	RegisterAndPrecacheSoundScript(unuseSoundScript);
+	RegisterAndPrecacheSoundScript(friendlyFireComplaintSoundScript);
 
 	RegisterAndPrecacheSoundScript(NPC::swishSoundScript);
 
@@ -564,7 +573,7 @@ bool CShockTrooper::CanDropGrenade() const
 
 void CShockTrooper::DropShockRoach(bool gibbed)
 {
-	if (!FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && g_modFeatures.IsMonsterEnabled("shockroach"))
+	if (!FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
 	{
 		Vector	vecGunPos;
 		Vector	vecGunAngles = g_vecZero;
@@ -609,23 +618,27 @@ void CShockTrooper::DropShockRoach(bool gibbed)
 	}
 }
 
-void CShockTrooper::PlayUseSentence()
+bool CShockTrooper::PlayUseSentence()
 {
-	PlaySentenceSoundScript(useSoundScript);
+	return PlaySpokenSoundScript(useSoundScript);
 }
 
-void CShockTrooper::PlayUnUseSentence()
+bool CShockTrooper::PlayUnUseSentence()
 {
-	PlaySentenceSoundScript(unuseSoundScript);
+	return PlaySpokenSoundScript(unuseSoundScript);
+}
+
+bool CShockTrooper::PlayFriendlyFireComplaint()
+{
+	return PlaySpokenSoundScript(friendlyFireComplaintSoundScript);
 }
 
 class CDeadStrooper : public CDeadMonster
 {
 public:
 	void Spawn() override;
-	void Precache() override;
 	const char* DefaultModel() override { return "models/strooper.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("shocktrooper"); }
+	float DefaultHealth() override { return GetSkillValue("shocktrooper_health")/2; }
 	int	DefaultClassify() override { return	CLASS_RACEX_SHOCK; }
 	const char* DefaultGibModel() override {
 		return "models/strooper_gibs.mdl";
@@ -647,15 +660,9 @@ const char* CDeadStrooper::getPos(int pos) const
 
 LINK_ENTITY_TO_CLASS( monster_shocktrooper_dead, CDeadStrooper )
 
-void CDeadStrooper::Precache()
-{
-	PrecacheMyModel(DefaultModel());
-	PrecacheMyGibModel(DefaultGibModel());
-}
-
 void CDeadStrooper::Spawn()
 {
-	SpawnHelper(BLOOD_COLOR_YELLOW, GetSkillValue("shocktrooper_health")/2);
+	SpawnHelper(BLOOD_COLOR_YELLOW);
 	MonsterInitDead();
 	pev->frame = 255;
 }

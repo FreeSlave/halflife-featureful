@@ -24,6 +24,7 @@
 #include	"monsters.h"
 #include	"schedule.h"
 #include	"game.h"
+#include	"followingmonster.h"
 #include	"common_soundscripts.h"
 
 //=========================================================
@@ -35,16 +36,19 @@
 
 #define ZOMBIE_FLINCH_DELAY		2		// at most one flinch every n secs
 
-class CZombie : public CBaseMonster
+class CZombie : public CFollowingMonster
 {
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/zombie.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("zombie_health"); }
 	void SetYawSpeed() override;
 	int DefaultClassify() override;
 	const char* DefaultDisplayName() override { return "Zombie"; }
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
 	int IgnoreConditions() override;
+	Schedule_t* GetSchedule() override;
 	Schedule_t* GetScheduleOfType(int Type) override;
 
 	float m_flNextFlinch;
@@ -54,7 +58,8 @@ public:
 	void DeathSound() override;
 	void AlertSound() override;
 	void IdleSound() override;
-	void AttackSound();
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
 
 	static const NamedSoundScript idleSoundScript;
 	static const NamedSoundScript alertSoundScript;
@@ -63,6 +68,8 @@ public:
 	static const NamedSoundScript attackSoundScript;
 	static constexpr const char* attackHitSoundScript = "Zombie.AttackHit";
 	static constexpr const char* attackMissSoundScript = "Zombie.AttackMiss";
+	static constexpr const char* useSoundScript = "Zombie.Use";
+	static constexpr const char* unuseSoundScript = "Zombie.UnUse";
 
 	// No range attacks
 	bool CheckRangeAttack1( float flDot, float flDist ) override { return false; }
@@ -73,12 +80,9 @@ public:
 	bool IsDisplaceable() override { return true; }
 	Vector DefaultMinHullSize() override { return VEC_HUMAN_HULL_MIN; }
 	Vector DefaultMaxHullSize() override { return VEC_HUMAN_HULL_MAX; }
+	int DefaultChaseEnemyFailedPolicy() override { return CHASE_ENEMY_FAILED_FAIL; }
 	virtual float OneSlashDamage() { return GetSkillValue("zombie_dmg_one_slash"); }
 	virtual float BothSlashDamage() { return GetSkillValue("zombie_dmg_both_slash"); }
-protected:
-	void SlashAttack(const TraceHullAttackParams& params);
-	void ZombieSpawnHelper(const char* modelName, float health);
-	void PrecacheSounds();
 };
 
 LINK_ENTITY_TO_CLASS( monster_zombie, CZombie )
@@ -147,7 +151,7 @@ TakeDamageResult CZombie::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAtt
 		flDamage *= 0.3f;
 #endif
 	}
-	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, damageInfo );
+	return CFollowingMonster::TakeDamage( pevInflictor, pevAttacker, damageInfo );
 }
 
 PainSoundRule CZombie::DefaultPainSoundRule()
@@ -178,23 +182,20 @@ void CZombie::IdleSound()
 	EmitSoundScript(idleSoundScript);
 }
 
-void CZombie::AttackSound()
+bool CZombie::PlayUseSentence()
 {
-	EmitSoundScript(attackSoundScript);
+	return EmitSoundScript(useSoundScript);
+}
+
+bool CZombie::PlayUnUseSentence()
+{
+	return EmitSoundScript(unuseSoundScript);
 }
 
 //=========================================================
 // HandleAnimEvent - catches the monster-specific messages
 // that occur when tagged animation frames are played.
 //=========================================================
-void CZombie::SlashAttack(const TraceHullAttackParams& params)
-{
-	PerformTraceHullAttack(params);
-
-	if (RANDOM_LONG(0,1))
-		AttackSound();
-}
-
 void CZombie::HandleAnimEvent( MonsterEvent_t *pEvent )
 {
 	switch( pEvent->event )
@@ -208,8 +209,10 @@ void CZombie::HandleAnimEvent( MonsterEvent_t *pEvent )
 			params.punchAngle.x = 5;
 			params.hitSoundScript = attackHitSoundScript;
 			params.missSoundScript = attackMissSoundScript;
+			params.soundScript = attackSoundScript;
+			params.soundScriptChance = 0.5f;
 			SetTraceHullAttackParamsFromTemplate(pEvent->event, params);
-			SlashAttack(params);
+			PerformTraceHullAttack(params);
 		}
 		break;
 
@@ -222,8 +225,10 @@ void CZombie::HandleAnimEvent( MonsterEvent_t *pEvent )
 			params.punchAngle.x = 5;
 			params.hitSoundScript = attackHitSoundScript;
 			params.missSoundScript = attackMissSoundScript;
+			params.soundScript = attackSoundScript;
+			params.soundScriptChance = 0.5f;
 			SetTraceHullAttackParamsFromTemplate(pEvent->event, params);
-			SlashAttack(params);
+			PerformTraceHullAttack(params);
 		}
 		break;
 
@@ -235,13 +240,15 @@ void CZombie::HandleAnimEvent( MonsterEvent_t *pEvent )
 			params.punchAngle.x = 5;
 			params.hitSoundScript = attackHitSoundScript;
 			params.missSoundScript = attackMissSoundScript;
+			params.soundScript = attackSoundScript;
+			params.soundScriptChance = 0.5f;
 			SetTraceHullAttackParamsFromTemplate(pEvent->event, params);
-			SlashAttack(params);
+			PerformTraceHullAttack(params);
 		}
 		break;
 
 		default:
-			CBaseMonster::HandleAnimEvent( pEvent );
+			CFollowingMonster::HandleAnimEvent( pEvent );
 			break;
 	}
 }
@@ -249,27 +256,24 @@ void CZombie::HandleAnimEvent( MonsterEvent_t *pEvent )
 //=========================================================
 // Spawn
 //=========================================================
-void CZombie::ZombieSpawnHelper(const char* modelName, float health)
+void CZombie::Spawn()
 {
-	SetMyModel( modelName );
+	Precache();
+
+	SetMyModel();
 	SetMySize();
 
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
-	SetMyHealth( health );
+	SetMyHealth();
 	pev->view_ofs		= VEC_VIEW;// position of the eyes relative to monster's origin.
 	SetMyFieldOfView(0.5f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
+	SetMySquadCapabilities();
 	SetMyCanOpenDoors(true);
 
-	MonsterInit();
-}
-
-void CZombie::Spawn()
-{
-	Precache();
-	ZombieSpawnHelper("models/zombie.mdl", GetSkillValue("zombie_health"));
+	FollowingMonsterInit();
 }
 
 //=========================================================
@@ -277,13 +281,8 @@ void CZombie::Spawn()
 //=========================================================
 void CZombie::Precache()
 {
-	PrecacheMyModel("models/zombie.mdl");
-	PrecacheMyGibModel();
-	PrecacheSounds();
-}
+	PrecacheEntityResources();
 
-void CZombie::PrecacheSounds()
-{
 	RegisterAndPrecacheSoundScript(idleSoundScript);
 	RegisterAndPrecacheSoundScript(alertSoundScript);
 	RegisterAndPrecacheSoundScript(painSoundScript);
@@ -291,6 +290,8 @@ void CZombie::PrecacheSounds()
 	RegisterAndPrecacheSoundScript(attackSoundScript);
 	RegisterAndPrecacheSoundScript(attackHitSoundScript, NPC::attackHitSoundScript);
 	RegisterAndPrecacheSoundScript(attackMissSoundScript, NPC::attackMissSoundScript);
+	RegisterAndPrecacheSoundScript(useSoundScript, idleSoundScript);
+	RegisterAndPrecacheSoundScript(unuseSoundScript, alertSoundScript);
 }
 
 //=========================================================
@@ -299,7 +300,7 @@ void CZombie::PrecacheSounds()
 
 int CZombie::IgnoreConditions()
 {
-	int iIgnore = CBaseMonster::IgnoreConditions();
+	int iIgnore = CFollowingMonster::IgnoreConditions();
 
 	if( ( m_Activity == ACT_MELEE_ATTACK1 ) || ( m_Activity == ACT_MELEE_ATTACK1 ) )
 	{
@@ -321,13 +322,20 @@ int CZombie::IgnoreConditions()
 	return iIgnore;
 }
 
+Schedule_t* CZombie::GetSchedule()
+{
+	if (ShouldCoverFromDanger())
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+	return CFollowingMonster::GetSchedule();
+}
+
 Schedule_t* CZombie::GetScheduleOfType(int Type)
 {
 	if (Type == SCHED_CHASE_ENEMY_FAILED && HasMemory(bits_MEMORY_BLOCKER_IS_ENEMY))
 	{
-		return CBaseMonster::GetScheduleOfType(SCHED_CHASE_ENEMY);
+		return CFollowingMonster::GetScheduleOfType(SCHED_CHASE_ENEMY);
 	}
-	return CBaseMonster::GetScheduleOfType(Type);
+	return CFollowingMonster::GetScheduleOfType(Type);
 }
 
 class CDeadZombie : public CDeadMonster
@@ -359,34 +367,19 @@ void CDeadZombie::Spawn()
 
 class CZombieBarney : public CZombie
 {
-	void Spawn() override;
-	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("zombie_barney"); }
+	const char* DefaultModel() override { return "models/zombie_barney.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("zombie_barney_health"); }
 	float OneSlashDamage() override { return GetSkillValue("zombie_barney_dmg_one_slash"); }
 	float BothSlashDamage() override { return GetSkillValue("zombie_barney_dmg_both_slash"); }
 };
 
 LINK_ENTITY_TO_CLASS( monster_zombie_barney, CZombieBarney )
 
-void CZombieBarney::Spawn()
-{
-	Precache();
-	ZombieSpawnHelper("models/zombie_barney.mdl", GetSkillValue("zombie_barney_health"));
-}
-
-void CZombieBarney::Precache()
-{
-	PrecacheMyModel("models/zombie_barney.mdl");
-	PrecacheMyGibModel();
-	PrecacheSounds();
-}
-
 class CDeadZombieBarney : public CDeadZombie
 {
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/zombie_barney.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("zombie_barney"); }
 };
 
 LINK_ENTITY_TO_CLASS( monster_zombie_barney_dead, CDeadZombieBarney )
@@ -400,34 +393,19 @@ void CDeadZombieBarney::Spawn()
 
 class CZombieSoldier : public CZombie
 {
-	void Spawn() override;
-	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("zombie_soldier"); }
+	const char* DefaultModel() override { return "models/zombie_soldier.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("zombie_soldier_health"); }
 	float OneSlashDamage() override { return GetSkillValue("zombie_soldier_dmg_one_slash"); }
 	float BothSlashDamage() override { return GetSkillValue("zombie_soldier_dmg_both_slash"); }
 };
 
 LINK_ENTITY_TO_CLASS( monster_zombie_soldier, CZombieSoldier )
 
-void CZombieSoldier::Spawn()
-{
-	Precache();
-	ZombieSpawnHelper("models/zombie_soldier.mdl", GetSkillValue("zombie_soldier_health"));
-}
-
-void CZombieSoldier::Precache()
-{
-	PrecacheMyModel("models/zombie_soldier.mdl");
-	PrecacheMyGibModel();
-	PrecacheSounds();
-}
-
 class CDeadZombieSoldier : public CDeadMonster
 {
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/zombie_soldier.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("zombie_soldier"); }
 	int	DefaultClassify () override { return	CLASS_ALIEN_MONSTER; }
 
 	const char* getPos(int pos) const override;

@@ -26,7 +26,7 @@
 #include	"soundent.h"
 #include	"scripted.h"
 #include	"game.h"
-#include	"squadmonster.h"
+#include	"followingmonster.h"
 #include	"combat.h"
 #include	"game.h"
 #include	"common_soundscripts.h"
@@ -92,8 +92,6 @@ LINK_ENTITY_TO_CLASS(charged_bolt, CChargedBolt);
 
 TYPEDESCRIPTION CChargedBolt::m_SaveData[] =
 {
-	DEFINE_ARRAY(CChargedBolt, m_pBeam, FIELD_EHANDLE, VOLTIGORE_BEAM_COUNT),
-	DEFINE_FIELD(CChargedBolt, m_iBeams, FIELD_INTEGER),
 	DEFINE_FIELD(CChargedBolt, m_shutdownTime, FIELD_TIME),
 	DEFINE_FIELD(CChargedBolt, m_maxFrame, FIELD_INTEGER),
 	DEFINE_FIELD(CChargedBolt, m_lastTime, FIELD_TIME),
@@ -121,7 +119,7 @@ const NamedVisual CChargedBolt::hitBeamVisual = BuildVisual("ChargedBolt.HitBeam
 
 void CChargedBolt::Precache()
 {
-	RegisterVisualAsMineOwn(spriteVisual);
+	PrecacheEntityResourcesWithOwnVisual(spriteVisual);
 	RegisterVisual(beamVisual);
 	RegisterVisual(hitBeamVisual);
 }
@@ -222,7 +220,7 @@ void CChargedBolt::ArmBeam(int side)
 	{
 		m_pBeam[m_iBeams] = pBeam = CreateBeamFromVisual(pBeamVisual);
 		if (pBeam)
-			pBeam->pev->spawnflags |= SF_BEAM_TRANSIT;
+			pBeam->pev->spawnflags |= SF_BEAM_TEMPORARY;
 	}
 
 	if (!pBeam)
@@ -340,12 +338,13 @@ void CChargedBolt::ChargedBoltTouch(CBaseEntity* pOther)
 //=========================================================
 // CVoltigore
 //=========================================================
-class CVoltigore : public CSquadMonster
+class CVoltigore : public CFollowingMonster
 {
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("voltigore"); }
+	const char* DefaultModel() override { return "models/voltigore.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("voltigore_health"); }
 	void SetYawSpeed() override;
 	int  DefaultClassify() override;
 	const char* DefaultDisplayName() override { return "Voltigore"; }
@@ -355,6 +354,12 @@ public:
 	void PainSound() override;
 	void DeathSound() override;
 	void AlertSound() override;
+	bool PlayUseSentence() override {
+		return EmitSoundScript(useSoundScript);
+	}
+	bool PlayUnUseSentence() override {
+		return EmitSoundScript(unuseSoundScript);
+	}
 	void StartTask(Task_t *pTask) override;
 	bool CheckMeleeAttack1(float flDot, float flDist) override;
 	bool CheckRangeAttack1(float flDot, float flDist) override;
@@ -401,6 +406,9 @@ public:
 	static const NamedSoundScript footstepSoundScript;
 	static const NamedSoundScript beamAttackSoundScript;
 
+	static constexpr const char* useSoundScript = "Voltigore.Use";
+	static constexpr const char* unuseSoundScript = "Voltigore.UnUse";
+
 	static const NamedVisual beamVisual;
 	static const NamedVisual chargeBeamVisual;
 	static const NamedVisual deathBeamVisual;
@@ -419,7 +427,7 @@ TYPEDESCRIPTION	CVoltigore::m_SaveData[] =
 	DEFINE_FIELD(CVoltigore, m_pChargedBolt, FIELD_EHANDLE),
 };
 
-IMPLEMENT_SAVERESTORE(CVoltigore, CSquadMonster)
+IMPLEMENT_SAVERESTORE(CVoltigore, CFollowingMonster)
 
 const NamedSoundScript CVoltigore::idleSoundScript = {
 	CHAN_VOICE,
@@ -486,7 +494,6 @@ bool CVoltigore::CheckRangeAttack1(float flDot, float flDist)
 		Vector vecStart, vecDir;
 		TraceResult tr;
 
-		UTIL_MakeVectors( pev->angles );
 		GetAttachment( 3, vecStart, vecDir );
 		UTIL_TraceLine( vecStart, m_hEnemy->BodyTarget( vecStart ), dont_ignore_monsters, ENT( pev ), &tr );
 
@@ -507,7 +514,7 @@ bool CVoltigore::CheckRangeAttack1(float flDot, float flDist)
 void CVoltigore::RunAI()
 {
 	UpdateBeamAndBoltPositions();
-	CSquadMonster::RunAI();
+	CFollowingMonster::RunAI();
 }
 
 void CVoltigore::GibMonster()
@@ -519,7 +526,7 @@ void CVoltigore::GibMonster()
 	pev->rendercolor.z = 0;
 	pev->framerate = 0;
 
-	CSquadMonster::GibMonster();
+	CFollowingMonster::GibMonster();
 
 	pev->nextthink = gpGlobals->time + 0.15;
 }
@@ -689,9 +696,7 @@ void CVoltigore::HandleAnimEvent(MonsterEvent_t *pEvent)
 		CBaseEntity* pChargedBolt = m_pChargedBolt;
 		if (pChargedBolt)
 		{
-			UTIL_MakeVectors(pev->angles);
-
-			const auto shootPosition = pev->origin + gpGlobals->v_forward * 50 + gpGlobals->v_up * 32;
+			const auto shootPosition = BoltPosition();
 
 			const auto direction = ShootAtEnemy(shootPosition);
 
@@ -768,7 +773,7 @@ void CVoltigore::HandleAnimEvent(MonsterEvent_t *pEvent)
 	break;
 
 	default:
-		CSquadMonster::HandleAnimEvent(pEvent);
+		CFollowingMonster::HandleAnimEvent(pEvent);
 	}
 }
 
@@ -779,14 +784,14 @@ void CVoltigore::Spawn()
 {
 	Precache();
 
-	SetMyModel("models/voltigore.mdl");
+	SetMyModel();
 	SetMySize();
 
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	SetMyBloodColor(BLOOD_COLOR_YELLOW);
 	pev->effects		= 0;
-	SetMyHealth(GetSkillValue("voltigore_health"));
+	SetMyHealth();
 	SetMyFieldOfView(0.2f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 	m_afCapability = bits_CAP_TURN_HEAD;
@@ -795,7 +800,7 @@ void CVoltigore::Spawn()
 
 	m_flNextBeamAttackCheck	= gpGlobals->time;
 
-	MonsterInit();
+	FollowingMonsterInit();
 	pev->view_ofs		= Vector(0, 0, 84);
 
 	memset(m_pBeam, 0, sizeof(m_pBeam));
@@ -806,8 +811,7 @@ void CVoltigore::Spawn()
 //=========================================================
 void CVoltigore::Precache()
 {
-	PrecacheMyModel("models/voltigore.mdl");
-	PrecacheMyGibModel("models/vgibs.mdl");
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(idleSoundScript);
 	RegisterAndPrecacheSoundScript(alertSoundScript);
@@ -817,6 +821,9 @@ void CVoltigore::Precache()
 	RegisterAndPrecacheSoundScript(attackMissSoundScript, NPC::attackMissSoundScript);
 	RegisterAndPrecacheSoundScript(footstepSoundScript);
 	RegisterAndPrecacheSoundScript(beamAttackSoundScript);
+
+	RegisterAndPrecacheSoundScript(useSoundScript, idleSoundScript);
+	RegisterAndPrecacheSoundScript(unuseSoundScript, alertSoundScript);
 
 	if (!ShouldAutoPrecacheSounds())
 	{
@@ -921,7 +928,7 @@ DEFINE_CUSTOM_SCHEDULES(CVoltigore)
 	slVoltigoreVictoryDance
 };
 
-IMPLEMENT_CUSTOM_SCHEDULES(CVoltigore, CSquadMonster)
+IMPLEMENT_CUSTOM_SCHEDULES(CVoltigore, CFollowingMonster)
 
 Schedule_t *CVoltigore::GetSchedule()
 {
@@ -933,7 +940,7 @@ Schedule_t *CVoltigore::GetSchedule()
 		if (HasConditions(bits_COND_ENEMY_DEAD|bits_COND_ENEMY_LOST))
 		{
 			// call base class, all code to handle dead enemies is centralized there.
-			return CSquadMonster::GetSchedule();
+			return CFollowingMonster::GetSchedule();
 		}
 
 		if (HasConditions(bits_COND_NEW_ENEMY))
@@ -968,7 +975,7 @@ Schedule_t *CVoltigore::GetSchedule()
 		break;
 	}
 
-	return CSquadMonster::GetSchedule();
+	return CFollowingMonster::GetSchedule();
 }
 
 Schedule_t* CVoltigore::GetScheduleOfType(int Type)
@@ -983,7 +990,7 @@ Schedule_t* CVoltigore::GetScheduleOfType(int Type)
 		break;
 	}
 
-	return CSquadMonster::GetScheduleOfType(Type);
+	return CFollowingMonster::GetScheduleOfType(Type);
 }
 
 void CVoltigore::StartTask(Task_t *pTask)
@@ -994,8 +1001,6 @@ void CVoltigore::StartTask(Task_t *pTask)
 	{
 	case TASK_RANGE_ATTACK1:
 		{
-			UTIL_MakeVectors(pev->angles);
-
 			const auto vecConverge = BoltPosition();
 
 			for (auto i = 0; i < 3; ++i)
@@ -1015,16 +1020,16 @@ void CVoltigore::StartTask(Task_t *pTask)
 			m_pChargedBolt = CreateProjectile(params);
 
 			EmitSoundScriptAmbient(pev->origin, beamAttackSoundScript);
-			CSquadMonster::StartTask(pTask);
+			CFollowingMonster::StartTask(pTask);
 		}
 		break;
 	case TASK_DIE:
 	{
 		SetThink(&CVoltigore::CallDeathGibThink);
-		CSquadMonster::StartTask(pTask);
+		CFollowingMonster::StartTask(pTask);
 	}
 	default:
-		CSquadMonster::StartTask(pTask);
+		CFollowingMonster::StartTask(pTask);
 		break;
 	}
 }
@@ -1032,14 +1037,14 @@ void CVoltigore::StartTask(Task_t *pTask)
 void CVoltigore::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
 	ClearBeams();
-	CSquadMonster::OnDying(gibbed, pKiller);
+	CFollowingMonster::OnDying(gibbed, pKiller);
 }
 
 void CVoltigore::UpdateOnRemove()
 {
 	UTIL_RemoveAndClean(m_pChargedBolt);
 	ClearBeams();
-	CSquadMonster::UpdateOnRemove();
+	CFollowingMonster::UpdateOnRemove();
 }
 
 void CVoltigore::UpdateBeamAndBoltPositions()
@@ -1072,8 +1077,9 @@ void CVoltigore::ClearBeams()
 
 Vector CVoltigore::BoltPosition()
 {
-	UTIL_MakeVectors(pev->angles);
-	return pev->origin + gpGlobals->v_forward * 50 + gpGlobals->v_up * 32;
+	Vector forward, right, up;
+	UTIL_MakeVectorsPrivate(pev->angles, forward, right, up);
+	return pev->origin + forward * 50 + up * 32;
 }
 
 //=========================================================
@@ -1090,7 +1096,8 @@ class CBabyVoltigore : public CVoltigore
 public:
 	void	Spawn() override;
 	void	Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("babyvoltigore"); }
+	const char* DefaultModel() override { return "models/baby_voltigore.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("babyvoltigore_health"); }
 	const char* DefaultDisplayName() override { return "Baby Voltigore"; }
 	void	HandleAnimEvent(MonsterEvent_t* pEvent) override;
 	bool	CheckMeleeAttack1(float flDot, float flDist) override;
@@ -1098,10 +1105,10 @@ public:
 	void	StartTask(Task_t *pTask) override;
 	void	GibMonster() override;
 	const char* DefaultGibModel() override {
-		return CSquadMonster::DefaultGibModel();
+		return CFollowingMonster::DefaultGibModel();
 	}
 	int DefaultGibCount() override {
-		return CSquadMonster::DefaultGibCount();
+		return CFollowingMonster::DefaultGibCount();
 	}
 	Schedule_t* GetSchedule() override;
 	Schedule_t* GetScheduleOfType(int Type) override;
@@ -1114,6 +1121,12 @@ public:
 	void AlertSound() override;
 	void PainSound() override;
 	void DeathSound() override;
+	bool PlayUseSentence() override {
+		return EmitSoundScript(useSoundScript);
+	}
+	bool PlayUnUseSentence() override {
+		return EmitSoundScript(unuseSoundScript);
+	}
 	void AttackSound();
 
 	static constexpr const char* idleSoundScript = "BabyVoltigore.Idle";
@@ -1123,6 +1136,10 @@ public:
 	static constexpr const char* attackHitSoundScript = "BabyVoltigore.AttackHit";
 	static constexpr const char* attackMissSoundScript = "BabyVoltigore.AttackMiss";
 	static constexpr const char* footstepSoundScript = "BabyVoltigore.Footstep";
+
+	static constexpr const char* useSoundScript = "BabyVoltigore.Use";
+	static constexpr const char* unuseSoundScript = "BabyVoltigore.UnUse";
+
 	static const NamedSoundScript attackSoundScript;
 };
 
@@ -1142,14 +1159,14 @@ void CBabyVoltigore::Spawn()
 {
 	Precache();
 
-	SetMyModel("models/baby_voltigore.mdl");
+	SetMyModel();
 	SetMySize();
 
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	SetMyBloodColor(BLOOD_COLOR_YELLOW);
 	pev->effects		= 0;
-	SetMyHealth(GetSkillValue("babyvoltigore_health"));
+	SetMyHealth();
 	SetMyFieldOfView(0.2f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 	m_afCapability = bits_CAP_TURN_HEAD;
@@ -1158,7 +1175,7 @@ void CBabyVoltigore::Spawn()
 
 	m_flNextBeamAttackCheck	= gpGlobals->time;
 
-	MonsterInit();
+	FollowingMonsterInit();
 	pev->view_ofs		= Vector(0, 0, 32);
 }
 
@@ -1166,7 +1183,7 @@ void CBabyVoltigore::Spawn()
 //=========================================================
 void CBabyVoltigore::Precache()
 {
-	PrecacheMyModel("models/baby_voltigore.mdl");
+	PrecacheEntityResources();
 
 	SoundScriptParamOverride voiceParamOverride;
 	voiceParamOverride.OverridePitchRelative(180);
@@ -1181,6 +1198,8 @@ void CBabyVoltigore::Precache()
 	RegisterAndPrecacheSoundScript(attackHitSoundScript, NPC::attackHitSoundScript, bodyParamOverride);
 	RegisterAndPrecacheSoundScript(attackMissSoundScript, NPC::attackMissSoundScript, bodyParamOverride);
 	RegisterAndPrecacheSoundScript(footstepSoundScript, CVoltigore::footstepSoundScript, bodyParamOverride);
+	RegisterAndPrecacheSoundScript(useSoundScript, idleSoundScript, CVoltigore::idleSoundScript);
+	RegisterAndPrecacheSoundScript(unuseSoundScript, alertSoundScript, CVoltigore::alertSoundScript);
 	RegisterAndPrecacheSoundScript(attackSoundScript);
 }
 
@@ -1265,18 +1284,18 @@ void CBabyVoltigore::StartTask(Task_t *pTask)
 	{
 	case TASK_MELEE_ATTACK1:
 	{
-		CSquadMonster::StartTask(pTask);
+		CFollowingMonster::StartTask(pTask);
 		break;
 	}
 	default:
-		CSquadMonster::StartTask(pTask);
+		CFollowingMonster::StartTask(pTask);
 		break;
 	}
 }
 
 void CBabyVoltigore::GibMonster()
 {
-	CSquadMonster::GibMonster();
+	CFollowingMonster::GibMonster();
 }
 
 bool CBabyVoltigore::CheckRangeAttack1(float flDot, float flDist)
@@ -1297,7 +1316,7 @@ Schedule_t *CBabyVoltigore::GetSchedule()
 		if (HasConditions(bits_COND_ENEMY_DEAD|bits_COND_ENEMY_LOST))
 		{
 			// call base class, all code to handle dead enemies is centralized there.
-			return CSquadMonster::GetSchedule();
+			return CFollowingMonster::GetSchedule();
 		}
 
 		if (HasConditions(bits_COND_NEW_ENEMY))
@@ -1323,7 +1342,7 @@ Schedule_t *CBabyVoltigore::GetSchedule()
 		break;
 	}
 
-	return CSquadMonster::GetSchedule();
+	return CFollowingMonster::GetSchedule();
 }
 
 Schedule_t *CBabyVoltigore::GetScheduleOfType(int Type)

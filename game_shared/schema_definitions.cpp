@@ -140,6 +140,7 @@ const char* const json_schemas::definitions = R"(
 	"range_alpha": {
 		"type": ["string", "object", "integer", "array"],
 		"minimum": 0,
+		"maximum": 255,
 		"pattern": "^[0-9]{1,3}(,[0-9]{1,3})?$",
 		"properties": {
 			"min": {
@@ -159,6 +160,60 @@ const char* const json_schemas::definitions = R"(
 			"type": "integer",
 			"minimum": 0,
 			"maximum": 255
+		},
+		"minItems": 2,
+		"maxItems": 2
+	},
+	"range_pitch": {
+		"type": ["string", "object", "integer", "array"],
+		"minimum": 0,
+		"maximum": 255,
+		"pattern": "^[0-9]{1,3}(,[0-9]{1,3})?$",
+		"properties": {
+			"min": {
+				"type": "integer",
+				"minimum": 0,
+				"maximum": 255
+			},
+			"max": {
+				"type": "integer",
+				"minimum": 0,
+				"maximum": 255
+			}
+		},
+		"required": ["min", "max"],
+		"additionalProperties": false,
+		"items": {
+			"type": "integer",
+			"minimum": 0,
+			"maximum": 255
+		},
+		"minItems": 2,
+		"maxItems": 2
+	},
+	"range_volume": {
+		"type": ["string", "object", "number", "array"],
+		"minimum": 0,
+		"maximum": 1.0,
+		"pattern": "^[0-1]+(\\.[0-9]+)?(,[0-1]+(\\.[0-9]+)?)?$",
+		"properties": {
+			"min": {
+				"type": "number",
+				"minimum": 0,
+				"maximum": 1.0
+			},
+			"max": {
+				"type": "number",
+				"minimum": 0,
+				"maximum": 1.0
+			}
+		},
+		"required": ["min", "max"],
+		"additionalProperties": false,
+		"items": {
+			"type": "number",
+			"minimum": 0,
+			"maximum": 1.0
 		},
 		"minItems": 2,
 		"maxItems": 2
@@ -222,6 +277,29 @@ const char* const json_schemas::definitions = R"(
 				"maxItems": 3,
 				"items": {
 					"$ref": "#/range_positive"
+				}
+			}
+		]
+	},
+	"skill_value_boolean": {
+		"oneOf": [
+			{
+				"type": ["boolean", "integer"],
+				"minimum": 0,
+				"maximum": 1
+			},
+			{
+				"type": "string",
+				"pattern": "^[^ ]+$"
+			},
+			{
+				"type": "array",
+				"minItems": 3,
+				"maxItems": 3,
+				"items": {
+					"type": ["boolean", "integer"],
+					"minimum": 0,
+					"maximum": 1
 				}
 			}
 		]
@@ -313,13 +391,13 @@ const char* const json_schemas::definitions = R"(
 				"$ref": "#/sound_channel"
 			},
 			"volume": {
-				"$ref": "#/range"
+				"$ref": "#/range_volume"
 			},
 			"attenuation": {
 				"$ref": "#/attenuation"
 			},
 			"pitch": {
-				"$ref": "#/range_int_non_negative"
+				"$ref": "#/range_pitch"
 			}
 		},
 		"additionalProperties": false
@@ -659,6 +737,14 @@ const char* const json_schemas::definitions = R"(
 			},
 			"miss_soundscript": {
 				"$ref": "#/soundscript"
+			},
+			"soundscript": {
+				"$ref": "#/soundscript"
+			},
+			"soundscript_chance": {
+				"type": "number",
+				"minimum": 0.0,
+				"maximum": 1.0
 			}
 		},
 		"additionalProperties": false
@@ -905,7 +991,17 @@ R"(
 			"Danger",
 			"danger",
 			"Combat",
-			"combat"
+			"combat",
+			"World",
+			"world",
+			"Player",
+			"player",
+			"Carcass",
+			"carcass",
+			"Meat",
+			"meat",
+			"Garbage",
+			"garbage"
 		]
 	},
 	"blood_color": {
@@ -954,6 +1050,10 @@ R"(
 				"type": "number",
 				"minimum": 8
 			},
+			"max_jump_speed": {
+				"type": "number",
+				"minimum": 8
+			},
 			"max_jump_height": {
 				"type": "number",
 				"minimum": 8
@@ -976,7 +1076,8 @@ R"(
 		},
 		"additionalProperties": false,
 		"dependencies": {
-			"start_frame_fraction": { "not": { "required": ["animation_event"] } }
+			"start_frame_fraction": { "not": { "required": ["animation_event"] } },
+			"max_jump_distance": { "not": { "required": ["max_jump_speed"] } }
 		}
 	},
 )"
@@ -988,10 +1089,50 @@ R"(
 				"type": "string"
 			},
 			"own_visual": {
-				"$ref": "#/visual_object"
+				"$ref": "#/visual"
 			},
 			"gib_visual": {
-				"$ref": "#/visual_object"
+				"$ref": "#/visual"
+			},
+			"gib_disposition": {
+				"type": "array",
+				"items": {
+					"type": "object",
+					"properties": {
+						"count": {
+							"$ref": "#/range_int_non_negative"
+						},
+						"min_body": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"max_body": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"body": {
+							"type": "integer",
+							"minimum": 0
+						},
+						"position": {
+							"enum": ["box", "head"]
+						},
+						"fly_away": {
+							"enum": ["directed", "random"]
+						},
+						"throw_at_player_chance": {
+							"minimum": 0.0,
+							"maximum": 1.0
+						},
+						"visual": {
+							"$ref": "#/visual_object"
+						},
+						"blood": {
+							"$ref": "#/blood_color"
+						}
+					},
+					"additionalProperties": false
+				}
 			},
 			"size": {
 				"$ref": "#/object_size"
@@ -1126,9 +1267,6 @@ R"(
 					"^[0-9]+$": { "$ref": "#/trace_hull_attack" }
 				},
 				"additionalProperties": false
-			},
-			"touch_attack": {
-				"$ref": "#/leap_attack"
 			},
 			"leap_attack": {
 				"$ref": "#/leap_attack"
@@ -1486,7 +1624,7 @@ R"(
 				"type": "object",
 				"properties": {
 					"ability": {
-						"$ref": "#/skill_value_non_negative"
+						"$ref": "#/skill_value_boolean"
 					},
 					"opacity": {
 						"$ref": "#/skill_value_non_negative"
@@ -1510,12 +1648,86 @@ R"(
 				"dependencies": {
 					"uncloak_when": { "not": { "required": ["cloak_when"] } }
 				}
+			},
+			"jumping": {
+				"type": "object",
+				"properties": {
+					"ability": {
+						"$ref": "#/skill_value_boolean"
+					},
+					"max_distance": {
+						"type": "number",
+						"minimum": 1
+					},
+					"max_height": {
+						"type": "number",
+						"minimum": 1
+					},
+					"animation_event": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"start_frame_fraction": {
+						"type": "number",
+						"minimum": 0,
+						"exclusiveMaximum": 1
+					},
+					"start_sequence": {
+						"type": "string"
+					},
+					"up_sequence": {
+						"type": "string"
+					},
+					"down_sequence": {
+						"type": "string"
+					}
+				},
+				"additionalProperties": false,
+				"dependencies": {
+					"start_frame_fraction": { "not": { "required": ["animation_event"] } }
+				}
+			},
+			"npc_behavior": {
+				"type": "object",
+				"properties": {
+					"chase_enemy_failed": {
+						"enum": ["fail", "retreat", "wander", "retreat_or_wander"]
+					},
+					"player_can_interact": {
+						"type": "boolean"
+					},
+					"investigate_sounds": {
+						"type": "boolean"
+					},
+					"cover_from_danger": {
+						"type": "boolean"
+					}
+				},
+				"additionalProperties": false
+			},
+			"soundmask": {
+				"type": ["array", "object"],
+				"items": {
+					"$ref": "#/ai_sound_type"
+				},
+				"uniqueItems": true,
+				"properties": {
+					"sounds": {
+						"type": "array",
+						"items": {
+							"$ref": "#/ai_sound_type"
+						},
+						"uniqueItems": true
+					},
+					"op": {
+						"enum": ["replace", "add", "remove"]
+					}
+				},
+				"required": ["sounds"],
+				"additionalProperties": false
 			}
 		},
-		"additionalProperties": false,
-		"dependencies": {
-			"leap_attack": { "not": { "required": ["touch_attack"] } }
-		}
+		"additionalProperties": false
 	}
 }
 )";

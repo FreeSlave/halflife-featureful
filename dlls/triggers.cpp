@@ -35,6 +35,7 @@
 #include "common_soundscripts.h"
 #include "string_utils.h"
 #include "weapons.h" // for trigger_usetool
+#include "graphic_debug.h"
 
 #define FEATURE_TRIGGER_RANDOM 0
 #define FEATURE_TRIGGER_RESPAWN 0
@@ -1139,9 +1140,9 @@ class CTriggerCDAudio : public CBaseTrigger
 public:
 	void Spawn() override;
 
-	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override;
+	void EXPORT CDAduioUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	void PlayTrack();
-	void Touch( CBaseEntity *pOther ) override;
+	void EXPORT CDAduioTouch( CBaseEntity *pOther );
 };
 
 LINK_ENTITY_TO_CLASS( trigger_cdaudio, CTriggerCDAudio )
@@ -1150,7 +1151,7 @@ LINK_ENTITY_TO_CLASS( trigger_cdaudio, CTriggerCDAudio )
 // Changes tracks or stops CD when player touches
 //
 // !!!HACK - overloaded HEALTH to avoid adding new field
-void CTriggerCDAudio::Touch( CBaseEntity *pOther )
+void CTriggerCDAudio::CDAduioTouch( CBaseEntity *pOther )
 {
 	if( !pOther->IsPlayer() )
 	{
@@ -1164,49 +1165,52 @@ void CTriggerCDAudio::Touch( CBaseEntity *pOther )
 void CTriggerCDAudio::Spawn()
 {
 	InitTrigger();
+	SetTouch(&CTriggerCDAudio::CDAduioTouch);
+	SetUse(&CTriggerCDAudio::CDAduioUse);
 }
 
-void CTriggerCDAudio::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+void CTriggerCDAudio::CDAduioUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
 	PlayTrack();
 }
 
 void PlayCDTrack( int iTrack )
 {
-	edict_t *pClient;
-
-	// manually find the single player.
-	pClient = g_engfuncs.pfnPEntityOfEntIndex( 1 );
-
-	// Can't play if the client is not connected!
-	if( !pClient )
-		return;
-
 	if( iTrack < -1 || iTrack > 30 )
 	{
 		ALERT( at_console, "TriggerCDAudio - Track %d out of range\n" );
 		return;
 	}
 
+	char buffer[64];
+	const char* commandStr = nullptr;
+
 	if( iTrack == -1 )
 	{
-		CLIENT_COMMAND( pClient, "cd stop\n" );
+		commandStr = "cd stop\n";
 	}
 	else
 	{
-		char string[64];
+		sprintf( buffer, "cd play %3d\n", iTrack );
+		commandStr = buffer;
+	}
 
-		sprintf( string, "cd play %3d\n", iTrack );
-		CLIENT_COMMAND( pClient, string );
+	for (int i = 1; i <= gpGlobals->maxClients; i++)
+	{
+		CBaseEntity* pClient = UTIL_PlayerByIndex(i);
+		if (pClient)
+		{
+			CLIENT_COMMAND(pClient->edict(), commandStr);
+		}
 	}
 }
 
 // only plays for ONE client, so only use in single play!
 void CTriggerCDAudio::PlayTrack()
 {
+	SetTouch(nullptr);
+	SetUse(nullptr);
 	PlayCDTrack( (int)pev->health );
-
-	SetTouch( NULL );
 	UTIL_Remove( this );
 }
 
@@ -1252,19 +1256,20 @@ void CTargetCDAudio::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 // only plays for ONE client, so only use in single play!
 void CTargetCDAudio::Think()
 {
-	edict_t *pClient;
-
-	// manually find the single player.
-	pClient = g_engfuncs.pfnPEntityOfEntIndex( 1 );
-
-	// Can't play if the client is not connected!
-	if( !pClient )
-		return;
-
 	pev->nextthink = gpGlobals->time + 0.5f;
 
-	if( ( pClient->v.origin - pev->origin ).IsLengthLessThanOrEqual(pev->scale) )
-		Play();
+	for (int i = 1; i <= gpGlobals->maxClients; i++)
+	{
+		CBaseEntity* pClient = UTIL_PlayerByIndex(i);
+		if (pClient)
+		{
+			if ((pClient->pev->origin - pev->origin).IsLengthLessThanOrEqual(pev->scale))
+			{
+				Play();
+				break;
+			}
+		}
+	}
 }
 
 void CTargetCDAudio::Play()
@@ -1591,10 +1596,7 @@ void CTriggerHurt::DoDamage(CBaseEntity *pTarget, float fldmg)
 		if (pev->spawnflags & SF_TRIGGER_HURT_NO_PUNCH)
 			damageInfo.SetNoPunch();
 
-		const float minHealthThreshold = pev->dmg_save;
-		if (minHealthThreshold > 0) {
-			pTarget->m_healthMinThreshold = minHealthThreshold;
-		}
+		damageInfo.SetHealthFloor(pev->dmg_save);
 
 		pTarget->TakeDamage( pev, pev, damageInfo );
 	}
@@ -1731,6 +1733,7 @@ class CTriggerMultiple : public CBaseTrigger
 {
 public:
 	void Spawn() override;
+	void Precache() override;
 	void KeyValue( KeyValueData *pkvd ) override;
 
 	USE_TYPE UseType() override;
@@ -1740,6 +1743,8 @@ LINK_ENTITY_TO_CLASS( trigger_multiple, CTriggerMultiple )
 
 void CTriggerMultiple::Spawn()
 {
+	Precache();
+
 	if( m_flWait == 0 )
 		m_flWait = 0.2f;
 
@@ -1747,6 +1752,12 @@ void CTriggerMultiple::Spawn()
 
 	ASSERTSZ( pev->health == 0, "trigger_multiple with health" );
 	SetTouch( &CBaseTrigger::MultiTouch );
+}
+
+void CTriggerMultiple::Precache()
+{
+	if (!FStringNull(pev->noise))
+		PRECACHE_SOUND(STRING(pev->noise));
 }
 
 void CTriggerMultiple::KeyValue( KeyValueData *pkvd )
@@ -2096,7 +2107,7 @@ class CTriggerCounter : public CBaseTrigger
 public:
 	void Spawn() override;
 	void KeyValue( KeyValueData *pkvd ) override;
-	bool CalcNumber( CBaseEntity *pLocus, float* outResult );
+	bool CalcRatio( CBaseEntity *pLocus, float* outResult ) override;
 	void EXPORT CounterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
 	int		Save( CSave &save ) override;
@@ -2137,7 +2148,7 @@ void CTriggerCounter::KeyValue( KeyValueData *pkvd )
 		CBaseTrigger::KeyValue( pkvd );
 }
 
-bool CTriggerCounter::CalcNumber( CBaseEntity *pLocus, float* outResult )
+bool CTriggerCounter::CalcRatio( CBaseEntity *pLocus, float* outResult )
 {
 	*outResult = static_cast<float>(m_cTriggersLeft);
 	return true;
@@ -2437,6 +2448,7 @@ void CChangeLevel::ChangeLevelNow( CBaseEntity *pActivator )
 		strcpy( st_szNextSpot, m_szLandmarkName );
 		gpGlobals->vecLandmarkOffset = VARS( pentLandmark )->origin;
 	}
+	SET_VIEW(pPlayer->edict(), pPlayer->edict());
 	//ALERT( at_console, "Level touches %d levels\n", ChangeList( levels, 16 ) );
 	ALERT( at_console, "CHANGE LEVEL: %s %s\n", st_szNextMap, st_szNextSpot );
 	g_pGameRules->BeforeChangeLevel(st_szNextMap);
@@ -3471,9 +3483,9 @@ std::string CBaseLogic::FloatToString(float f, int flt2str_mode)
 	case FLT2STR_3DP: return UTIL_VarArgs("%.3f", f);
 	case FLT2STR_2DP: return UTIL_VarArgs("%.2f", f);
 	case FLT2STR_1DP: return UTIL_VarArgs("%.1f", f);
-	case FLT2STR_ROUND: return UTIL_VarArgs("%d", (int)(f + 0.5f));
-	case FLT2STR_CEIL: return UTIL_VarArgs("%d", (int)ceilf(f));
-	case FLT2STR_FLOOR: return UTIL_VarArgs("%d", (int)f);
+	case FLT2STR_ROUND: return UTIL_VarArgs("%d", (int)std::round(f));
+	case FLT2STR_CEIL: return UTIL_VarArgs("%d", (int)std::ceil(f));
+	case FLT2STR_FLOOR: return UTIL_VarArgs("%d", (int)std::floor(f));
 	case FLT2STR_6DP:
 	default:
 		return UTIL_VarArgs("%f", f);
@@ -3969,8 +3981,6 @@ public:
 	int m_iCheckBehavior;
 	float m_fCheckInterval;
 
-	EHANDLE m_hActivator;
-
 	bool m_checkedFirstResult;
 	bool m_lastResult;
 	bool m_lastResultEvaluated;
@@ -3987,7 +3997,6 @@ TYPEDESCRIPTION	CTriggerCondition::m_SaveData[] =
 	DEFINE_FIELD( CTriggerCondition, m_iCheckType, FIELD_INTEGER ),
 	DEFINE_FIELD( CTriggerCondition, m_iCheckBehavior, FIELD_INTEGER ),
 	DEFINE_FIELD( CTriggerCondition, m_fCheckInterval, FIELD_FLOAT ),
-	DEFINE_FIELD( CTriggerCondition, m_hActivator, FIELD_EHANDLE ),
 	DEFINE_FIELD( CTriggerCondition, m_checkedFirstResult, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CTriggerCondition, m_lastResult, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CTriggerCondition, m_lastResultEvaluated, FIELD_BOOLEAN ),
@@ -4294,7 +4303,7 @@ bool CTriggerCondition::CompareVectors(const CKeyValue& monitorKey, const CKeyVa
 	case COMPARE_EQUAL:
 		if (compareKeyIsVector) {
 			Vector d = monitorVector - compareVector;
-			return fabs(d.x) <= VEC_EQ_EPSILON && fabs(d.y) <= VEC_EQ_EPSILON && fabs(d.z) <= VEC_EQ_EPSILON;
+			return std::fabs(d.x) <= VEC_EQ_EPSILON && std::fabs(d.y) <= VEC_EQ_EPSILON && std::fabs(d.z) <= VEC_EQ_EPSILON;
 		}
 		else {
 			return monitorFloat == compareFloat;
@@ -4302,7 +4311,7 @@ bool CTriggerCondition::CompareVectors(const CKeyValue& monitorKey, const CKeyVa
 	case COMPARE_NEQUAL:
 		if (compareKeyIsVector) {
 			Vector d = monitorVector - compareVector;
-			return fabs(d.x) > VEC_EQ_EPSILON || fabs(d.y) > VEC_EQ_EPSILON || fabs(d.z) > VEC_EQ_EPSILON;
+			return std::fabs(d.x) > VEC_EQ_EPSILON || std::fabs(d.y) > VEC_EQ_EPSILON || std::fabs(d.z) > VEC_EQ_EPSILON;
 		}
 		else {
 			return monitorFloat != compareFloat;
@@ -4405,13 +4414,15 @@ const char* CTriggerCondition::getValueAsString(const CKeyValue& key)
 #define SF_CAMERA_PLAYER_POSITION	1
 #define SF_CAMERA_PLAYER_TARGET		2
 #define SF_CAMERA_PLAYER_TAKECONTROL 4
+#define SF_CAMERA_INSTANT_MOVE 64
 #define SF_CAMERA_PLAYER_INVULRENABLE 256
 #define SF_CAMERA_IGNORE_HOLD_TIME 512
 #define SF_CAMERA_PLAYER_ALIVE_ONLY 1024
 #define SF_CAMERA_DONT_FIRE_LOOK_TARGET (1<<12)
 #define SF_CAMERA_DONT_SLOW_DOWN_IF_NOT_FREEZE (1<<13)
 #define SF_CAMERA_DONT_SKIP_FIRST_PATH_CORNER (1<<14)
-#define SF_CAMERA_INSTANT_TURN (1<<15)
+#define SF_CAMERA_INSTANT_INITIAL_TURN (1<<15)
+#define SF_CAMERA_INSTANT_FOLLOW_TURN (1<<16)
 
 class CTriggerCamera : public CBaseDelay
 {
@@ -4429,6 +4440,9 @@ public:
 	int ObjectCaps() override { return CBaseEntity :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
 	void UpdateOnRemove() override;
 	void ReleasePlayer();
+	float GetTurnSpeed() const {
+		return m_turnspeed > 0.0f ? m_turnspeed : 40.0f;
+	}
 
 	EHANDLE m_hPlayer;
 	EHANDLE m_hTarget;
@@ -4443,6 +4457,7 @@ public:
 	float m_acceleration;
 	float m_deceleration;
 	bool m_state;
+	float m_turnspeed;
 	string_t m_iszTurnedOffTarget;
 	int m_stopByPlayerInput; // don't save, this is going to spawnflags
 };
@@ -4465,6 +4480,7 @@ TYPEDESCRIPTION	CTriggerCamera::m_SaveData[] =
 	DEFINE_FIELD( CTriggerCamera, m_acceleration, FIELD_FLOAT ),
 	DEFINE_FIELD( CTriggerCamera, m_deceleration, FIELD_FLOAT ),
 	DEFINE_FIELD( CTriggerCamera, m_state, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CTriggerCamera, m_turnspeed, FIELD_FLOAT ),
 	DEFINE_FIELD( CTriggerCamera, m_iszTurnedOffTarget, FIELD_STRING ),
 };
 
@@ -4514,6 +4530,11 @@ void CTriggerCamera::KeyValue( KeyValueData *pkvd )
 	else if ( FStrEq(pkvd->szKeyName, "stop_by_player_input" ) )
 	{
 		m_stopByPlayerInput = atoi(pkvd->szValue);
+		pkvd->fHandled = true;
+	}
+	else if ( FStrEq(pkvd->szKeyName, "turnspeed" ) )
+	{
+		m_turnspeed = atof(pkvd->szValue);
 		pkvd->fHandled = true;
 	}
 	else if ( FStrEq(pkvd->szKeyName, "m_iszTurnedOffTarget" ) )
@@ -4609,7 +4630,7 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	{
 		pev->velocity = Vector( 0, 0, 0 );
 
-		if (FBitSet(pev->spawnflags, SF_CAMERA_INSTANT_TURN))
+		if (FBitSet(pev->spawnflags, SF_CAMERA_INSTANT_INITIAL_TURN))
 		{
 			Vector vecAnglesGoal = UTIL_VecToAngles( m_hTarget->pev->origin - pev->origin );
 			vecAnglesGoal.x = -vecAnglesGoal.x;
@@ -4676,27 +4697,35 @@ void CTriggerCamera::FollowTarget()
 	Vector vecGoal = UTIL_VecToAngles( m_hTarget->pev->origin - pev->origin );
 	vecGoal.x = -vecGoal.x;
 
-	if( pev->angles.y > 360 )
-		pev->angles.y -= 360;
+	if (!FBitSet(pev->spawnflags, SF_CAMERA_INSTANT_FOLLOW_TURN))
+	{
+		if( pev->angles.y > 360 )
+			pev->angles.y -= 360;
 
-	if( pev->angles.y < 0 )
-		pev->angles.y += 360;
+		if( pev->angles.y < 0 )
+			pev->angles.y += 360;
 
-	float dx = vecGoal.x - pev->angles.x;
-	float dy = vecGoal.y - pev->angles.y;
+		float dx = vecGoal.x - pev->angles.x;
+		float dy = vecGoal.y - pev->angles.y;
 
-	if( dx < -180 )
-		dx += 360;
-	if( dx > 180 )
-		dx = dx - 360;
+		if( dx < -180 )
+			dx += 360;
+		if( dx > 180 )
+			dx = dx - 360;
 
-	if( dy < -180 )
-		dy += 360;
-	if( dy > 180 )
-		dy = dy - 360;
+		if( dy < -180 )
+			dy += 360;
+		if( dy > 180 )
+			dy = dy - 360;
 
-	pev->avelocity.x = dx * 40 * 0.01f;
-	pev->avelocity.y = dy * 40 * 0.01f;
+		const float turnSpeed = GetTurnSpeed();
+		pev->avelocity.x = dx * turnSpeed * 0.01f;
+		pev->avelocity.y = dy * turnSpeed * 0.01f;
+	}
+	else
+	{
+		pev->angles = vecGoal;
+	}
 
 	if (!FBitSet(pev->spawnflags, SF_CAMERA_PLAYER_TAKECONTROL) && !FBitSet(pev->spawnflags, SF_CAMERA_DONT_SLOW_DOWN_IF_NOT_FREEZE))
 	{
@@ -4748,6 +4777,15 @@ void CTriggerCamera::Move()
 			pev->movedir = delta.Normalize();
 			m_flStopTime = gpGlobals->time + m_pentPath->GetDelay();
 		}
+	}
+
+	if (pev->spawnflags & SF_CAMERA_INSTANT_MOVE) {
+		if (m_pentPath)
+		{
+			pev->speed = m_targetSpeed;
+			pev->velocity = pev->movedir * pev->speed;
+		}
+		return;
 	}
 
 	if( m_flStopTime > gpGlobals->time )
@@ -5383,7 +5421,7 @@ void CTriggerKillMonster::KillMonster(CBaseEntity *pEntity)
 		if (pev->spawnflags & SF_KILLMONSTER_GIBALWAYS)
 			damageInfo.SetGibPolicy(GIB_ALWAYS);
 		damageInfo.SetMakePureDamageToHealth();
-		pMonster->TakeDamage(pev, pev, damageInfo );
+		pMonster->TakeDamage(pev, pev, damageInfo);
 	}
 }
 
@@ -5633,7 +5671,6 @@ class CTriggerGenewormHit : public CTriggerHurt
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("geneworm"); }
 	float DamageAmount() override {
 		return pev->dmg ? pev->dmg : GetSkillValue("geneworm_dmg_hit");
 	}
@@ -6076,7 +6113,7 @@ public:
 		FACEMODE_ROTATE,
 		FACEMODE_ROTATE_BY_VALUES,
 		FACEMODE_SET_ANGULAR_VELOCITY,
-		FACEMODE_SET_VELOCITY,
+		FACEMODE_SET_ANGLES,
 	};
 };
 LINK_ENTITY_TO_CLASS( motion_thread, CMotionThread )
@@ -6129,13 +6166,28 @@ void CMotionThread::MotionThink()
 
 	Vector vecTemp = g_vecZero;
 	Vector vecOld = g_vecZero;
+	CBaseEntity* pFoundEntity = nullptr;
 
 	if (m_iszPosition)
 	{
 		switch (m_iPosMode)
 		{
 		case POSMODE_SET: // set position
-			if (TryCalcLocus_Position( this, m_hLocus, STRING(m_iszPosition), vecTemp, !m_reportedPosError )) {
+			if (TryCalcLocus_Position( this, m_hLocus, STRING(m_iszPosition), vecTemp, !m_reportedPosError, &pFoundEntity )) {
+
+				if (pFoundEntity && pFoundEntity->pev->movetype == MOVETYPE_PUSH && vecTemp == pFoundEntity->pev->origin)
+				{
+					if (ENTINDEX(pFoundEntity->edict()) >= ENTINDEX(edict()))
+					{
+						float movetime = gpGlobals->frametime;
+						const float thinktime = pFoundEntity->pev->nextthink;
+						if (thinktime < pFoundEntity->pev->ltime + movetime)
+							movetime = Q_max(thinktime - pFoundEntity->pev->ltime, 0.0f);
+
+						vecTemp += pFoundEntity->pev->velocity * movetime;
+					}
+				}
+
 				printAffect("DEBUG: Set origin", m_hTarget->pev->origin, vecTemp);
 				UTIL_AssignOrigin(m_hTarget, vecTemp);
 			}
@@ -6234,7 +6286,7 @@ void CMotionThread::MotionThink()
 			printAffect("DEBUG: Set avelocity", m_hTarget->pev->avelocity, vecTemp);
 			UTIL_SetAvelocity(m_hTarget, vecTemp);
 			break;
-		case FACEMODE_SET_VELOCITY:
+		case FACEMODE_SET_ANGLES:
 		{
 			CBaseEntity *pCalc = UTIL_FindEntityByTargetname(NULL, STRING(m_iszFacing), m_hLocus);
 			if (pCalc != NULL)
@@ -6572,6 +6624,7 @@ void CTriggerChangeClass::Affect(CBaseEntity *pEntity, USE_TYPE useType)
 #define SF_TRIGGER_HURT_REMOTE_CONSTANT 2
 #define SF_TRIGGER_HURT_REMOTE_STARTON 4
 #define SF_TRIGGER_HURT_REMOTE_DO_ARMOR_DAMAGE 8
+#define SF_TRIGGER_HURT_REMOTE_DO_CORPSES 16
 
 #define SF_TRIGGER_HURT_REMOTE_IGNORE_ARMOR 256
 #define SF_TRIGGER_HURT_REMOTE_NO_PUNCH 512
@@ -6714,7 +6767,7 @@ void CTriggerHurtRemote::DoDamage()
 
 void CTriggerHurtRemote::DoDamage(CBaseEntity* pTarget)
 {
-	if (!pTarget->IsAlive())
+	if (!pTarget->IsAlive() && !FBitSet(pev->spawnflags, SF_TRIGGER_HURT_REMOTE_DO_CORPSES))
 		return;
 
 	CBaseEntity* pActivator = m_hActivator;
@@ -6745,16 +6798,14 @@ void CTriggerHurtRemote::DoDamage(CBaseEntity* pTarget)
 			damageInfo.SetNoPunch();
 		damageInfo.noPlayerPush = true;
 
-		const float minHealthThreshold = pev->dmg_save;
-		if (minHealthThreshold > 0) {
-			pTarget->m_healthMinThreshold = minHealthThreshold;
-		}
+		damageInfo.SetHealthFloor(pev->dmg_save);
 
 		entvars_t* pevAttacker = pActivator != 0 ? pActivator->pev : pev;
 		if (FBitSet(pev->spawnflags, SF_TRIGGER_HURT_REMOTE_INSTANT_KILL))
 		{
 			damageInfo.damage = pTarget->pev->health;
 			damageInfo.SetMakePureDamageToHealth();
+			damageInfo.gibCorpse = true;
 			if (!pTarget->IsPlayer())
 				damageInfo.SetGibPolicy(GIB_ALWAYS);
 			pTarget->TakeDamage(pTarget->pev, pevAttacker, damageInfo);
@@ -7849,6 +7900,11 @@ public:
 			pev->message = ALLOC_STRING(pkvd->szValue);
 			pkvd->fHandled = true;
 		}
+		else if (FStrEq(pkvd->szKeyName, "ammocost"))
+		{
+			pev->impulse = atoi(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
 		else
 			CBaseTrigger::KeyValue(pkvd);
 	}
@@ -7878,6 +7934,7 @@ public:
 		CBasePlayer* pPlayer = (CBasePlayer*)pOther;
 		pPlayer->m_ToolSignalBits |= (1 << params->toolIndex);
 		pPlayer->m_UseToolTriggers[params->toolIndex] = edict();
+		pPlayer->m_UseToolAmmoCosts[params->toolIndex] = clamp(pev->impulse, 0, 255);
 	}
 	void EXPORT UseTool(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value)
 	{
@@ -7897,3 +7954,595 @@ public:
 };
 
 LINK_ENTITY_TO_CLASS( trigger_usetool, CTriggerUseTool )
+
+class CTriggerCleanse : public CPointEntity
+{
+public:
+	void KeyValue(KeyValueData *pkvd) override
+	{
+		if (FStrEq(pkvd->szKeyName, "timeddmgtype"))
+		{
+			pev->impulse = atoi(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else
+			CPointEntity::KeyValue(pkvd);
+	}
+
+	void Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value) override
+	{
+		CBasePlayer* pPlayer = g_pGameRules->EffectivePlayer(pActivator);
+		if (pPlayer)
+		{
+			const int cleanseDamageType = pev->impulse == -1 ? (DMG_TIMEBASED & ~DMG_DROWNRECOVER) : pev->impulse;
+			if (FBitSet(cleanseDamageType, DMG_TIMEBASED))
+			{
+				for (int i = 0; i < CDMG_TIMEBASED; i++)
+				{
+					const int dmgTypeBit = DMG_PARALYZE << i;
+					if (!FBitSet(cleanseDamageType, dmgTypeBit))
+						continue;
+
+					pPlayer->m_rgbTimeBasedDamage[i] = 0;
+					pPlayer->m_timeBasedDmgModifiers[i] = 0;
+				}
+				ClearBits(pPlayer->m_bitsDamageType, cleanseDamageType);
+			}
+		}
+		else
+		{
+			ALERT(at_warning, "%s: activator is not a player\n", STRING(pev->classname));
+		}
+	}
+};
+
+LINK_ENTITY_TO_CLASS( trigger_cleanse, CTriggerCleanse )
+
+class CTriggerSafeFall : public CBaseEntity
+{
+public:
+	void Spawn() override
+	{
+		pev->solid = SOLID_TRIGGER;
+		pev->movetype = MOVETYPE_NONE;
+		SET_MODEL(ENT(pev), STRING(pev->model));
+	}
+	void Touch(CBaseEntity *pOther) override
+	{
+		if (!pOther || !pOther->IsPlayer() || FBitSet(pOther->pev->flags, FL_ONGROUND))
+			return;
+		if (!UTIL_IsMasterTriggered(m_sMaster, pOther))
+			return;
+		CBasePlayer* pPlayer = (CBasePlayer*)pOther;
+		pPlayer->m_safeFall = true;
+	}
+	void KeyValue( KeyValueData* pkvd ) override
+	{
+		if (FStrEq(pkvd->szKeyName, "master"))
+		{
+			m_sMaster = ALLOC_STRING(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else
+			CBaseEntity::KeyValue(pkvd);
+	}
+	int ObjectCaps() override { return CBaseEntity::ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
+
+	int Save(CSave &save) override;
+	int Restore(CRestore &restore) override;
+	static  TYPEDESCRIPTION m_SaveData[];
+
+	string_t m_sMaster;
+};
+
+LINK_ENTITY_TO_CLASS( trigger_safe_fall, CTriggerSafeFall )
+
+TYPEDESCRIPTION CTriggerSafeFall::m_SaveData[] =
+{
+	DEFINE_FIELD(CTriggerSafeFall, m_sMaster, FIELD_STRING),
+};
+IMPLEMENT_SAVERESTORE(CTriggerSafeFall, CBaseEntity)
+
+// Trigger that jumps a player to a target point
+class CTriggerJump : public CBaseTrigger
+{
+public:
+	void Spawn() override
+	{
+		Precache();
+		InitTrigger();
+		SetTouch(&CTriggerJump::JumpTouch);
+	}
+	void KeyValue( KeyValueData *pkvd ) override
+	{
+		if (FStrEq(pkvd->szKeyName, "height") )
+		{
+			m_flHeight = atof(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "trigger_on_jump"))
+		{
+			m_triggerOnJump = ALLOC_STRING(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else
+			CBaseTrigger::KeyValue( pkvd );
+	}
+	void Precache() override
+	{
+		RegisterAndPrecacheSoundScript(jumpSelfSoundScript);
+		RegisterAndPrecacheSoundScript(jumpOtherSoundScript);
+	}
+	void EXPORT JumpTouch( CBaseEntity *pOther )
+	{
+		if (FStringNull(pev->target))
+			return;
+
+		if (!CanTouch(pOther->pev))
+			return;
+
+		if (!UTIL_IsMasterTriggered(m_sMaster, pOther))
+			return;
+
+		// Don't touch again immediately
+		if (pOther->m_flTouchedByJumpPad > gpGlobals->time)
+		{
+			m_flTouchedByJumpPad = gpGlobals->time + 0.1f;
+			return;
+		}
+
+		TraceResult tr;
+		float flGravity = g_psv_gravity->value;
+
+		if (pOther->pev->gravity > 0.0f)
+		{
+			flGravity *= pOther->pev->gravity;
+		}
+
+		Vector vecTargetOrg;
+		if (!TryCalcLocus_Position(this, pOther, STRING(pev->target), vecTargetOrg))
+			return;
+
+		float height = m_flHeight;
+		if (height <= 0.0f)
+		{
+			if (vecTargetOrg.z >= pOther->pev->origin.z)
+			{
+				height = vecTargetOrg.z - pOther->pev->origin.z;
+			}
+			else
+			{
+				height = 0;
+			}
+			height += pOther->pev->maxs.z + 16.0f;
+		}
+
+		// get a rough idea of how high to launch
+		Vector vecMidPoint = pOther->pev->origin + (vecTargetOrg - pOther->pev->origin) * 0.5f;
+		vecMidPoint.z = pOther->pev->origin.z + height;
+
+		//DrawBeamLine(vecMidPoint, vecMidPoint + Vector(0,0,16), Color3(255, 255, 0), 20);
+
+		//UTIL_TraceLine(vecMidPoint, vecMidPoint + Vector(0,0,height), ignore_monsters, ENT(pev), &tr);
+		//vecMidPoint = tr.vecEndPos;
+		//vecMidPoint.z -= 15; (subtract so we don't hit the ceiling)
+
+		// How high should we travel to reach the apex
+		float distance1 = (vecMidPoint.z - pOther->pev->origin.z);
+		float distance2 = (vecMidPoint.z - vecTargetOrg.z);
+
+		distance1 = Q_max(distance1, 0.0f);
+		distance2 = Q_max(distance2, 0.0f);
+
+		// How long will it take to travel this distance
+		float time1 = std::sqrt( distance1 / (0.5f * flGravity) );
+		float time2 = std::sqrt( distance2 / (0.5f * flGravity) );
+		if (time1 < 0.1f)
+			return;
+
+		// how hard to launch to get there in time.
+		Vector vecTargetVel = (vecTargetOrg - pOther->pev->origin) / (time1 + time2);
+		vecTargetVel.z = flGravity * time1;
+
+		// don't affect the player again for a bit
+		pOther->m_flTouchedByJumpPad = gpGlobals->time + 0.2f;
+		pOther->pev->velocity = vecTargetVel;
+		ClearBits(pOther->pev->flags, FL_ONGROUND);
+		if ( pOther->IsPlayer() )
+		{
+			((CBasePlayer*)pOther)->SetAnimation( PLAYER_JUMP );
+		}
+
+		EmitSoundScript(jumpSelfSoundScript);
+		pOther->EmitSoundScript(GetSoundScript(jumpOtherSoundScript));
+
+		if (!FStringNull(m_triggerOnJump))
+			FireTargets(STRING(m_triggerOnJump), pOther, this);
+	}
+
+	int Save(CSave &save) override;
+	int Restore(CRestore &restore) override;
+	static  TYPEDESCRIPTION m_SaveData[];
+
+	string_t m_triggerOnJump;
+
+	static const NamedSoundScript jumpSelfSoundScript;
+	static const NamedSoundScript jumpOtherSoundScript;
+};
+
+LINK_ENTITY_TO_CLASS( trigger_jump, CTriggerJump )
+
+TYPEDESCRIPTION CTriggerJump::m_SaveData[] =
+{
+	DEFINE_FIELD(CTriggerJump, m_triggerOnJump, FIELD_STRING),
+};
+IMPLEMENT_SAVERESTORE(CTriggerJump, CBaseTrigger);
+
+const NamedSoundScript CTriggerJump::jumpSelfSoundScript = {
+	CHAN_ITEM,
+	{},
+	"TriggerJump.Self"
+};
+
+const NamedSoundScript CTriggerJump::jumpOtherSoundScript = {
+	CHAN_AUTO,
+	{},
+	"TriggerJump.Other"
+};
+
+class CTriggerSensor : public CPointEntity
+{
+	enum
+	{
+		LINEBLOCKED_NO,
+		LINEBLOCKED_WALLS,
+		LINEBLOCKED_WALLS_GLASS,
+		LINEBLOCKED_WALLS_MONSTERS,
+		LINEBLOCKED_WALLS_MONSTERS_GLASS,
+	};
+	enum
+	{
+		TRACE_TO_ORIGIN,
+		TRACE_TO_CENTER,
+		TRACE_TO_EYES,
+		TRACE_TO_BODY,
+	};
+	enum
+	{
+		SENSE_ALL,
+		SENSE_CLOSEST_ONLY,
+		SENSE_FARTHEST_ONLY
+	};
+	enum
+	{
+		ALIVE_NO = -1,
+		ALIVE_ANY = 0,
+		ALIVE_YES,
+	};
+	enum
+	{
+		TAKE_DAMAGE_NO = -1,
+		TAKE_DAMAGE_ANY = 0,
+		TAKE_DAMAGE_YES,
+		TAKE_DAMAGE_AIMABLE
+	};
+	enum
+	{
+		RELATIONSHIP_ANY,
+		RELATIONSHIP_NEUTRAL,
+		RELATIONSHIP_ENEMY,
+		RELATIONSHIP_ENEMY_OR_NEUTRAL,
+		RELATIONSHIP_ALLY,
+		RELATIONSHIP_ALLY_OR_NEUTRAL
+	};
+public:
+	void KeyValue( KeyValueData *pkvd ) override
+	{
+		if (FStrEq(pkvd->szKeyName, "radius"))
+		{
+			m_radius = atof(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "position"))
+		{
+			m_position = ALLOC_STRING(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "line_blocked"))
+		{
+			m_lineBlocked = atoi(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "trace_to"))
+		{
+			m_traceTo = atoi(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "fire_trigger_policy"))
+		{
+			m_fireTriggerPolicy = atoi(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "alive_filter"))
+		{
+			m_aliveFilter = atoi(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "takedamage_filter"))
+		{
+			m_takeDamageFilter = atoi(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "sensed_master"))
+		{
+			m_sensedMaster = ALLOC_STRING(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "sensed_classname"))
+		{
+			m_sensedClassname = ALLOC_STRING(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "classify"))
+		{
+			m_classify = atoi(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+		else if (FStrEq(pkvd->szKeyName, "relationship_filter"))
+		{
+			m_relationship = atoi(pkvd->szValue);
+			pkvd->fHandled = true;
+		}
+	}
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override
+	{
+		Vector pos = pev->origin;
+		if (!FStringNull(m_position))
+		{
+			if (!TryCalcLocus_Position(this, pActivator, STRING(m_position), pos))
+				return;
+		}
+
+		CBaseEntity* pBestEntity = nullptr;
+		CBaseEntity* pEntity = nullptr;
+
+		float bestDistance = 0.0f;
+		if (m_fireTriggerPolicy == SENSE_CLOSEST_ONLY)
+		{
+			bestDistance = 8192.0f;
+		}
+		else if (m_fireTriggerPolicy == SENSE_FARTHEST_ONLY)
+		{
+			bestDistance = 0.0f;
+		}
+
+		while((pEntity = UTIL_FindEntityInSphere(pEntity, pos, m_radius)) != nullptr)
+		{
+			if (pEntity == this)
+				continue;
+
+			bool passTakeDamageFilter = true;
+			switch (m_takeDamageFilter) {
+			case TAKE_DAMAGE_NO:
+				passTakeDamageFilter = pEntity->pev->takedamage == DAMAGE_NO;
+				break;
+			case TAKE_DAMAGE_YES:
+				passTakeDamageFilter = pEntity->pev->takedamage > DAMAGE_NO;
+				break;
+			case TAKE_DAMAGE_AIMABLE:
+				passTakeDamageFilter = pEntity->pev->takedamage == DAMAGE_AIM;
+				break;
+			default:
+				break;
+			}
+
+			if (!passTakeDamageFilter)
+				continue;
+
+			bool passAliveFilter = true;
+			switch(m_aliveFilter)
+			{
+			case ALIVE_NO:
+				passAliveFilter = pEntity->pev->deadflag != DEAD_NO;
+				break;
+			case ALIVE_YES:
+				passAliveFilter = pEntity->IsFullyAlive();
+				break;
+			}
+
+			if (!passAliveFilter)
+				continue;
+
+			if (!FStringNull(m_sensedClassname))
+			{
+				if (FStringNull(pEntity->pev->classname) || !FStrEq(STRING(m_sensedClassname), STRING(pEntity->pev->classname)))
+				{
+					continue;
+				}
+			}
+			if (m_relationship != RELATIONSHIP_ANY)
+			{
+				const int entityClassify = pEntity->Classify();
+				const int relToEntity = CBaseMonster::IDefaultRelationship(m_classify, entityClassify);
+				const int relToSensor = CBaseMonster::IDefaultRelationship(entityClassify, m_classify);
+
+				bool passedRelationshipFilter = true;
+
+				switch(m_relationship)
+				{
+				case RELATIONSHIP_NEUTRAL:
+					passedRelationshipFilter = relToEntity == R_NO && relToSensor == R_NO;
+					break;
+				case RELATIONSHIP_ENEMY:
+					passedRelationshipFilter = relToEntity >= R_DL || relToSensor >= R_DL;
+					break;
+				case RELATIONSHIP_ENEMY_OR_NEUTRAL:
+					passedRelationshipFilter = relToEntity >= R_NO || relToSensor >= R_NO;
+					break;
+				case RELATIONSHIP_ALLY:
+					passedRelationshipFilter = (relToEntity == R_AL && relToSensor == R_AL) ||
+								(relToEntity == R_AL && relToSensor == R_NO) ||
+								(relToEntity == R_NO && relToSensor == R_AL);
+					break;
+				case RELATIONSHIP_ALLY_OR_NEUTRAL:
+					passedRelationshipFilter = (relToEntity == R_NO && relToSensor == R_NO) ||
+								(relToEntity == R_AL && relToSensor == R_AL) ||
+								(relToEntity == R_AL && relToSensor == R_NO) ||
+								(relToEntity == R_NO && relToSensor == R_AL);
+					break;
+				default:
+					break;
+				}
+
+				if (!passedRelationshipFilter)
+					continue;
+			}
+
+			if (!FStringNull(m_sensedMaster))
+			{
+				if (!UTIL_IsMasterTriggered(m_sensedMaster, pEntity))
+					continue;
+			}
+
+			IGNORE_MONSTERS ignoreMonsters = dont_ignore_monsters;
+			IGNORE_GLASS ignoreGlass = dont_ignore_glass;
+			bool doTrace = false;
+
+			switch(m_lineBlocked)
+			{
+			case LINEBLOCKED_WALLS:
+				ignoreMonsters = ignore_monsters;
+				ignoreGlass = ignore_glass;
+				doTrace = true;
+				break;
+			case LINEBLOCKED_WALLS_GLASS:
+				ignoreMonsters = ignore_monsters;
+				ignoreGlass = dont_ignore_glass;
+				doTrace = true;
+				break;
+			case LINEBLOCKED_WALLS_MONSTERS:
+				ignoreMonsters = dont_ignore_monsters;
+				ignoreGlass = ignore_glass;
+				doTrace = true;
+				break;
+			case LINEBLOCKED_WALLS_MONSTERS_GLASS:
+				ignoreMonsters = dont_ignore_monsters;
+				ignoreGlass = dont_ignore_glass;
+				doTrace = true;
+				break;
+			default:
+				break;
+			}
+
+			Vector endPos = pEntity->pev->origin;
+			switch(m_traceTo)
+			{
+			case TRACE_TO_CENTER:
+				endPos = pEntity->Center();
+				break;
+			case TRACE_TO_EYES:
+				endPos = pEntity->EyePosition();
+				break;
+			case TRACE_TO_BODY:
+				endPos = pEntity->BodyTarget(pos);
+				break;
+			}
+
+			bool shouldProceed;
+
+			if (doTrace)
+			{
+				TraceResult tr;
+				UTIL_TraceLine(pos, endPos, ignoreMonsters, ignoreGlass, pEntity->edict(), &tr);
+				shouldProceed = tr.flFraction == 1.0f;
+			}
+			else
+			{
+				shouldProceed = true;
+			}
+
+			if (shouldProceed)
+			{
+				switch(m_fireTriggerPolicy)
+				{
+				case SENSE_CLOSEST_ONLY:
+				{
+					const float distance = (endPos - pos).Length();
+					if (distance < bestDistance)
+					{
+						bestDistance = distance;
+						pBestEntity = pEntity;
+					}
+				}
+					break;
+				case SENSE_FARTHEST_ONLY:
+				{
+					const float distance = (endPos - pos).Length();
+					if (distance >= bestDistance)
+					{
+						bestDistance = distance;
+						pBestEntity = pEntity;
+					}
+				}
+					break;
+				default:
+				{
+					//ALERT(at_console, "%s: found: %s\n", STRING(pev->classname), STRING(pEntity->pev->classname));
+					if (!FStringNull(pev->target))
+					{
+						FireTargets(STRING(pev->target), pEntity, this);
+					}
+				}
+					break;
+				}
+			}
+		}
+
+		if (pBestEntity)
+		{
+			//ALERT(at_console, "%s: found best entity: %s\n", STRING(pev->classname), STRING(pBestEntity->pev->classname));
+			if (!FStringNull(pev->target))
+			{
+				FireTargets(STRING(pev->target), pBestEntity, this);
+			}
+		}
+	}
+
+	int DefaultClassify() override {
+		return m_classify;
+	}
+
+	int Save( CSave &save ) override;
+	int Restore( CRestore &restore ) override;
+	static TYPEDESCRIPTION m_SaveData[];
+
+	float m_radius;
+	string_t m_position;
+	int m_lineBlocked;
+	int m_traceTo;
+	int m_fireTriggerPolicy;
+	int m_aliveFilter;
+	int m_takeDamageFilter;
+	string_t m_sensedMaster;
+	string_t m_sensedClassname;
+	int m_classify;
+	int m_relationship;
+};
+
+LINK_ENTITY_TO_CLASS( trigger_sensor, CTriggerSensor )
+
+TYPEDESCRIPTION CTriggerSensor::m_SaveData[] =
+{
+	DEFINE_FIELD(CTriggerSensor, m_radius, FIELD_FLOAT),
+	DEFINE_FIELD(CTriggerSensor, m_position, FIELD_STRING),
+	DEFINE_FIELD(CTriggerSensor, m_lineBlocked, FIELD_INTEGER),
+	DEFINE_FIELD(CTriggerSensor, m_traceTo, FIELD_INTEGER),
+	DEFINE_FIELD(CTriggerSensor, m_fireTriggerPolicy, FIELD_INTEGER),
+	DEFINE_FIELD(CTriggerSensor, m_aliveFilter, FIELD_INTEGER),
+	DEFINE_FIELD(CTriggerSensor, m_takeDamageFilter, FIELD_INTEGER),
+	DEFINE_FIELD(CTriggerSensor, m_sensedMaster, FIELD_STRING),
+	DEFINE_FIELD(CTriggerSensor, m_sensedClassname, FIELD_STRING),
+	DEFINE_FIELD(CTriggerSensor, m_classify, FIELD_INTEGER),
+	DEFINE_FIELD(CTriggerSensor, m_relationship, FIELD_INTEGER),
+};
+IMPLEMENT_SAVERESTORE(CTriggerSensor, CPointEntity);

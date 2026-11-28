@@ -199,7 +199,7 @@ int HudSpriteRenderer::VidInit() {
 			average_scale = sqrtf(0.5f * (x_scale * x_scale + y_scale * y_scale));
 
 			float doubleScale = average_scale * 2.0f;
-			float rounded = floor(doubleScale + 0.5f);
+			float rounded = std::floor(doubleScale + 0.5f);
 			average_scale = rounded / 2.0f;
 		}
 	}
@@ -238,6 +238,39 @@ void HudSpriteRenderer::SPR_SetInternal(HSPRITE hPic, int r, int g, int b) {
 	sprite_color.r = r;
 	sprite_color.g = g;
 	sprite_color.b = b;
+}
+
+void HudSpriteRenderer::SPR_DrawAuto(HSPRITE hPic, int r, int g, int b, int x, int y, const wrect_t *prc, int frame) {
+	const model_t* model = gEngfuncs.GetSpritePointer(hPic);
+	if (model->type == mod_sprite)
+	{
+		const msprite_t* spriteDef = (const msprite_t*)model->cache.data;
+		if (spriteDef)
+		{
+			switch(spriteDef->texFormat)
+			{
+			case SPR_INDEXALPHA:
+				SPR_Set(hPic, r, g, b);
+				if (IsCustomScale()) {
+					SPR_DrawInternal(frame, x, y, -1.0f, -1.0f, prc, kRenderTransAlpha);
+				} else {
+					::SPR_DrawHoles(frame, x, y, prc);
+				}
+				break;
+			case SPR_ALPHTEST:
+				SPR_Set(hPic, r, g, b);
+				if (IsCustomScale()) {
+					SPR_DrawInternal(frame, x, y, -1.0f, -1.0f, prc, kRenderTransTexture);
+				} else {
+					::SPR_DrawHoles(frame, x, y, prc);
+				}
+				break;
+			default:
+				SPR_DrawAdditive(hPic, r, g, b, x, y, prc, frame);
+				break;
+			}
+		}
+	}
 }
 
 void HudSpriteRenderer::SPR_DrawAdditive(int frame, int x, int y, const wrect_t *prc) {
@@ -344,5 +377,11 @@ HudSpriteRenderer& HudSpriteRenderer::RelativeScale(float multiplier)
 		currentScale = cachedHudScale * multiplier;
 	else
 		currentScale = 1.0f;
+	return *this;
+}
+
+HudSpriteRenderer& HudSpriteRenderer::AbsoluteScale(float scale)
+{
+	currentScale = scale;
 	return *this;
 }

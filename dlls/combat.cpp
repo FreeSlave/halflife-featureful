@@ -41,6 +41,7 @@
 #include "global_models.h"
 #include "clamp.h"
 #include "combattext.h"
+#include "graphic_debug.h"
 
 extern DLL_GLOBAL Vector		g_vecAttackDir;
 
@@ -132,124 +133,149 @@ void CGib::SpawnStickyGibs( entvars_t *pevVictim, Vector vecOrigin, int cGibs )
 	}
 }
 
-void CGib::SpawnHeadGib( entvars_t *pevVictim, const Visual* visual )
+void CGib::SpawnHeadGib( entvars_t *pevVictim, const Visual& gibVisual )
 {
-	CGib *pGib = GetClassPtr( (CGib *)NULL );
-
-	pGib->SpawnGib( "models/hgibs.mdl", visual );// throw one head
-
-	pGib->pev->body = 0;
-
-	if( pevVictim )
-	{
-		pGib->pev->origin = pevVictim->origin + pevVictim->view_ofs;
-
-		edict_t *pentPlayer = FIND_CLIENT_IN_PVS( pGib->edict() );
-
-		if( RANDOM_LONG( 0, 100 ) <= 5 && pentPlayer )
-		{
-			// 5% chance head will be thrown at player's face.
-			entvars_t *pevPlayer;
-
-			pevPlayer = VARS( pentPlayer );
-			pGib->pev->velocity = ( ( pevPlayer->origin + pevPlayer->view_ofs ) - pGib->pev->origin ).Normalize() * 300.0f;
-			pGib->pev->velocity.z += 100.0f;
-		}
-		else
-		{
-			pGib->pev->velocity = Vector( RANDOM_FLOAT( -100.0f, 100.0f ), RANDOM_FLOAT( -100.0f, 100.0f ), RANDOM_FLOAT( 200.0f, 300.0f ) );
-		}
-
-		pGib->pev->avelocity.x = RANDOM_FLOAT( 100.0f, 200.0f );
-		pGib->pev->avelocity.y = RANDOM_FLOAT( 100.0f, 300.0f );
-
-		// copy owner's blood color
-		pGib->m_bloodColor = ( CBaseEntity::Instance( pevVictim ) )->BloodColor();
-
-		if( pevVictim->health > -50 )
-		{
-			pGib->pev->velocity = pGib->pev->velocity * 0.7f;
-		}
-		else if( pevVictim->health > -200 )
-		{
-			pGib->pev->velocity = pGib->pev->velocity * 2.0f;
-		}
-		else
-		{
-			pGib->pev->velocity = pGib->pev->velocity * 4.0f;
-		}
-	}
-	pGib->LimitVelocity();
+	EntTemplate::GibInfo gibInfo;
+	gibInfo.count = 1;
+	gibInfo.bodyRange = {0, 0};
+	gibInfo.flyAway = EntTemplate::GibInfo::FLY_AWAY_RANDOM;
+	gibInfo.position = EntTemplate::GibInfo::POSITION_HEAD;
+	gibInfo.throwAtPlayerChance = 0.05f;
+	SpawnGibsByGibInfo(pevVictim, gibVisual, gibInfo);
 }
 
-void CGib::SpawnHumanGibs(entvars_t *pevVictim, int cGibs, const Visual* visual)
+void CGib::SpawnHumanGibs(entvars_t *pevVictim, int cGibs, const Visual& gibVisual)
 {
-	SpawnRandomGibs( pevVictim, cGibs, "models/hgibs.mdl", HUMAN_GIB_COUNT, 1, visual ); // start at one to avoid throwing random amounts of skulls (0th gib)
+	EntTemplate::GibInfo gibInfo;
+	gibInfo.count = cGibs;
+	gibInfo.bodyRange = {1, HUMAN_GIB_COUNT};
+	SpawnGibsByGibInfo(pevVictim, gibVisual, gibInfo); // start at one to avoid throwing random amounts of skulls (0th gib)
 }
 
-void CGib::SpawnRandomGibs(entvars_t *pevVictim, int cGibs, const char* gibModel, int gibBodiesNum , int startGibIndex, const Visual* visual)
+void CGib::SpawnHumanGibs(entvars_t *pevVictim, int cGibs)
 {
-	int cSplat;
+	Visual visual;
+	visual.SetModel("models/hgibs.mdl");
+	SpawnHumanGibs(pevVictim, cGibs, visual);
+}
 
-	for( cSplat = 0; cSplat < cGibs; cSplat++ )
+void CGib::SpawnRandomGibs(entvars_t *pevVictim, int cGibs, const Visual& gibVisual)
+{
+	EntTemplate::GibInfo gibInfo;
+	gibInfo.count = cGibs;
+	SpawnGibsByGibInfo(pevVictim, gibVisual, gibInfo);
+}
+
+void CGib::SpawnGibsByGibInfo(entvars_t *pevVictim, const Visual& mainGibVisual, const EntTemplate::GibInfo &gibInfo)
+{
+	int gibCount = RandomizeNumberFromRange(gibInfo.count);
+
+	Visual visual = gibInfo.visual;
+	visual.CompleteFrom(mainGibVisual);
+
+	const int bloodColor = gibInfo.bloodColor.has_value() ? *gibInfo.bloodColor : (pevVictim ? (CBaseEntity::Instance(pevVictim))->BloodColor() : DONT_BLEED);
+
+	for (int i = 0; i < gibCount; ++i)
 	{
-		CGib *pGib = GetClassPtr( (CGib *)NULL );
-		pGib->SpawnGib( gibModel, visual );
-		if (gibBodiesNum <= 0)
+		CGib *pGib = GetClassPtr((CGib *)nullptr);
+		pGib->SpawnGib(nullptr, &visual);
+
+		int startBodyIndex = gibInfo.bodyRange.min;
+		int endBodyIndex = gibInfo.bodyRange.max;
+
+		if (gibInfo.bodyRange.max < 0)
 		{
-			gibBodiesNum = MODEL_FRAMES(pGib->pev->modelindex);
+			const int gibBodiesNum = MODEL_FRAMES(pGib->pev->modelindex);
 			if (gibBodiesNum == 0)
-				gibBodiesNum = startGibIndex + 1;
-			startGibIndex = startGibIndex > gibBodiesNum - 1 ? gibBodiesNum - 1 : startGibIndex;
+				endBodyIndex = 0;
+			else
+				endBodyIndex = gibBodiesNum - 1;
+			startBodyIndex = Q_min(startBodyIndex, endBodyIndex);
 		}
-		pGib->pev->body = RANDOM_LONG( startGibIndex, gibBodiesNum - 1 );
+		pGib->pev->body = RandomizeNumberFromRange(startBodyIndex, endBodyIndex);
 
-		if( pevVictim )
+		pGib->m_bloodColor = bloodColor;
+
+		if (pevVictim)
 		{
-			// spawn the gib somewhere in the monster's bounding volume
-			pGib->pev->origin.x = pevVictim->absmin.x + pevVictim->size.x * ( RANDOM_FLOAT( 0.0f, 1.0f ) );
-			pGib->pev->origin.y = pevVictim->absmin.y + pevVictim->size.y * ( RANDOM_FLOAT( 0.0f, 1.0f ) );
-			pGib->pev->origin.z = pevVictim->absmin.z + pevVictim->size.z * ( RANDOM_FLOAT( 0.0f, 1.0f ) ) + 1.0f;	// absmin.z is in the floor because the engine subtracts 1 to enlarge the box
+			switch(gibInfo.position)
+			{
+			case EntTemplate::GibInfo::POSITION_HEAD:
+			{
+				pGib->pev->origin = pevVictim->origin + pevVictim->view_ofs;
+			}
+			break;
+			default:
+			{
+				// spawn the gib somewhere in the monster's bounding volume
+				pGib->pev->origin.x = pevVictim->absmin.x + pevVictim->size.x * ( RANDOM_FLOAT( 0.0f, 1.0f ) );
+				pGib->pev->origin.y = pevVictim->absmin.y + pevVictim->size.y * ( RANDOM_FLOAT( 0.0f, 1.0f ) );
+				pGib->pev->origin.z = pevVictim->absmin.z + pevVictim->size.z * ( RANDOM_FLOAT( 0.0f, 1.0f ) ) + 1.0f;	// absmin.z is in the floor because the engine subtracts 1 to enlarge the box
+			}
+			break;
+			}
 
-			// make the gib fly away from the attack vector
-			pGib->pev->velocity = g_vecAttackDir * -1.0f;
+			edict_t *pentPlayer = nullptr;
+			if (gibInfo.throwAtPlayerChance > 0.0f && RandomizeNumberFromRange(0.0f, 1.0f) <= gibInfo.throwAtPlayerChance && (pentPlayer = FIND_CLIENT_IN_PVS(pGib->edict())))
+			{
+				entvars_t *pevPlayer = VARS(pentPlayer);
+				pGib->pev->velocity = (( pevPlayer->origin + pevPlayer->view_ofs) - pGib->pev->origin ).Normalize() * 300.0f;
+				pGib->pev->velocity.z += 100.0f;
+			}
+			else
+			{
+				switch(gibInfo.flyAway)
+				{
+				case EntTemplate::GibInfo::FLY_AWAY_RANDOM:
+				{
+					pGib->pev->velocity = Vector( RANDOM_FLOAT( -100.0f, 100.0f ), RANDOM_FLOAT( -100.0f, 100.0f ), RANDOM_FLOAT( 200.0f, 300.0f ) );
+				}
+				break;
+				default:
+				{
+					// make the gib fly away from the attack vector
+					pGib->pev->velocity = g_vecAttackDir * -1.0f;
 
-			// mix in some noise
-			pGib->pev->velocity.x += RANDOM_FLOAT( -0.25f, 0.25f );
-			pGib->pev->velocity.y += RANDOM_FLOAT( -0.25f, 0.25f );
-			pGib->pev->velocity.z += RANDOM_FLOAT( -0.25f, 0.25f );
+					// mix in some noise
+					pGib->pev->velocity.x += RANDOM_FLOAT( -0.25f, 0.25f );
+					pGib->pev->velocity.y += RANDOM_FLOAT( -0.25f, 0.25f );
+					pGib->pev->velocity.z += RANDOM_FLOAT( -0.25f, 0.25f );
 
-			pGib->pev->velocity = pGib->pev->velocity * RANDOM_FLOAT( 300.0f, 400.0f );
+					pGib->pev->velocity = pGib->pev->velocity * RANDOM_FLOAT( 300.0f, 400.0f );
+				}
+				break;
+				}
+			}
 
 			pGib->pev->avelocity.x = RANDOM_FLOAT( 100.0f, 200.0f );
 			pGib->pev->avelocity.y = RANDOM_FLOAT( 100.0f, 300.0f );
 
-			// copy owner's blood color
-			pGib->m_bloodColor = ( CBaseEntity::Instance( pevVictim ) )->BloodColor();
-
 			if( pevVictim->health > -50 )
 			{
-				pGib->pev->velocity = pGib->pev->velocity * 0.7f;
+				pGib->pev->velocity *= 0.7f;
 			}
 			else if( pevVictim->health > -200 )
 			{
-				pGib->pev->velocity = pGib->pev->velocity * 2.0f;
+				pGib->pev->velocity *= 2.0f;
 			}
 			else
 			{
-				pGib->pev->velocity = pGib->pev->velocity * 4.0f;
+				pGib->pev->velocity *= 4.0f;
 			}
-
-			pGib->pev->solid = SOLID_BBOX;
-			UTIL_SetSize( pGib->pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
 		}
+
+		//pGib->pev->solid = SOLID_BBOX;
+		//UTIL_SetSize( pGib->pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
 		pGib->LimitVelocity();
 	}
 }
 
-void CGib::SpawnRandomGibs(entvars_t *pevVictim, int cGibs, const char* gibModel, const Visual* visual)
+void CGib::SpawnGibsByDisposition(entvars_t *pevVictim, const Visual& mainGibVisual, const EntTemplate::GibDisposition &gibDisposition)
 {
-	SpawnRandomGibs(pevVictim, cGibs, gibModel, 0, 0, visual);
+	for (const auto& gibInfo : gibDisposition)
+	{
+		SpawnGibsByGibInfo(pevVictim, mainGibVisual, gibInfo);
+	}
 }
 
 extern int gmsgRandomGibs;
@@ -411,7 +437,7 @@ void CGib::LaunchAsProjectile(const ProjectileParameters& params)
 	LaunchAsProjectileImpl(350.0f, params);
 
 	pev->nextthink = gpGlobals->time + 4.0f;
-	m_lifeTime = 25;
+	m_lifeTime = GetSkillValue("gib_life");
 	m_bornTime = gpGlobals->time;
 	SetThink(&CGib::WaitTillLand);
 	SetTouch(&CGib::BounceGibTouch);
@@ -473,16 +499,9 @@ const char* CBaseMonster::DefaultGibModel()
 	} else if (HasAlienGibs()) {
 		return "models/agibs.mdl";
 	}
-	return NULL;
-}
-
-const char* CBaseMonster::GibModel()
-{
-	const char* nonDefaultModel = MyNonDefaultGibModel();
-	if (nonDefaultModel)
-		return nonDefaultModel;
-
-	return DefaultGibModel();
+	// Human and alien gibs are precached by the world so it's ok to skip them.
+	// By the time the monster is spawned the blood color should be set, so HasHumanGibs and HasAlienGibs will return valid results.
+	return nullptr;
 }
 
 int CBaseMonster::DefaultGibCount()
@@ -493,6 +512,20 @@ int CBaseMonster::DefaultGibCount()
 int CBaseMonster::GibCount()
 {
 	return FStringNull(m_gibModel) ? DefaultGibCount() : 4;
+}
+
+const EntTemplate::GibDisposition& CBaseMonster::GibDisposition()
+{
+	if (!FStringNull(m_gibModel))
+	{
+		return CBaseMonster::DefaultGibDisposition(); // no disposition
+	}
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		return entTemplate->GetGibDisposition();
+	}
+	return DefaultGibDisposition();
 }
 
 bool CBaseMonster::IsAlienMonster()
@@ -533,22 +566,30 @@ void CBaseMonster::GibMonster()
 
 	EmitSoundScript(NPC::bodySplatSoundScript);
 
-	const char* gibModel = GibModel();
-	const Visual* gibVisual = MyGibVisual();
-	if (gibModel)
+	Visual gibVisual = MyGibVisual();
+	const EntTemplate::GibDisposition& gibDisposition = GibDisposition();
+
+	if (gibVisual.model)
 	{
 		if (HasHumanGibs())
 		{
 			if( violence_hgibs->value != 0 )
 			{
-				if (FStrEq(gibModel, "models/hgibs.mdl"))
+				if (gibDisposition.empty())
 				{
-					CGib::SpawnHeadGib(pev, gibVisual);
-					CGib::SpawnHumanGibs(pev, 4, gibVisual);
+					if (FStrEq(gibVisual.model, "models/hgibs.mdl"))
+					{
+						CGib::SpawnHeadGib(pev, gibVisual);
+						CGib::SpawnHumanGibs(pev, 4, gibVisual);
+					}
+					else
+					{
+						CGib::SpawnRandomGibs( pev, GibCount(), gibVisual );
+					}
 				}
 				else
 				{
-					CGib::SpawnRandomGibs( pev, GibCount(), gibModel, gibVisual );
+					CGib::SpawnGibsByDisposition(pev, gibVisual, gibDisposition);
 				}
 			}
 			gibbed = true;
@@ -557,13 +598,27 @@ void CBaseMonster::GibMonster()
 		{
 			if( violence_agibs->value != 0 )
 			{
-				CGib::SpawnRandomGibs( pev, GibCount(), gibModel, gibVisual );
+				if (gibDisposition.empty())
+				{
+					CGib::SpawnRandomGibs( pev, GibCount(), gibVisual );
+				}
+				else
+				{
+					CGib::SpawnGibsByDisposition(pev, gibVisual, gibDisposition);
+				}
 			}
 			gibbed = true;
 		}
 		else
 		{
-			CGib::SpawnRandomGibs( pev, GibCount(), gibModel, gibVisual );
+			if (gibDisposition.empty())
+			{
+				CGib::SpawnRandomGibs( pev, GibCount(), gibVisual );
+			}
+			else
+			{
+				CGib::SpawnGibsByDisposition(pev, gibVisual, gibDisposition);
+			}
 			gibbed = true;
 		}
 	}
@@ -755,12 +810,6 @@ Activity CBaseMonster::GetDeathActivity()
 Activity CBaseMonster::GetSmallFlinchActivity()
 {
 	Activity	flinchActivity;
-	// BOOL		fTriedDirection;
-	//float		flDot;
-
-	// fTriedDirection = false;
-	UTIL_MakeVectors( pev->angles );
-	//flDot = DotProduct( gpGlobals->v_forward, g_vecAttackDir * -1.0f );
 
 	switch( m_LastHitGroup )
 	{
@@ -987,9 +1036,9 @@ void CBaseEntity::SUB_FadeOut()
 
 extern int gmsgCombatText;
 
-bool CBaseEntity::ApplyDamageToHealth(float flDamage, entvars_t *pevAttacker)
+bool CBaseEntity::ApplyDamageToHealth(const DamageInfo& damageInfo, entvars_t *pevAttacker, TakeDamageResult& result)
 {
-	BeforeApplyDamageToHealth(flDamage);
+	BeforeApplyDamageToHealth(damageInfo.damage);
 
 	if (pevAttacker && pevAttacker != pev && FBitSet(pevAttacker->flags, FL_CLIENT))
 	{
@@ -1007,7 +1056,7 @@ bool CBaseEntity::ApplyDamageToHealth(float flDamage, entvars_t *pevAttacker)
 		}
 		MESSAGE_BEGIN(MSG_ONE, gmsgCombatText, pos, pevAttacker);
 		WRITE_VECTOR(pos);
-		WRITE_LONG(flDamage * 100);
+		WRITE_LONG(damageInfo.damage * 100);
 		WRITE_BYTE(textType);
 		MESSAGE_END();
 	}
@@ -1015,22 +1064,28 @@ bool CBaseEntity::ApplyDamageToHealth(float flDamage, entvars_t *pevAttacker)
 	const float healthBeforeDamage = pev->health;
 
 	// do the damage
-	pev->health -= flDamage;
+	pev->health -= damageInfo.damage;
 
-	if (m_healthMinThreshold > 0 && pev->health < m_healthMinThreshold)
+	if (damageInfo.healthFloor > 0.0f && pev->health < damageInfo.healthFloor)
 	{
 		if (IsPlayer())
 		{
-			pev->health = Q_max((int)m_healthMinThreshold, 1);
+			pev->health = Q_max((int)damageInfo.healthFloor, 1);
 		}
 		else
 		{
-			pev->health = Q_max(m_healthMinThreshold, 1.0f);
-			pev->health = Q_min(healthBeforeDamage, pev->health);
+			pev->health = Q_max(damageInfo.healthFloor, 1.0f);
 		}
-		m_healthMinThreshold = 0.0f;
+		pev->health = Q_min(healthBeforeDamage, pev->health);
+		result.SetDeathPrevented();
 	}
-	return pev->health < healthBeforeDamage;
+	if (pev->health < healthBeforeDamage)
+	{
+		result.SetTookDamageToHealth();
+		m_lastHurtTime = gpGlobals->time;
+		return true;
+	}
+	return false;
 }
 
 //=========================================================
@@ -1100,7 +1155,7 @@ void CGib::BounceGibTouch( CBaseEntity *pOther )
 
 		if( m_material != matNone && RANDOM_LONG( 0, 2 ) == 0 )
 		{
-			float zvel = fabs( pev->velocity.z );
+			float zvel = std::fabs( pev->velocity.z );
 			float volume = 0.8f * Q_min( 1.0f, zvel / 450.0f );
 
 			CGib::EmitMaterialSound(this, m_material, volume);
@@ -1152,7 +1207,7 @@ void CGib::Spawn()
 
 void CGib::Precache()
 {
-	PrecacheMyModel(nullptr);
+	PrecacheEntityResources();
 	PrecacheMaterialSounds(this, m_material);
 }
 
@@ -1170,7 +1225,7 @@ void CGib::SpawnGib( const char *szGibModel, const Visual* visual )
 	//pev->solid = SOLID_SLIDEBOX;/// hopefully this will fix the VELOCITY TOO LOW crap
 	pev->classname = MAKE_STRING( "gib" );
 
-	ApplyVisual(visual, szGibModel);
+	ApplyVisual(visual, szGibModel, 0);
 
 	UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
 
@@ -1361,9 +1416,6 @@ TakeDamageResult CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *p
 
 	PainReaction(damageInfo);
 
-	//!!!LATER - make armor consideration here!
-	float flTake = damageInfo.damage;
-
 	// set damage type sustained
 	m_bitsDamageType |= damageInfo.type;
 
@@ -1384,7 +1436,7 @@ TakeDamageResult CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *p
 		if( pevInflictor )
 			pev->dmg_inflictor = ENT( pevInflictor );
 
-		pev->dmg_take += flTake;
+		pev->dmg_take += damageInfo.damage;
 
 		// check for godmode or invincibility
 		if( pev->flags & FL_GODMODE )
@@ -1405,16 +1457,12 @@ TakeDamageResult CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *p
 		}
 	}
 
-	AddScoreForDamage(pevAttacker, this, flTake);
+	AddScoreForDamage(pevAttacker, this, damageInfo.damage);
 
-	if ((m_MonsterState == MONSTERSTATE_SCRIPT && takeDamagePolicy == SCRIPT_TAKE_DAMAGE_POLICY_NONLETHAL) || damageInfo.nonLethal)
-		SetNonLethalHealthThreshold();
+	if ((m_MonsterState == MONSTERSTATE_SCRIPT && takeDamagePolicy == SCRIPT_TAKE_DAMAGE_POLICY_NONLETHAL))
+		damageInfo.SetNonLethal();
 
-	if (ApplyDamageToHealth(flTake, pevAttacker))
-	{
-		takeDamageResult.SetTookDamageToHealth();
-		m_lastHurtTime = gpGlobals->time;
-	}
+	ApplyDamageToHealth(damageInfo, pevAttacker, takeDamageResult);
 
 	// HACKHACK Don't kill monsters in a script.  Let them break their scripts first
 	if( m_MonsterState == MONSTERSTATE_SCRIPT )
@@ -1431,6 +1479,11 @@ TakeDamageResult CBaseMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *p
 		{
 			SetConditions( bits_COND_LIGHT_DAMAGE );
 			takeDamageResult.SetGotLightDamage();
+		}
+
+		if (m_pCine && damageInfo.damage > 0 && FBitSet(m_pCine->pev->spawnflags, SF_SCRIPT_ALLOW_TAKEDAMAGE_TRIGGER))
+		{
+			m_bForceTakeDamageTriggerCondition = true;
 		}
 
 		if (pev->health <= 0.0f && m_pCine && m_pCine->m_interruptionPolicy != SCRIPT_INTERRUPTION_POLICY_ONLY_DEATH && !m_pCine->CanInterrupt())
@@ -1508,7 +1561,7 @@ void CBaseMonster::ReactToDamage( entvars_t *pevInflictor, entvars_t *pevAttacke
 	}
 }
 
-void CBaseMonster::PainReaction(const DamageInfo &damageInfo)
+void CBaseEntity::PainReaction(const DamageInfo &damageInfo)
 {
 	PainSoundRule painSoundRule = DefaultPainSoundRule();
 
@@ -1559,7 +1612,7 @@ TakeDamageResult CBaseMonster::DeadTakeDamage( entvars_t *pevInflictor, entvars_
 	takeDamageResult.SetWasAlreadyDead();
 
 	// kill the corpse if enough damage was done to destroy the corpse and the damage is of a type that is allowed to destroy the corpse.
-	if( damageInfo.type & DMG_GIB_CORPSE )
+	if( (damageInfo.type & DMG_GIB_CORPSE) || damageInfo.gibCorpse )
 	{
 		if( pev->health <= damageInfo.damage )
 		{
@@ -1568,7 +1621,7 @@ TakeDamageResult CBaseMonster::DeadTakeDamage( entvars_t *pevInflictor, entvars_
 			return takeDamageResult.SetKilledResult(killedResult).SetTookDamageToHealth();
 		}
 		// Accumulate corpse gibbing damage, so you can gib with multiple hits
-		pev->health -= damageInfo.damage * 0.1f;
+		pev->health -= damageInfo.damage * GetSkillValue("dead_takedamage_factor");
 		takeDamageResult.SetTookDamageToHealth();
 	}
 
@@ -1646,11 +1699,39 @@ void CBaseMonster::SetLeapAttackJumpFromTemplate(LeapAttackJumpParams& params)
 	if (entTemplate)
 	{
 		const EntTemplate::LeapAttack& attack = entTemplate->GetLeapAttack();
-		if (attack.maxJumpDistance > 0.0f)
-			params.maxJumpDistance = attack.maxJumpDistance;
+		if (attack.maxJumpSpeed > 0.0f)
+			params.maxJumpSpeed = attack.maxJumpSpeed;
 		if (attack.maxJumpHeight > 0.0f)
 			params.maxJumpHeight = attack.maxJumpHeight;
 	}
+}
+
+bool CBaseMonster::CanDoLeapForChase(const Vector& vecTarget)
+{
+	LeapAttackJumpParams jumpParams = GetDefaultLeapAttackJump();
+	SetLeapAttackJumpFromTemplate(jumpParams);
+
+	Vector distance = vecTarget - pev->origin;
+
+	if (distance.IsLength2DLessThan(jumpParams.maxJumpSpeed * 0.5f))
+	{
+		return true;
+	}
+	else
+	{
+		distance = distance.Normalize() * jumpParams.maxJumpSpeed * 0.5f;
+		distance.z = 0;
+		TraceResult tr;
+
+		Vector pos = pev->origin + distance;
+		pos.z = Q_min(pev->origin.z, vecTarget.z);
+
+		const Vector bottom = pos - Vector(0,0,jumpParams.maxJumpHeight);
+		UTIL_TraceLine(pos, bottom, ignore_monsters, edict(), &tr);
+		//DrawBeamLine(pos, bottom, Color3(255, 255, 0), 20);
+		return tr.flFraction < 1.0f;
+	}
+	return false;
 }
 
 void CBaseMonster::LaunchLeapAttack(const LeapAttackJumpParams& params)
@@ -1670,7 +1751,7 @@ void CBaseMonster::LaunchLeapAttack(const LeapAttackJumpParams& params)
 		// How fast does the headcrab need to travel to reach that height given gravity?
 		float height = m_hEnemy->pev->origin.z + m_hEnemy->pev->view_ofs.z - pev->origin.z;
 		height = clamp(height, 16.0f, params.maxJumpHeight);
-		float speed = sqrt( 2 * gravity * height );
+		float speed = std::sqrt( 2 * gravity * height );
 		float time = speed / gravity;
 
 		// Scale the sideways velocity to get there at the right time
@@ -1683,15 +1764,15 @@ void CBaseMonster::LaunchLeapAttack(const LeapAttackJumpParams& params)
 		// Don't jump too far/fast
 		float distance = vecJumpDir.Length();
 
-		if (distance > params.maxJumpDistance)
+		if (distance > params.maxJumpSpeed)
 		{
-			vecJumpDir *= params.maxJumpDistance / distance;
+			vecJumpDir *= params.maxJumpSpeed / distance;
 		}
 	}
 	else
 	{
 		// jump hop, don't care where
-		vecJumpDir = Vector( gpGlobals->v_forward.x, gpGlobals->v_forward.y, gpGlobals->v_up.z ) * params.maxJumpDistance * (7.0f / 13.0f);
+		vecJumpDir = Vector( gpGlobals->v_forward.x, gpGlobals->v_forward.y, gpGlobals->v_up.z ) * params.maxJumpSpeed * (7.0f / 13.0f);
 	}
 
 	pev->velocity = vecJumpDir;
@@ -1792,6 +1873,11 @@ void CBaseMonster::LeapAttackTouch(CBaseEntity* pOther)
 		pev->velocity.y *= 0.5f;
 	}
 
+	RestoreTouchAfterLeapAttack();
+}
+
+void CBaseMonster::RestoreTouchAfterLeapAttack()
+{
 	SetTouch(nullptr);
 }
 
@@ -1804,71 +1890,6 @@ void CBaseMonster::LeapAttackTouch(CBaseEntity* pOther)
 // Used for many contact-range melee attacks. Bites, claws, etc.
 //=========================================================
 extern cvar_t npc_trace_hull_attack_retry;
-extern cvar_t npc_vanilla_kick_behavior;
-
-bool CBaseMonster::SetTraceHullAttackParamsFromTemplate(int eventIndex, TraceHullAttackParams& params)
-{
-	const EntTemplate* entTemplate = GetMyEntTemplate();
-	if (entTemplate)
-	{
-		const EntTemplate::TraceHullAttack* attack = entTemplate->GetTraceHullAttackForEvent(eventIndex);
-		if (attack)
-		{
-			if (attack->distance)
-			{
-				params.distance = *attack->distance;
-			}
-			if (attack->height)
-			{
-				if (attack->heightIsFactor)
-					params.height = pev->size.z * *attack->height;
-				else
-					params.height = *attack->height;
-			}
-
-			attack->punchAngle.UpdateVector(params.punchAngle);
-
-			{
-				const EntTemplate::TraceHullAttack::Knock& knock = attack->knock;
-				if (knock.forward)
-				{
-					params.knockForward = *knock.forward;
-				}
-				if (knock.right)
-				{
-					params.knockRight = *knock.right;
-				}
-				if (knock.up)
-				{
-					params.knockUp = *knock.up;
-				}
-				if (!indeterminate(knock.playerOnly))
-				{
-					params.knockPlayerOnly = (bool)knock.playerOnly;
-				}
-			}
-
-			ApplyDamageInfoPatch(params.damageInfo, attack->damageInfo);
-
-			if (!indeterminate(attack->spawnBlood))
-			{
-				params.spawnBlood = (bool)attack->spawnBlood;
-			}
-
-			if (!attack->hitSoundScript.empty())
-			{
-				params.hitSoundScript = attack->hitSoundScript.c_str();
-			}
-			if (!attack->missSoundScript.empty())
-			{
-				params.missSoundScript = attack->missSoundScript.c_str();
-			}
-
-			return true;
-		}
-	}
-	return false;
-}
 
 std::pair<TraceResult, Vector> CBaseMonster::CheckTraceHullAttack( const TraceHullAttackParams& params, float height, const Vector& aimAngles )
 {
@@ -1903,6 +1924,11 @@ CBaseEntity* CBaseMonster::PerformTraceHullAttack(const TraceHullAttackParams& p
 	CBaseEntity *pHurt = nullptr;
 	CBaseEntity* pHurtTry = nullptr;
 	std::pair<TraceResult, Vector> trAndVec;
+
+	if (params.soundScript && params.soundScriptChance > 0.0f && (params.soundScriptChance >= 1.0f || RANDOM_FLOAT(0.0f, 1.0f) <= params.soundScriptChance))
+	{
+		EmitSoundScript(params.soundScript);
+	}
 
 	// check if we're trying to hit enemy on top of our head
 	if (m_hEnemy != 0 && m_IdealMonsterState != MONSTERSTATE_SCRIPT && IsEntityOnTopOfAnother(m_hEnemy, this))
@@ -1939,7 +1965,7 @@ CBaseEntity* CBaseMonster::PerformTraceHullAttack(const TraceHullAttackParams& p
 		fixed_vector<float, 5> heights;
 		heights.push_back(params.height ? *params.height : myHeight * 0.5f);
 
-		if (params.allowRetry && npc_trace_hull_attack_retry.value && params.damageInfo.damage > 0)
+		if (params.allowRetry && (npc_trace_hull_attack_retry.value || pev->movetype == MOVETYPE_FLY) && params.damageInfo.damage > 0)
 		{
 			heights.push_back(0.75f * myHeight);
 			if (params.height)
@@ -1995,22 +2021,7 @@ CBaseEntity* CBaseMonster::PerformTraceHullAttack(const TraceHullAttackParams& p
 		}
 		else
 		{
-			if (FBitSet(pHurt->pev->flags, FL_MONSTER|FL_CLIENT))
-				applyKnock = true;
-			else if (pHurt->pev->movetype == MOVETYPE_PUSHSTEP)
-				applyKnock = true;
-			else if (npc_vanilla_kick_behavior.value == 0)
-			{
-				applyKnock = m_MonsterState == MONSTERSTATE_SCRIPT && FClassnameIs(pHurt->pev, "func_door_rotating");
-			}
-			else if (npc_vanilla_kick_behavior.value >= 2)
-			{
-				applyKnock = m_MonsterState == MONSTERSTATE_SCRIPT;
-			}
-			else if (npc_vanilla_kick_behavior.value > 0)
-			{
-				applyKnock = true;
-			}
+			applyKnock = pHurt->IsKnockableByTraceHullAttack(m_MonsterState == MONSTERSTATE_SCRIPT);
 		}
 
 		if (applyKnock)
@@ -2041,24 +2052,12 @@ CBaseEntity* CBaseMonster::PerformTraceHullAttack(const TraceHullAttackParams& p
 //=========================================================
 bool CBaseMonster::FInViewCone( CBaseEntity *pEntity )
 {
-	Vector2D	vec2LOS;
-	float	flDot;
-
 	UTIL_MakeVectors( pev->angles );
 
-	vec2LOS = ( pEntity->pev->origin - pev->origin ).Make2D();
-	vec2LOS.NormalizeInPlace();
+	Vector2D vec2LOS = ( pEntity->pev->origin - pev->origin ).Make2D().Normalize();
+	float flDot = DotProduct( vec2LOS, gpGlobals->v_forward.Make2D() );
 
-	flDot = DotProduct( vec2LOS, gpGlobals->v_forward.Make2D() );
-
-	if( flDot > m_flFieldOfView )
-	{
-		return true;
-	}
-	else
-	{
-		return false;
-	}
+	return flDot > CurrentFieldOfView();
 }
 
 //=========================================================
@@ -2066,26 +2065,14 @@ bool CBaseMonster::FInViewCone( CBaseEntity *pEntity )
 // the caller's forward view cone. The dot product is performed
 // in 2d, making the view cone infinitely tall. 
 //=========================================================
-bool CBaseMonster::FInViewCone( Vector *pOrigin )
+bool CBaseMonster::FInViewCone( const Vector& origin )
 {
-	Vector2D	vec2LOS;
-	float		flDot;
-
 	UTIL_MakeVectors( pev->angles );
 
-	vec2LOS = ( *pOrigin - pev->origin ).Make2D();
-	vec2LOS.NormalizeInPlace();
+	Vector2D vec2LOS = (origin - pev->origin).Make2D().Normalize();
+	float flDot = DotProduct( vec2LOS, gpGlobals->v_forward.Make2D() );
 
-	flDot = DotProduct( vec2LOS, gpGlobals->v_forward.Make2D() );
-
-	if( flDot > m_flFieldOfView )
-	{
-		return true;
-	}
-	else
-	{
-		return false;
-	}
+	return flDot > CurrentFieldOfView();
 }
 
 //=========================================================

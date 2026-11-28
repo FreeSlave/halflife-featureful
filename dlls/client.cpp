@@ -179,7 +179,9 @@ void ClientKill( edict_t *pEntity )
 
 	// have the player kill themself
 	pev->health = 0;
+	pl->m_inSuicide = true;
 	pl->Killed( pev, pev, GIB_NEVER );
+	pl->m_inSuicide = false;
 
 	//pev->modelindex = g_ulModelIndexPlayer;
 	//pev->frags -= 2;		// extra penalty
@@ -213,10 +215,8 @@ void ClientPutInServer( edict_t *pEntity )
 	pPlayer->pev->iuser2 = 0;
 }
 
-#if !NO_VOICEGAMEMGR
 #include "voice_gamemgr.h"
 extern CVoiceGameMgr g_VoiceGameMgr;
-#endif
 
 //// HOST_SAY
 // String comes in as
@@ -316,11 +316,9 @@ void Host_Say( edict_t *pEntity, int teamonly )
 
 		if( !( client->IsNetClient() ) )	// Not a client ? (should never be true)
 			continue;
-#if !NO_VOICEGAMEMGR
 		// can the receiver hear the sender? or has he muted him?
 		if( g_VoiceGameMgr.PlayerHasBlockedPlayer( client, player ) )
 			continue;
-#endif
 		if( !player->IsObserver() && teamonly && g_pGameRules->PlayerRelationship( client, CBaseEntity::Instance( pEntity ) ) != GR_TEAMMATE )
 			continue;
 
@@ -817,9 +815,9 @@ void ClientCommand( edict_t *pEntity )
 			pPlayer->CloseMessageBox(atoi(CMD_ARGV(1)));
 		}
 	}
-	else if ( FStrEq( pcmd, "make_start_following" ) || FStrEq( pcmd, "make_stop_following" ) )
+	else if ( FStrEq(pcmd, "make_start_following") || FStrEq(pcmd, "request_start_following") || FStrEq(pcmd, "make_stop_following") || FStrEq(pcmd, "request_stop_following") )
 	{
-		const bool startFollowing = FStrEq( pcmd, "make_start_following" );
+		const bool startFollowing = FStrEq(pcmd, "make_start_following") || FStrEq(pcmd, "request_start_following");
 
 		if (CanRunCheatCommand(pev))
 		{
@@ -883,8 +881,32 @@ void ClientCommand( edict_t *pEntity )
 			{
 				ClientPrint(&pEntity->v, HUD_PRINTCONSOLE, "noclip OFF\n");
 				pev->movetype = MOVETYPE_WALK;
+				pev->velocity = g_vecZero;
 				g_engfuncs.pfnSetPhysicsKeyValue( pEntity, "ncf", "0" );
 			}
+		}
+	}
+	else if ( FStrEq(pcmd, "toggle_frozen" ) )
+	{
+		if (CanRunCheatCommand(pev))
+		{
+			if (FBitSet(pev->flags, FL_FROZEN))
+			{
+				ClearBits(pev->flags, FL_FROZEN);
+				ClientPrint(pev, HUD_PRINTCONSOLE, "UNFROZEN\n");
+			}
+			else
+			{
+				SetBits(pev->flags, FL_FROZEN);
+				ClientPrint(pev, HUD_PRINTCONSOLE, "FROZEN\n");
+			}
+		}
+	}
+	else if ( FStrEq(pcmd, "reset_screenfade" ) )
+	{
+		if (CanRunCheatCommand(pev))
+		{
+			UTIL_ScreenFade(pPlayer, Vector{}, 0, 0, 0, 0, true);
 		}
 	}
 	else if( g_pGameRules->ClientCommand( GetClassPtr( (CBasePlayer *)pev ), pcmd ) )
@@ -2010,6 +2032,7 @@ int GetWeaponData( struct edict_s *player, struct weapon_data_s *info )
 					item->m_flNextSecondaryAttack	= Q_max( gun->m_flNextSecondaryAttack, -0.001f );
 					item->m_fInReload		= gun->m_fInReload;
 					item->m_fInSpecialReload	= gun->m_fInSpecialReload;
+					item->m_flNextReload	= Q_max( gun->m_flNextReloadSubstitute, -0.001f );
 					item->fuser1			= Q_max( gun->pev->fuser1, -0.001f );
 					gun->GetWeaponData(*item);
 

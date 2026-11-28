@@ -28,14 +28,12 @@
 #include	"scripted.h"
 #include	"game.h"
 #include	"bullsquid.h"
+#include	"followingmonster.h"
 #include	"common_soundscripts.h"
 #include	"visuals_utils.h"
 
 const NamedVisual sharedTinySpitVisual = BuildVisual("Bullsquid.TinySpitBase")
 		.Model("sprites/tinyspit.spr");
-
-// Slow big poisonous ball as alternative range attack for bullsquid
-#define FEATURE_BULLSQUID_TOXICSPIT 1
 
 #define		SQUID_SPRINT_DIST	256.0f // how close the squid has to get before starting to sprint and refusing to swerve
 
@@ -44,7 +42,7 @@ const NamedVisual sharedTinySpitVisual = BuildVisual("Bullsquid.TinySpitBase")
 //=========================================================
 enum
 {
-	SCHED_SQUID_HURTHOP = LAST_COMMON_SCHEDULE + 1,
+	SCHED_SQUID_HURTHOP = LAST_FOLLOWINGMONSTER_SCHEDULE + 1,
 	SCHED_SQUID_SMELLFOOD,
 	SCHED_SQUID_SEECRAB,
 	SCHED_SQUID_EAT,
@@ -57,7 +55,7 @@ enum
 //=========================================================
 enum 
 {
-	TASK_SQUID_HOPTURN = LAST_COMMON_TASK + 1
+	TASK_SQUID_HOPTURN = LAST_FOLLOWINGMONSTER_TASK + 1
 };
 
 //=========================================================
@@ -89,7 +87,7 @@ void CSquidSpit::Spawn()
 
 void CSquidSpit::Precache()
 {
-	RegisterVisualAsMineOwn(spitVisual);
+	PrecacheEntityResourcesWithOwnVisual(spitVisual);
 	RegisterAndPrecacheSoundScript(spitTouchSoundScript, NPC::spitTouchSoundScript);
 	RegisterAndPrecacheSoundScript(spitHitSoundScript, NPC::spitHitSoundScript);
 	RegisterVisual(fleckVisual);// client side spittle.
@@ -210,7 +208,7 @@ void CSquidToxicSpit::Spawn()
 
 void CSquidToxicSpit::Precache()
 {
-	RegisterVisualAsMineOwn(toxicSpitVisual);
+	PrecacheEntityResourcesWithOwnVisual(toxicSpitVisual);
 
 	RegisterAndPrecacheSoundScript(acidSoundScript);
 	RegisterAndPrecacheSoundScript(spithitSoundScript);
@@ -344,11 +342,13 @@ void CSquidToxicSpit::LaunchAsProjectile(const ProjectileParameters& params)
 //=========================================================
 // CBullsquid
 //=========================================================
-class CBullsquid : public CBaseMonster
+class CBullsquid : public CFollowingMonster
 {
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/bullsquid.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("bullsquid_health"); }
 	void SetYawSpeed() override;
 	int  DefaultISoundMask() override;
 	int  DefaultClassify() override;
@@ -358,9 +358,12 @@ public:
 	void PainSound() override;
 	void DeathSound() override;
 	void AlertSound() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
 	virtual void AttackSound(bool bigSpit);
 	void StartTask(Task_t *pTask) override;
 	void RunTask(Task_t *pTask) override;
+	bool FCanCheckAttacks() override;
 	bool CheckMeleeAttack1(float flDot, float flDist) override;
 	bool CheckMeleeAttack2(float flDot, float flDist) override;
 	bool CheckRangeAttack1(float flDot, float flDist) override;
@@ -368,6 +371,7 @@ public:
 	bool FValidateHintType(short sHint) override;
 	Schedule_t *GetSchedule() override;
 	Schedule_t *GetScheduleOfType(int Type) override;
+	int DefaultChaseEnemyFailedPolicy() override { return CHASE_ENEMY_FAILED_FAIL; }
 	TakeDamageResult TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo) override;
 	int IRelationship(CBaseEntity *pTarget) override;
 	int IgnoreConditions() override;
@@ -390,6 +394,7 @@ public:
 
 	float m_flNextSpitTime;// last time the bullsquid used the spit attack.
 	float m_flNextHopTime;
+	bool m_nextRangeAttackIsLong;
 
 	static const NamedSoundScript idleSoundScript;
 	static const NamedSoundScript alertSoundScript;
@@ -399,6 +404,8 @@ public:
 	static const NamedSoundScript attackSoundScript;
 	static const NamedSoundScript attackToxicSoundScript;
 	static const NamedSoundScript biteSoundScript;
+	static constexpr const char* useSoundScript = "Bullsquid.Use";
+	static constexpr const char* unuseSoundScript = "Bullsquid.UnUse";
 
 	static const NamedVisual tinySpitVisual;
 	static const NamedVisual toxicTinySpitVisual;
@@ -413,7 +420,7 @@ TYPEDESCRIPTION	CBullsquid::m_SaveData[] =
 	DEFINE_FIELD( CBullsquid, m_flNextHopTime, FIELD_TIME ),
 };
 
-IMPLEMENT_SAVERESTORE( CBullsquid, CBaseMonster )
+IMPLEMENT_SAVERESTORE( CBullsquid, CFollowingMonster )
 
 #define SQUID_ATTN_IDLE	1.5f
 
@@ -479,7 +486,7 @@ const NamedVisual CBullsquid::toxicTinySpitVisual = BuildVisual::Spray("Bullsqui
 //=========================================================
 int CBullsquid::IgnoreConditions()
 {
-	int iIgnore = CBaseMonster::IgnoreConditions();
+	int iIgnore = CFollowingMonster::IgnoreConditions();
 
 	if (gpGlobals->time - m_lastHurtTime <= 20.0f)
 	{
@@ -509,7 +516,7 @@ int CBullsquid::IRelationship( CBaseEntity *pTarget )
 		return R_NO;
 	}
 
-	return CBaseMonster::IRelationship( pTarget );
+	return CFollowingMonster::IRelationship( pTarget );
 }
 
 //=========================================================
@@ -533,7 +540,12 @@ TakeDamageResult CBullsquid::TakeDamage( entvars_t *pevInflictor, entvars_t *pev
 		}
 	}
 
-	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, damageInfo );
+	return CFollowingMonster::TakeDamage( pevInflictor, pevAttacker, damageInfo );
+}
+
+bool CBullsquid::FCanCheckAttacks()
+{
+	return m_nextRangeAttackIsLong || CFollowingMonster::FCanCheckAttacks();
 }
 
 //=========================================================
@@ -541,17 +553,27 @@ TakeDamageResult CBullsquid::TakeDamage( entvars_t *pevInflictor, entvars_t *pev
 //=========================================================
 bool CBullsquid::CheckRangeAttack1( float flDot, float flDist )
 {
+	float maxDist = 784.0f;
+	float maxHeightDifference = 256.0f;
+	if (m_nextRangeAttackIsLong)
+	{
+		maxDist *= 3.0f;
+		maxHeightDifference *= 2.0f;
+		m_nextRangeAttackIsLong = false;
+		//ALERT(at_console, "CheckRangeAttack1: maxDist is %g; dist is %g. flDot: %g\n", maxDist, flDist, flDot);
+	}
+
 	if( IsMoving() && flDist >= 512.0f )
 	{
 		// squid will far too far behind if he stops running to spit at this distance from the enemy.
 		return false;
 	}
 
-	if( flDist > 64.0f && flDist <= 784.0f && flDot >= 0.5f && gpGlobals->time >= m_flNextSpitTime )
+	if( flDist > 64.0f && flDist <= maxDist && flDot >= 0.5f && gpGlobals->time >= m_flNextSpitTime )
 	{
 		if( m_hEnemy != 0 )
 		{
-			if( fabs( pev->origin.z - m_hEnemy->pev->origin.z ) > 256.0f )
+			if( std::fabs( pev->origin.z - m_hEnemy->pev->origin.z ) > maxHeightDifference )
 			{
 				// don't try to spit at someone up really high or down really low.
 				return false;
@@ -672,6 +694,16 @@ void CBullsquid::AlertSound()
 	EmitSoundScript(alertSoundScript);
 }
 
+bool CBullsquid::PlayUseSentence()
+{
+	return EmitSoundScript(useSoundScript);
+}
+
+bool CBullsquid::PlayUnUseSentence()
+{
+	return EmitSoundScript(unuseSoundScript);
+}
+
 //=========================================================
 // SetYawSpeed - allows each sequence to have a different
 // turn rate associated with it.
@@ -725,14 +757,12 @@ void CBullsquid::HandleAnimEvent( MonsterEvent_t *pEvent )
 				const Vector vecSpitDir = SpitAtEnemy(vecSpitOrigin, dirRandomDeviation, &distanceToEnemy);
 
 				bool toxicSpit = false;
-#if FEATURE_BULLSQUID_TOXICSPIT
 				if (GetSkillValue("bullsquid_toxicity") > 0.0f && RANDOM_LONG(0,1))
 				{
 					if (distanceToEnemy < 400) {
 						toxicSpit = true;
 					}
 				}
-#endif
 
 				// do stuff for this event.
 				AttackSound(toxicSpit);
@@ -817,7 +847,7 @@ void CBullsquid::HandleAnimEvent( MonsterEvent_t *pEvent )
 			}
 			break;
 		default:
-			CBaseMonster::HandleAnimEvent( pEvent );
+			CFollowingMonster::HandleAnimEvent( pEvent );
 	}
 }
 
@@ -828,22 +858,23 @@ void CBullsquid::Spawn()
 {
 	Precache();
 
-	SetMyModel( "models/bullsquid.mdl" );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
 	pev->effects = 0;
-	SetMyHealth( GetSkillValue("bullsquid_health") );
+	SetMyHealth();
 	SetMyFieldOfView(0.2f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState = MONSTERSTATE_NONE;
+	SetMySquadCapabilities();
 	SetMyCanOpenDoors(false);
 
 	m_fCanThreatDisplay = true;
 	m_flNextSpitTime = gpGlobals->time;
 
-	MonsterInit();
+	FollowingMonsterInit();
 }
 
 //=========================================================
@@ -851,13 +882,11 @@ void CBullsquid::Spawn()
 //=========================================================
 void CBullsquid::Precache()
 {
-	PrecacheMyModel( "models/bullsquid.mdl" );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	UTIL_PrecacheOther("squidspit", GetProjectileOverrides());
-#if FEATURE_BULLSQUID_TOXICSPIT
-	UTIL_PrecacheOther("squidtoxicspit", GetProjectileOverrides()); // toxic spit projectile
-#endif
+	if (GetSkillValue("bullsquid_toxicity") > 0.0f)
+		UTIL_PrecacheOther("squidtoxicspit", GetProjectileOverrides());
 
 	RegisterVisual(tinySpitVisual);
 	RegisterVisual(toxicTinySpitVisual);
@@ -873,6 +902,9 @@ void CBullsquid::Precache()
 	RegisterAndPrecacheSoundScript(attackSoundScript);
 	RegisterAndPrecacheSoundScript(attackToxicSoundScript);
 	RegisterAndPrecacheSoundScript(biteSoundScript);
+
+	RegisterAndPrecacheSoundScript(useSoundScript, idleSoundScript);
+	RegisterAndPrecacheSoundScript(unuseSoundScript, alertSoundScript);
 }
 
 //=========================================================
@@ -902,7 +934,7 @@ void CBullsquid::AttackSound( bool bigSpit )
 void CBullsquid::RunAI()
 {
 	// first, do base class stuff
-	CBaseMonster::RunAI();
+	CFollowingMonster::RunAI();
 
 	if( pev->skin != 0 )
 	{
@@ -1182,13 +1214,16 @@ DEFINE_CUSTOM_SCHEDULES( CBullsquid )
 	slSquidVictoryDance
 };
 
-IMPLEMENT_CUSTOM_SCHEDULES( CBullsquid, CBaseMonster )
+IMPLEMENT_CUSTOM_SCHEDULES( CBullsquid, CFollowingMonster )
 
 //=========================================================
 // GetSchedule 
 //=========================================================
 Schedule_t *CBullsquid::GetSchedule()
 {
+	if (ShouldCoverFromDanger())
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+
 	switch( m_MonsterState )
 	{
 	case MONSTERSTATE_ALERT:
@@ -1197,6 +1232,10 @@ Schedule_t *CBullsquid::GetSchedule()
 			{
 				return GetScheduleOfType( SCHED_SQUID_HURTHOP );
 			}
+
+			Schedule_t* regenSchedule = GetRegenerationSchedule();
+			if (regenSchedule)
+				return regenSchedule;
 
 			if( HasConditions( bits_COND_ENEMY_DEAD ) && pev->health < pev->max_health )
 			{
@@ -1207,7 +1246,7 @@ Schedule_t *CBullsquid::GetSchedule()
 			{
 				CSound *pSound = PBestScent();
 				
-				if( pSound && ( !FInViewCone( &pSound->m_vecOrigin ) || !FVisible( pSound->m_vecOrigin ) ) )
+				if( pSound && ( !FInViewCone( pSound->m_vecOrigin ) || !FVisible( pSound->m_vecOrigin ) ) )
 				{
 					// scent is behind or occluded
 					return GetScheduleOfType( SCHED_SQUID_SNIFF_AND_EAT );
@@ -1257,7 +1296,7 @@ Schedule_t *CBullsquid::GetSchedule()
 			{
 				CSound *pSound = PBestScent();
 
-				if( pSound && ( !FInViewCone( &pSound->m_vecOrigin ) || !FVisible( pSound->m_vecOrigin ) ) )
+				if( pSound && ( !FInViewCone( pSound->m_vecOrigin ) || !FVisible( pSound->m_vecOrigin ) ) )
 				{
 					// scent is behind or occluded
 					return GetScheduleOfType( SCHED_SQUID_SNIFF_AND_EAT );
@@ -1289,7 +1328,7 @@ Schedule_t *CBullsquid::GetSchedule()
 			break;
 	}
 
-	return CBaseMonster::GetSchedule();
+	return CFollowingMonster::GetSchedule();
 }
 
 //=========================================================
@@ -1323,9 +1362,14 @@ Schedule_t *CBullsquid::GetScheduleOfType( int Type )
 	case SCHED_VICTORY_DANCE:
 		return slSquidVictoryDance;
 		break;
+	case SCHED_CHASE_ENEMY_FAILED:
+		m_flNextSpitTime = gpGlobals->time;
+		if (RANDOM_LONG(0,1))
+			m_nextRangeAttackIsLong = true;
+		break;
 	}
 
-	return CBaseMonster::GetScheduleOfType( Type );
+	return CFollowingMonster::GetScheduleOfType( Type );
 }
 
 //=========================================================
@@ -1342,7 +1386,7 @@ void CBullsquid::StartTask( Task_t *pTask )
 	case TASK_MELEE_ATTACK2:
 		{
 			EmitSoundScript(attackGrowlSoundScript);
-			CBaseMonster::StartTask( pTask );
+			CFollowingMonster::StartTask( pTask );
 			break;
 		}
 	case TASK_SQUID_HOPTURN:
@@ -1374,7 +1418,7 @@ void CBullsquid::StartTask( Task_t *pTask )
 		}
 	default:
 		{
-			CBaseMonster::StartTask( pTask );
+			CFollowingMonster::StartTask( pTask );
 			break;
 		}
 	}
@@ -1400,7 +1444,7 @@ void CBullsquid::RunTask( Task_t *pTask )
 		}
 	default:
 		{
-			CBaseMonster::RunTask( pTask );
+			CFollowingMonster::RunTask( pTask );
 			break;
 		}
 	}
@@ -1435,7 +1479,7 @@ MONSTERSTATE CBullsquid::GetIdealState()
 			break;
 	}
 
-	m_IdealMonsterState = CBaseMonster::GetIdealState();
+	m_IdealMonsterState = CFollowingMonster::GetIdealState();
 
 	return m_IdealMonsterState;
 }
@@ -1458,6 +1502,7 @@ class CDeadBullsquid : public CDeadMonster
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/bullsquid.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("bullsquid_health")/2; }
 	int	DefaultClassify() override { return	CLASS_ALIEN_MONSTER; }
 
 	const char* getPos(int pos) const override;
@@ -1472,7 +1517,7 @@ LINK_ENTITY_TO_CLASS( monster_bullchicken_dead, CDeadBullsquid )
 
 void CDeadBullsquid::Spawn()
 {
-	SpawnHelper(BLOOD_COLOR_YELLOW, GetSkillValue("bullsquid_health")/2);
+	SpawnHelper(BLOOD_COLOR_YELLOW);
 	MonsterInitDead();
 	pev->frame = 255;
 }

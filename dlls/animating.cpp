@@ -34,6 +34,7 @@ TYPEDESCRIPTION	CBaseAnimating::m_SaveData[] =
 	DEFINE_FIELD( CBaseAnimating, m_flLastEventCheck, FIELD_TIME ),
 	DEFINE_FIELD( CBaseAnimating, m_fSequenceFinished, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CBaseAnimating, m_fSequenceLoops, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CBaseAnimating, m_minAnimEventFrame, FIELD_INTEGER ),
 };
 
 IMPLEMENT_SAVERESTORE( CBaseAnimating, CBaseDelay )
@@ -84,7 +85,7 @@ int CBaseAnimating::LookupActivity( int activity )
 		const EntTemplate* entTemplate = GetMyEntTemplate();
 		if (entTemplate)
 		{
-			const EntTemplate::ActiveRegeneration regen = entTemplate->GetActiveRegenerationRules();
+			const EntTemplate::ActiveRegeneration& regen = entTemplate->GetActiveRegenerationRules();
 			if (!regen.sequence.empty())
 			{
 				int sequence = LookupSequence(regen.sequence.c_str());
@@ -93,6 +94,26 @@ int CBaseAnimating::LookupActivity( int activity )
 			}
 		}
 		return LookupRegenerationActivity();
+	}
+	else if (activity == ACT_JUMP)
+	{
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate)
+		{
+			const EntTemplate::Jumping& jumping = entTemplate->GetJumping();
+			if (jumping.startSequence.has_value())
+			{
+				if (jumping.startSequence->empty())
+				{
+					return CBaseAnimating::LookupJumpActivity();
+				}
+				else
+				{
+					return LookupSequence(jumping.startSequence->c_str());
+				}
+			}
+		}
+		return LookupJumpActivity();
 	}
 
 	return ::LookupActivity( pmodel, pev, activity );
@@ -118,6 +139,21 @@ int CBaseAnimating::LookupSequence( const char *label )
 	void *pmodel = GET_MODEL_PTR( ENT( pev ) );
 
 	return ::LookupSequence( pmodel, label );
+}
+
+const char *CBaseAnimating::GetSequenceName( int iSequence )
+{
+	if (iSequence == -1)
+	{
+		return nullptr;
+	}
+
+	void* pmodel = GET_MODEL_PTR(edict());
+
+	if (!pmodel)
+		return nullptr;
+
+	return ::GetSequenceName( pmodel, iSequence );
 }
 
 //=========================================================
@@ -155,12 +191,8 @@ void CBaseAnimating::DispatchAnimEvents( float flInterval )
 	MonsterEvent_t	event;
 
 	void *pmodel = GET_MODEL_PTR( ENT( pev ) );
-
-	if( !pmodel )
-	{
-		ALERT( at_aiconsole, "Gibbed %s is thinking!\n", STRING(pev->classname) );
+	if (!pmodel)
 		return;
-	}
 
 	float flStart, flEnd;
 	if (anim_dispatch_fix.value)
@@ -273,13 +305,6 @@ int CBaseAnimating::FindTransition( int iEndingSequence, int iGoalSequence, int 
 	return ::FindTransition( pmodel, iEndingSequence, iGoalSequence, piDir );
 }
 
-//=========================================================
-//=========================================================
-void CBaseAnimating::GetAutomovement( Vector &origin, Vector &angles, float flInterval )
-{
-
-}
-
 void CBaseAnimating::SetBodygroup( int iGroup, int iValue )
 {
 	::SetBodygroup( GET_MODEL_PTR( ENT( pev ) ), pev, iGroup, iValue );
@@ -310,10 +335,10 @@ void CBaseAnimating::SetSequenceBox()
 		float yaw = pev->angles.y * ( M_PI_F / 180.0f );
 
 		Vector xvector, yvector;
-		xvector.x = cos( yaw );
-		xvector.y = sin( yaw );
-		yvector.x = -sin( yaw );
-		yvector.y = cos( yaw );
+		xvector.x = std::cos( yaw );
+		xvector.y = std::sin( yaw );
+		yvector.x = -std::sin( yaw );
+		yvector.y = std::cos( yaw );
 		Vector bounds[2];
 
 		bounds[0] = mins;
@@ -377,10 +402,10 @@ bool CBaseAnimating::SetSequenceSafeBox(float minHalfSide, float forcedHalfSide)
 		float yaw = pev->angles.y * (M_PI_F / 180.0f);
 
 		Vector xvector, yvector;
-		xvector.x = cos(yaw);
-		xvector.y = sin(yaw);
-		yvector.x = -sin(yaw);
-		yvector.y = cos(yaw);
+		xvector.x = std::cos(yaw);
+		xvector.y = std::sin(yaw);
+		yvector.x = -std::sin(yaw);
+		yvector.y = std::cos(yaw);
 		Vector bounds[2];
 
 		bounds[0] = mins;

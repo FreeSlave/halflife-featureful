@@ -94,12 +94,13 @@
 		6 : "Opaque + Concave Fix"
 	]
 	light_origin(string) : "Light Origin Target"
+	_minlight(string) : "Minimum light level"
 ]
 
 @BaseClass = ZHLT_point
 [
 	_fade(string) : "ZHLT Fade" : "1.0"
-	_falloff(choices) : "ZHLT Falloff" : 0 =
+	_falloff(choices) : "ZHLT Falloff (removed in VHLT)" : 0 =
 	[
 		0 : "Default"
 		1 : "Inverse Linear"
@@ -157,7 +158,151 @@
 	ent_template(string): "Entity template" : : "A template name from templates/entities.json"
 ]
 
-@BaseClass size(-16 -16 0, 16 16 32) color(0 0 200) base(Targetname, TargetOnPickup, Delay, Appearflags, Angles, Global, Scalable, CustomObjectHint, EntityTemplate) = Pickup
+@BaseClass = EntityEffects
+[
+	effects(choices) : "Effects" =
+	[
+		0 : "No effects"
+		16 : "Invert light (take light from ceiling)"
+		1024 : "Don't reflect in env_mirror"
+		2048 : "Model is always bright"
+	]
+]
+
+@BaseClass = Colormap
+[
+	colormap(choices) : "Colormap (for colormapable models)" =
+	[
+		0 : "Red top, red bottom"
+		5120 : "Red top, orange bottom"
+		10240 : "Red top, yellow bottom"
+		17920 : "Red top, green bottom"
+		28160 : "Red top, light green bottom"
+		33280 : "Red top, light blue bottom"
+		40960 : "Red top, blue bottom"
+		51200 : "Red top, purple bottom"
+		57600 : "Red top, pink bottom"
+
+		20 : "Orange top, red bottom"
+		5140 : "Orange top, orange bottom"
+		10260 : "Orange top, yellow bottom"
+		17940 : "Orange top, green bottom"
+		28180 : "Orange top, light green bottom"
+		33300 : "Orange top, light blue bottom"
+		40980 : "Orange top, blue bottom"
+		51220 : "Orange top, purple bottom"
+		57620 : "Orange top, pink bottom"
+
+		40 : "Yellow top, red bottom"
+		5160 : "Yellow top, orange bottom"
+		10280 : "Yellow top, yellow bottom"
+		17960 : "Yellow top, green bottom"
+		28200 : "Yellow top, light green bottom"
+		33320 : "Yellow top, light blue bottom"
+		41000 : "Yellow top, blue bottom"
+		51240 : "Yellow top, purple bottom"
+		57640 : "Yellow top, pink bottom"
+
+		70 : "Green top, red bottom"
+		5190 : "Green top, orange bottom"
+		10310 : "Green top, yellow bottom"
+		17990 : "Green top, green bottom"
+		28230 : "Green top, light green bottom"
+		33350 : "Green top, light blue bottom"
+		41030 : "Green top, blue bottom"
+		51270 : "Green top, purple bottom"
+		57670 : "Green top, pink bottom"
+
+		110 : "Light green top, red bottom"
+		5230 : "Light green top, orange bottom"
+		10350 : "Light green top, yellow bottom"
+		18030 : "Light green top, green bottom"
+		28270 : "Light green top, light green bottom"
+		33390 : "Light green top, light blue bottom"
+		41070 : "Light green top, blue bottom"
+		51310 : "Light green top, purple bottom"
+		57710 : "Light green top, pink bottom"
+
+		130 : "Light blue top, red bottom"
+		5250 : "Light blue top, orange bottom"
+		10370 : "Light blue top, yellow bottom"
+		18050 : "Light blue top, green bottom"
+		28290 : "Light blue top, light green bottom"
+		33410 : "Light blue top, light blue bottom"
+		41090 : "Light blue top, blue bottom"
+		51330 : "Light blue top, purple bottom"
+		57730 : "Light blue top, pink bottom"
+
+		160 : "Blue top, red bottom"
+		5280 : "Blue top, orange bottom"
+		10400 : "Blue top, yellow bottom"
+		18080 : "Blue top, green bottom"
+		28320 : "Blue top, light green bottom"
+		33440 : "Blue top, light blue bottom"
+		38560 : "Blue top, blue bottom"
+		51360 : "Blue top, purple bottom"
+		57760 : "Blue top, pink bottom"
+
+		200 : "Purple top, red bottom"
+		5320 : "Purple top, orange bottom"
+		10440 : "Purple top, yellow bottom"
+		18120 : "Purple top, green bottom"
+		28360 : "Purple top, light green bottom"
+		33480 : "Purple top, light blue bottom"
+		41160 : "Purple top, blue bottom"
+		51400 : "Purple top, purple bottom"
+		57800 : "Purple top, pink bottom"
+
+		225 : "Pink top, red bottom"
+		5345 : "Pink top, orange bottom"
+		10465 : "Pink top, yellow bottom"
+		18145 : "Pink top, green bottom"
+		28385 : "Pink top, light green bottom"
+		33505 : "Pink top, light blue bottom"
+		41185 : "Pink top, blue bottom"
+		51425 : "Pink top, purple bottom"
+		57825 : "Pink top, pink bottom"
+	]
+]
+
+@BaseClass = RenderFieldsUnset
+[
+	renderfx(choices) :"Render FX" : : "Gives objects special render effects. Think of it as modifying whatever the Render Mode puts out. The options are as follows:" =
+	[
+		0: "Normal"
+		1: "Slow Pulse"
+		2: "Fast Pulse"
+		3: "Slow Wide Pulse"
+		4: "Fast Wide Pulse"
+		9: "Slow Strobe"
+		10: "Fast Strobe"
+		11: "Faster Strobe"
+		12: "Slow Flicker"
+		13: "Fast Flicker"
+		5: "Slow Fade Away"
+		6: "Fast Fade Away"
+		7: "Slow Become Solid"
+		8: "Fast Become Solid"
+		14: "Constant Glow"
+		15: "Distort"
+		16: "Hologram (Distort + fade)"
+		18: "Explode/Bulge Sideways"
+		19: "Glow Shell"
+	]
+	rendermode(choices) : "Render Mode" : : "Controls the type of rendering that is used for an object. Options are:" =
+	[
+		0: "Normal"
+		1: "Color"
+		2: "Texture"
+		3: "Glow"
+		4: "Solid"
+		5: "Additive"
+	]
+	renderamt(integer) : "FX Amount (1 - 255)"
+	rendercolor(color255) : "FX Color (R G B)"
+]
+
+@BaseClass size(-16 -16 0, 16 16 32) color(0 0 200) base(Targetname, TargetOnPickup, Delay, Appearflags, Angles, Global, Scalable, CustomObjectHint, EntityTemplate, EntityEffects, Colormap, RenderFieldsUnset) = Pickup
 [
 	spawnflags(Flags) =
 	[
@@ -210,6 +355,7 @@
 		14: "Constant Glow"
 		15: "Distort"
 		16: "Hologram (Distort + fade)"
+		18: "Explode/Bulge Sideways"
 		19: "Glow Shell"
 	]
 ]
@@ -266,18 +412,7 @@
 	]
 ]
 
-@BaseClass = EntityEffects
-[
-	effects(choices) : "Effects" =
-	[
-		0 : "No effects"
-		16 : "Invert light (take light from ceiling)"
-		1024 : "Don't reflect in env_mirror"
-		2048 : "Model is always bright"
-	]
-]
-
-@BaseClass base(Targetname,RenderFields,Appearflags,Angles,Sequence,BloodColor,EntityEffects) = DeadMonster
+@BaseClass base(Targetname,RenderFields,Appearflags,Angles,Sequence,BloodColor,EntityEffects,Colormap) = DeadMonster
 [
 	health(string) : "Custom Health"
 	model(studio) : "Custom Model"
@@ -598,6 +733,11 @@
 	]
 ]
 
+@BaseClass = StandGroundRange
+[
+	standgroundrange(string) : "Stand Ground Range"
+]
+
 @BaseClass base(TalkMonster) = Civilian
 [
 ]
@@ -606,6 +746,7 @@
 [
 	spawnflags(Flags) =
 	[
+		4 : "Wait For Trigger (same as Start Inactive)"
 		8 : "NoWreckage"	: 0
 		64 : "Start Inactive" : 0
 	]
@@ -682,7 +823,7 @@
 	pattern(string) : "Custom Appearance" : : "Use a string of letters to provide a custom light style. The property allows you to enter a string of letters from a to z, representing brightness. If you entered 'abcdefghihgfedcba' then the light would go from bright to dim and back again and then repeat. Complicating things, to use this feature, you must name the light. However, if you then use a trigger to activate it, then it will behave as a normal light."
 ]
 
-@BaseClass base(Targetname,Global) = Breakable
+@BaseClass base(Targetname, Global) = Breakable
 [
 	target(target_destination) : "Target on break"
 	whenhit(string) : "Trigger when hit (locus = position)"
@@ -761,6 +902,19 @@
 		1 : "This breakable"
 		2 : "My attacker or activator"
 	]
+	damagetype(choices) : "Acceptable Damage Type" =
+	[
+		0 : "Anything"
+		2 : "Bullets"
+		132 : "Melee"
+		2097160 : "Burning"
+		4194320 : "Freezing"
+		64 : "Explosion"
+		256 : "Shock/Electro"
+		512 : "Sonic"
+		1024 : "Energy Beam"
+		1048576 : "Chemical"
+	]
 ]
 
 @BaseClass = BaseLockable
@@ -768,56 +922,56 @@
 	locked_sound(choices) : "Locked Sound" : 0 =
 	[
 		0: "None"
-		2: "Access Denied"
-		8: "Small zap"
-		10: "Buzz"
-		11: "Buzz Off"
-		12: "Latch Locked"
+		2: "Access Denied (buttons/button2.wav)"
+		8: "Small zap (buttons/button8.wav)"
+		10: "Buzz (buttons/button10.wav)"
+		11: "Buzz Off (buttons/button11.wav)"
+		12: "Latch Locked (buttons/latchlocked1.wav)"
 	]
 	unlocked_sound(choices) : "Unlocked Sound" : 0 =
 	[
 		0: "None"
-		1: "Big zap & Warmup"
-		3: "Access Granted"
-		4: "Quick Combolock"
-		5: "Power Deadbolt 1"
-		6: "Power Deadbolt 2"
-		7: "Plunger"
-		8: "Small zap"
-		9: "Keycard Sound"
-		10: "Buzz"
-		13: "Latch Unlocked"
-		14: "Lightswitch"
-		21: "Squeaky"
-		22: "Squeaky Pneumatic"
-		23: "Ratchet Groan"
-		24: "Clean Ratchet"
-		25: "Gas Clunk"
+		1: "Big zap & Warmup (buttons/button1.wav)"
+		3: "Access Granted (buttons/button3.wav)"
+		4: "Quick Combolock (buttons/button4.wav)"
+		5: "Power Deadbolt 1 (buttons/button5.wav)"
+		6: "Power Deadbolt 2 (buttons/button6.wav)"
+		7: "Plunger (buttons/button7.wav)"
+		8: "Small zap (buttons/button8.wav)"
+		9: "Keycard Sound (buttons/button9.wav)"
+		10: "Buzz (buttons/button10.wav)"
+		13: "Latch Unlocked (buttons/latchunlocked1.wav)"
+		14: "Lightswitch (buttons/lightswitch2.wav)"
+		21: "Squeaky (buttons/lever1.wav)"
+		22: "Squeaky Pneumatic (buttons/lever2.wav)"
+		23: "Ratchet Groan (buttons/lever3.wav)"
+		24: "Clean Ratchet (buttons/lever4.wav)"
+		25: "Gas Clunk (buttons/lever5.wav)"
 	]
 	locked_sentence(choices) : "Locked Sentence" : 0 =
 	[
 		0: "None"
-		1: "Gen. Access Denied"
-		2: "Security Lockout"
-		3: "Blast Door"
-		4: "Fire Door"
-		5: "Chemical Door"
-		6: "Radiation Door"
-		7: "Gen. Containment"
-		8: "Maintenance Door"
-		9: "Broken Shut Door"
+		1: "Gen. Access Denied (NA)"
+		2: "Security Lockout (ND)"
+		3: "Blast Door (NF)"
+		4: "Fire Door (NFIRE)"
+		5: "Chemical Door (NCHEM)"
+		6: "Radiation Door (NRAD)"
+		7: "Gen. Containment (NCON)"
+		8: "Maintenance Door (NH)"
+		9: "Broken Shut Door (NG)"
 	]
 	unlocked_sentence(choices) : "Unlocked Sentence" : 0 =
 	[
 		0: "None"
-		1: "Gen. Access Granted"
-		2: "Security Disengaged"
-		3: "Blast Door"
-		4: "Fire Door"
-		5: "Chemical Door"
-		6: "Radiation Door"
-		7: "Gen. Containment"
-		8: "Maintenance area"
+		1: "Gen. Access Granted (EA)"
+		2: "Security Disengaged (ED)"
+		3: "Blast Door (EF)"
+		4: "Fire Door (EFIRE)"
+		5: "Chemical Door (ECHEM)"
+		6: "Radiation Door (ERAD)"
+		7: "Gen. Containment (ECON)"
+		8: "Maintenance area (EH)"
 	]
 
 	locked_sound_override(sound) : "Locked Sound Override"
@@ -922,55 +1076,59 @@
 	]
 ]
 
-@BaseClass base(Appearflags, Targetname, RenderFields, Global, Angles, SoundRadius, BaseLockable, StartStopable, OpenClosable, CustomObjectHint, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling) = Door
+@BaseClass = DoorBase
 [
+	wait(integer) : "delay before close, -1 stay open " : 4
+	lip(integer) : "Lip"
+	dmg(integer) : "Damage inflicted when blocked" : 0
+	target(target_destination) : "Target"
+	delay(integer) : "Delay before fire"
 	killtarget(target_destination) : "KillTarget"
 	speed(integer) : "Speed" : 100
 	master(string) : "Master"
 	movesnd(choices) : "Move Sound" : 0 =
 	[
 		0: "No Sound"
-		1: "Servo (Sliding)"
-		2: "Pneumatic (Sliding)"
-		3: "Pneumatic (Rolling)"
-		4: "Vacuum"
-		5: "Power Hydraulic"
-		6: "Large Rollers"
-		7: "Track Door"
-		8: "Snappy Metal Door"
-		9: "Squeaky 1"
-		10: "Squeaky 2"
+		1: "Servo (Sliding) (doors/doormove1.wav)"
+		2: "Pneumatic (Sliding) (doors/doormove2.wav)"
+		3: "Pneumatic (Rolling) (doors/doormove3.wav)"
+		4: "Vacuum (doors/doormove4.wav)"
+		5: "Power Hydraulic (doors/doormove5.wav)"
+		6: "Large Rollers (doors/doormove6.wav)"
+		7: "Track Door (doors/doormove7.wav)"
+		8: "Snappy Metal Door (doors/doormove8.wav)"
+		9: "Squeaky 1 (doors/doormove9.wav)"
+		10: "Squeaky 2 (doors/doormove10.wav)"
 	]
 	stopsnd(choices) : "Stop Sound" : 0 =
 	[
 		0: "No Sound"
-		1: "Clang with brake"
-		2: "Clang reverb"
-		3: "Ratchet Stop"
-		4: "Chunk"
-		5: "Light airbrake"
-		6: "Metal Slide Stop"
-		7: "Metal Lock Stop"
-		8: "Snappy Metal Stop"
+		1: "Clang with brake (doors/doorstop1.wav)"
+		2: "Clang reverb (doors/doorstop2.wav)"
+		3: "Ratchet Stop (doors/doorstop3.wav)"
+		4: "Chunk (doors/doorstop4.wav)"
+		5: "Light airbrake (doors/doorstop5.wav)"
+		6: "Metal Slide Stop (doors/doorstop6.wav)"
+		7: "Metal Lock Stop (doors/doorstop7.wav)"
+		8: "Snappy Metal Stop (doors/doorstop8.wav)"
 	]
 	returnstopsnd(choices) : "Return Stop Sound" =
 	[
 		0: "Same as Stop Sound"
-		1: "Clang with brake"
-		2: "Clang reverb"
-		3: "Ratchet Stop"
-		4: "Chunk"
-		5: "Light airbrake"
-		6: "Metal Slide Stop"
-		7: "Metal Lock Stop"
-		8: "Snappy Metal Stop"
+		1: "Clang with brake (doors/doorstop1.wav)"
+		2: "Clang reverb (doors/doorstop2.wav)"
+		3: "Ratchet Stop (doors/doorstop3.wav)"
+		4: "Chunk (doors/doorstop4.wav)"
+		5: "Light airbrake (doors/doorstop5.wav)"
+		6: "Metal Slide Stop (doors/doorstop6.wav)"
+		7: "Metal Lock Stop (doors/doorstop7.wav)"
+		8: "Snappy Metal Stop (doors/doorstop8.wav)"
 		255: "No Sound"
 	]
-	wait(integer) : "delay before close, -1 stay open " : 4
-	lip(integer) : "Lip"
-	dmg(integer) : "Damage inflicted when blocked" : 0
-	target(target_destination) : "Target"
-	delay(integer) : "Delay before fire"
+]
+
+@BaseClass base(Appearflags, Targetname, Global, RenderFields, DoorBase, Angles, SoundRadius, BaseLockable, StartStopable, OpenClosable, CustomObjectHint, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling) = Door
+[
 	netname(string) : "Fire on Close" : : "Fire when door has been closed"
 	message(string) : "Fire on Open" : : "Fire when door has been opened. SoHL compatible"
 	health(integer) : "Health (shoot open)"
@@ -1010,10 +1168,9 @@
 		1 : "Yes, continue"
 		2 : "No, go back (classic)"
 	]
-	_minlight(string) : "Minimum light level"
 ]
 
-@BaseClass base(Targetname, Target, RenderFields, Global, Angles) = BaseTank
+@BaseClass base(Targetname, Global, Target, RenderFields, Angles) = BaseTank
 [
 	spawnflags(flags) =
 	[
@@ -1076,7 +1233,7 @@
 		16 : "Opfor ally"
 	]
 	extra_barrels(string) : "Extra barrels name" : : "This must refer to another deactivated tank"
-	player_weapon_volume : "Custom player weapon volume" : : "The radius of AI sound produced by a player when he's firing a tank. Default is 1000. Negative values won't produce AI sound at all."
+	player_weapon_volume(string) : "Custom player weapon volume" : : "The radius of AI sound produced by a player when he's firing a tank. Default is 1000. Negative values won't produce AI sound at all."
 	_minlight(string) : "Minimum light level"
 ]
 
@@ -1085,38 +1242,38 @@
 	movesnd(choices) : "Move Sound" : 0 =
 	[
 		0: "No Sound"
-		1: "big elev 1"
-		2: "big elev 2"
-		3: "tech elev 1"
-		4: "tech elev 2"
-		5: "tech elev 3"
-		6: "freight elev 1"
-		7: "freight elev 2"
-		8: "heavy elev"
-		9: "rack elev"
-		10: "rail elev"
-		11: "squeek elev"
-		12: "odd elev 1"
-		13: "odd elev 2"
+		1: "big elev 1 (plats/bigmove1.wav)"
+		2: "big elev 2 (plats/bigmove2.wav)"
+		3: "tech elev 1 (plats/elevmove1.wav)"
+		4: "tech elev 2 (plats/elevmove2.wav)"
+		5: "tech elev 3 (plats/elevmove3.wav)"
+		6: "freight elev 1 (plats/freightmove1.wav)"
+		7: "freight elev 2 (plats/freightmove2.wav)"
+		8: "heavy elev (plats/heavymove1.wav)"
+		9: "rack elev (plats/rackmove1.wav)"
+		10: "rail elev (plats/railmove1.wav)"
+		11: "squeek elev (plats/squeekmove1.wav)"
+		12: "odd elev 1 (plats/talkmove1.wav)"
+		13: "odd elev 2 (plats/talkmove2.wav)"
 	]
 	stopsnd(choices) : "Stop Sound" : 0 =
 	[
 		0: "No Sound"
-		1: "big elev stop1"
-		2: "big elev stop2"
-		3: "freight elev stop"
-		4: "heavy elev stop"
-		5: "rack stop"
-		6: "rail stop"
-		7: "squeek stop"
-		8: "quick stop"
+		1: "big elev stop1 (plats/bigstop1.wav)"
+		2: "big elev stop2 (plats/bigstop2.wav)"
+		3: "freight elev stop (plats/freightstop1.wav)"
+		4: "heavy elev stop (plats/heavystop2.wav)"
+		5: "rack stop (plats/rackstop1.wav)"
+		6: "rail stop (plats/railstop1.wav)"
+		7: "squeek stop (plats/squeekstop1.wav)"
+		8: "quick stop (plats/talkstop1.wav)"
 	]
 	volume(string) : "Sound Volume 0.0 - 1.0" : "0.85"
 	custommovesnd(sound) : "Custom move sound"
 	customstopsnd(sound) : "Custom stop sound"
 ]
 
-@BaseClass base(Targetname, RenderFields, Global, PlatSounds) = Trackchange
+@BaseClass base(Targetname, Global, RenderFields, PlatSounds) = Trackchange
 [
 	height(integer) : "Travel altitude" : 0
 	spawnflags(flags) =
@@ -1145,7 +1302,7 @@
 
 @BaseClass = TriggerCond
 [
-	netname(string) : "Triggered only by entity" : : "Classname or targetname of entity required to activate this trigger by touching"
+	netname(string) : "Triggered only by entity (classname or targetname)" : : "Classname or targetname of entity required to activate this trigger by touching"
 	spawnflags(flags) =
 	[
 		1: "Monsters" : 0
@@ -1155,7 +1312,7 @@
 	]
 ]
 
-@BaseClass base(Targetname) = Recharger
+@BaseClass base(Targetname, Global) = Recharger
 [
 	TriggerOnEmpty(target_destination) : "Trigger On Empty"
 	TriggerOnRecharged(target_destination) : "Trigger On Recharged"
@@ -1238,6 +1395,7 @@
 		65536: "Don't Drop to Floor" : 0 : "Don't try instantly dropping the monster to floor after the sequence has finished (the monster still may naturally fall due to gravity after that)"
 		131072: "Allow stuck" : 0 : "Allow monster being stuck after the sequence has done (if the animation included some movement). Otherwise the monster will just get teleported to its position before the animation."
 		262144: "Allow unnamed idle" : 0 : "Make the unnamed scripted sequence with idle animation work as expected: continue playing the idle animation instead of finishing the sequence"
+		524288: "Allow Take Damage TriggerCondition" : 0 : "Allow firing a TriggerTarget for the Take Damage TriggerCondition even if the scripted sequence in Non-interruptible"
 	]
 	m_targetActivator(choices) : "Activator for targets" : : "Activator for Target, Fire after moving, Fire on Animation start" =
 	[
@@ -1425,7 +1583,7 @@
 @PointClass base(Ammo) studio("models/w_crossbow_clip.mdl") = ammo_crossbow : "Spawns crossbow ammo." : "http://twhl.info/wiki.php?id=8" []
 @PointClass base(Ammo) studio("models/w_saw_clip.mdl") = ammo_556 : "M249 Ammo" []
 @PointClass base(Ammo) studio("models/w_m40a1clip.mdl") = ammo_762 : "Sniper Ammo" []
-@PointClass base(Targetname, Appearflags, Angles, Global) size(-16 -16 -16, 16 16 16) studio("models/spore_ammo.mdl") = ammo_spore : "Spore" []
+@PointClass base(Targetname, Appearflags, Angles, Global, EntityTemplate, EntityEffects, Colormap) size(-16 -16 -16, 16 16 16) studio("models/spore_ammo.mdl") = ammo_spore : "Spore" []
 
 @PointClass base(Ammo) studio() = ammo_45acp : ".45 ACP Ammo" []
 @PointClass base(Ammo) studio() = ammo_57mm : "57mm Ammo" []
@@ -1437,7 +1595,7 @@
 @PointClass base(Ammo) studio() = ammo_rounds : "Rounds Ammo" []
 @PointClass base(Ammo) studio() = ammo_slugs : "Slugs Ammo" []
 
-@SolidClass base(Targetname, Target, ZHLT, RenderFields, EntityTemplate) = button_target : "Target Button"
+@SolidClass base(Targetname, Target, RenderFields, EntityTemplate, ZHLT) = button_target : "Target Button"
 [
 	spawnflags(flags) =
 	[
@@ -1543,7 +1701,7 @@
 		0 : "Origin"
 		1 : "Eyes"
 		2 : "Top"
-		3 : "Centre"
+		3 : "Center"
 		4 : "Bottom"
 		5 : "Attachment point 0"
 		6 : "Attachment point 1"
@@ -1551,6 +1709,7 @@
 		8 : "Attachment point 3"
 		9 : "Random"
 		10 : "Calc Position [LP]" : "Get Calc Position of another entity. This allows to use the result of another calc_position as a base. You must ensure that the evaluation chain won't lead to recursion!"
+		11 : "Body"
 	]
 	message(string) : "Add offset [LV]" : "0 0 0"
 ]
@@ -1824,7 +1983,7 @@
 	]
 ]
 
-@PointClass base(Targetname, EntityTemplate) size(-16 -16 -16, 16 16 16) = env_blowercannon : "Blower Cannon"
+@PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = env_blowercannon : "Blower Cannon"
 [
 	position(string) : "Position (blank = here) [LP]"
 	direction(string) : "Direction (blank = shoot at target) [LV]"
@@ -1862,9 +2021,10 @@
 		"env_genewormcloud": "env_genewormcloud"
 		"flyball": "flyball (Flybee)"
 	]
+	ent_template(string): "Entity template (for projectile)" : : "A template name from templates/entities.json"
 	detonation_delay(string) : "Grenade detonation delay"
 	speed(string) : "Custom projectile speed"
-	weaptype(choices) : "[Deprecated] Projectile Type (preset)" : -1 =
+	weaptype(choices) : "[Op4 compat/Deprecated] Projectile Type (preset)" : -1 =
 	[
 		-1: "Nothing"
 		0: "Squid spit"
@@ -2031,7 +2191,15 @@
 		2 : "Exponential2"
 		3 : "Linear"
 	]
-	density(string) : "Density" : 0.001
+	density(Choices) : "Density" : "0.001" =
+	[
+		"0.0005" : "Misty"
+		"0.0007" : "Thin"
+		"0.001" : "Hazy"
+		"0.003" : "Moderate"
+		"0.005" : "Dense"
+		"0.01" : "Thick"
+	]
 ]
 
 @PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = env_funnel : "Large Portal Funnel"
@@ -2043,6 +2211,12 @@
 		1: "Reverse" : 0
 		2: "Repeatable" : 0
 	]
+]
+
+@PointClass base(Targetname) = env_hudhint : "HUD Hint"
+[
+	command(string) : "Command (+attack, +use, etc)"
+	message(string) : "Message" : : "A custom message (from messages.json) instead of message associated with the command"
 ]
 
 @PointClass base(Targetname, RenderFxChoices, Angles) size(-16 -16 -16, 16 16 16) = env_laser : "Laser Beam Effect"
@@ -2096,12 +2270,12 @@
 	]
 ]
 
-@PointClass base(Targetname, Angles, RenderFields, Scalable, EntityEffects, EntityTemplate) studio() = env_model : "New alternative to cyclers"
+@PointClass base(Targetname, Angles, RenderFields, Scalable, EntityEffects, Colormap, EntityTemplate) studio() = env_model : "New alternative to cyclers"
 [
 	model(studio) : "Model name"
 	skin(integer) : "Skin" : 0
 	body(integer) : "Body" : 0
-	frame(integer) : "Starting frame (-1..255)"
+	frame(integer) : "Starting frame (-1..255)" : : "Negative value means random starting frame"
 	m_iszSequence_On(string) : "Sequence when on"
 	m_iAction_On(choices) : "Behaviour when on" : 0 =
 	[
@@ -2345,7 +2519,7 @@
 
 @PointClass base(Targetname, RenderFields) size(-16 -16 -16, 16 16 16) color(100 100 0) = env_render : "Render Controls"
 [
-	target(target_destination) : "Target to affect [LE]"
+	target(target_generic) : "Target to affect [LE]"
 	message(string) : "FX Amount factor [LR]"
 	m_fScale(string) : "Scale (0 = no change) [LR]"
 	frags(string) : "Fade Time (secs)"
@@ -2362,7 +2536,7 @@
 	]
 ]
 
-@PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = env_electrified_wire : "Electrified Wire"
+@PointClass base(Targetname, EntityTemplate, EntityEffects) size(-16 -16 -16, 16 16 16) = env_electrified_wire : "Electrified Wire"
 [
 	segments(integer) : "Segments" : 16
 	sparkfrequency(integer) : "Spark Frequency" : 3
@@ -2385,7 +2559,7 @@
 	]
 ]
 
-@PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = env_rope : "Rope"
+@PointClass base(Targetname, EntityTemplate, EntityEffects) size(-16 -16 -16, 16 16 16) = env_rope : "Rope"
 [
 	segments(integer) : "Segments" : 16
 	disable(choices) :"Disable Use" : 0 =
@@ -2406,6 +2580,7 @@
 	spawnflags(flags) =
 	[
 		1: "GlobalShake" : 0
+		4: "Affect in air" : 0
 	]
 	amplitude(string) : "Amplitude 0-16" : "4"
 	radius(string) : "Effect radius" : "500"
@@ -2657,7 +2832,7 @@
 	soundpitch(integer) : "Movesound Pitch (def.=100)"
 ]
 
-@PointClass studio() base(Targetname, BaseTrain, SoundRadius) size(-16 -16 -16, 16 16 16) color(0 128 255) = env_modeltrain : "Model Train"
+@PointClass studio() base(Targetname, RenderFields, BaseTrain, SoundRadius, Colormap, EntityTemplate) size(-16 -16 -16, 16 16 16) color(0 128 255) = env_modeltrain : "Model Train"
 [
 	model(studio) : "Model"
 	scale(string) : "Model Scale"
@@ -2667,9 +2842,15 @@
 	idle_framerate(string) : "Custom idle framerate [default=1.0]"
 	move_sequence(string) : "Move sequence" : : "The name of the model sequence to play while the train is active."
 	move_framerate(string) : "Custom move framerate [default=1.0]"
+	turn_policy(choices) : "Turn Policy" =
+	[
+		0 : "Instant (face to next target)"
+		1 : "Instant, only YAW"
+		2 : "No turn"
+	]
 ]
 
-@PointClass sprite() base(Targetname, RenderFields, BaseTrain, SoundRadius) size(-16 -16 -16, 16 16 16) color(0 128 255) = env_spritetrain : "Sprite Train"
+@PointClass sprite() base(Targetname, RenderFields, BaseTrain, SoundRadius, EntityTemplate) size(-16 -16 -16, 16 16 16) color(0 128 255) = env_spritetrain : "Sprite Train"
 [
 	model(sprite) : "Sprite Name" : "sprites/glow01.spr"
 	scale(string) : "Sprite Scale"
@@ -2681,8 +2862,8 @@
 @PointClass base(Targetname) color(128 128 255) = env_state : "Local State. Can be used as Master entity"
 [
 	target(target_destination) : "Fire On State Change (on & off)" : : "Fire this target when the state of env_state changes. It sends On or Off use-type depending on the new state"
-	noise1(target_destination) : "Fire when turned on"
-	noise2(target_destination) : "Fire when turned off"
+	noise1(target_destination) : "Fire when turned on (toggle)"
+	noise2(target_destination) : "Fire when turned off (toggle)"
 	turnontime(string) : "Time taken to turn on"
 	turnofftime(string) : "Time taken to turn off"
 	master(string) : "Master"
@@ -2892,7 +3073,7 @@
 	]
 ]
 
-@SolidClass base(Breakable, BreakableSpawnFlags, RenderFields, ZHLT, EntityTemplate, VisibleBreakable) = func_breakable : "Breakable Object"
+@SolidClass base(Breakable, BreakableSpawnFlags, RenderFields, EntityTemplate, VisibleBreakable, ZHLT) = func_breakable : "Breakable Object"
 [
 	spawnflags(flags) =
 	[
@@ -2908,7 +3089,6 @@
 		1024: "Op4Mortar only (deprecated)" : 0 : "Prefer using entity template based approach with configured take_damage property"
 		4096: "Not solid" : 0
 	]
-	_minlight(string) : "Minimum light level"
 	displayname(string) : "HUD Info name" : : "Name to display when player is looking at this breakable. Requires 'Show HUD Info' spawnflag."
 ]
 
@@ -2966,7 +3146,7 @@
 ]
 @BaseClass base(BaseLockable, ButtonUseType, EntityUsePolicy, ButtonTrigger, ButtonWaitToggle, CustomObjectHint) = ButtonBase []
 
-@SolidClass base(Global, Targetname, Targetx, RenderFields, Angles, ZHLT, ButtonBase, EntityTemplate) = func_button : "Button"
+@BaseClass = FuncButtonBase
 [
 	speed(integer) : "Speed" : 5
 	health(integer) : "Health (shootable if > 0)"
@@ -2975,18 +3155,18 @@
 	sounds(choices) : "Sounds" : 0 =
 	[
 		0: "None"
-		1: "Big zap & Warmup"
-		2: "Access Denied"
-		3: "Access Granted"
-		4: "Quick Combolock"
-		5: "Power Deadbolt 1"
-		6: "Power Deadbolt 2"
-		7: "Plunger"
-		8: "Small zap"
-		9: "Keycard Sound"
-		10: "Buzz"
-		11: "Buzz Off"
-		14: "Lightswitch"
+		1: "Big zap & Warmup (buttons/button1.wav)"
+		2: "Access Denied (buttons/button2.wav)"
+		3: "Access Granted (buttons/button3.wav)"
+		4: "Quick Combolock (buttons/button4.wav)"
+		5: "Power Deadbolt 1 (buttons/button5.wav)"
+		6: "Power Deadbolt 2 (buttons/button6.wav)"
+		7: "Plunger (buttons/button7.wav)"
+		8: "Small zap (buttons/button8.wav)"
+		9: "Keycard Sound (buttons/button9.wav)"
+		10: "Buzz (buttons/button10.wav)"
+		11: "Buzz Off (buttons/button11.wav)"
+		14: "Lightswitch (buttons/lightswitch2.wav)"
 	]
 	noise(sound) : "Sound Override"
 	wait(integer) : "delay before reset (-1 stay)" : 3
@@ -3002,16 +3182,12 @@
 		16384:"Player Can't Use": 0
 	]
 	target_on_locked(target_destination) : "Target on locked" : : "Trigger if used when locked"
-	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Global,RenderFields, Targetname, Angles, ZHLT) = func_conveyor : "Conveyor Belt"
+@SolidClass base(Targetname, Global, Targetx, RenderFields, Angles, ButtonBase, FuncButtonBase, EntityTemplate, ZHLT) = func_button : "Button" []
+
+@BaseClass = FuncConveyorBase
 [
-	spawnflags(flags) =
-	[
-		1 : "No Push" : 0
-		2 : "Not Solid" : 0
-	]
 	speed(string) : "Conveyor Speed" : "100"
 	useset_policy(choices) : "Use Set Policy" : : "Allows changing the speed value via game_counter_set" =
 	[
@@ -3019,12 +3195,25 @@
 		1 : "Set speed value"
 		2 : "Add speed value"
 	]
-	_minlight(string) : "Minimum light level"
+]
+
+@SolidClass base(Targetname, Global, RenderFields, Angles, FuncConveyorBase, ZHLT) = func_conveyor : "Conveyor Belt"
+[
+	spawnflags(flags) =
+	[
+		1 : "No Push" : 0
+		2 : "Not Solid" : 0
+	]
 ]
 
 @SolidClass base(Door, EntityUsePolicy, ZHLT) = func_door : "Basic door" []
 
-@SolidClass base(Door, EntityUsePolicy, ZHLT) = func_door_rotating : "Rotating door"
+@BaseClass = FuncDoorRotatingBase
+[
+	distance(integer) : "Distance (deg)" : 90
+]
+
+@SolidClass base(Door, FuncDoorRotatingBase, EntityUsePolicy, ZHLT) = func_door_rotating : "Rotating door"
 [
 	spawnflags(flags) =
 	[
@@ -3033,7 +3222,6 @@
 		64: "X Axis" : 0
 		128: "Y Axis" : 0
 	]
-	distance(integer) : "Distance (deg)" : 90
 ]
 
 @SolidClass base(Appearflags, RenderFields, ZHLT) = func_friction : "Surface with a change in friction"
@@ -3041,24 +3229,23 @@
 	modifier(integer) : "Percentage of standard (0 - 100)" : 15
 ]
 
-@SolidClass base(Targetname, RenderFields, Global, ZHLT, Classification, EntityTemplate) = func_guntarget : "Moving platform"
+@BaseClass = FuncGunTargetBase
 [
 	speed(integer) : "Speed (units per second)" : 100
 	target(target_destination) : "First stop target"
 	message(target_destination) : "Fire on damage"
 	health(integer) : "Damage to Take" : 0
-	_minlight(string) : "Minimum light level"
+]
+
+@SolidClass base(Targetname, Global, RenderFields, FuncGunTargetBase, Classification, EntityTemplate, ZHLT) = func_guntarget : "Moving platform"
+[
 	spawnflags(flags) =
 	[
 		1 : "Start On" : 0
 	]
 ]
 
-@SolidClass base(Global, Recharger, EntityTemplate, RenderFields, ZHLT, CustomObjectHint) = func_healthcharger: "Wall health recharger"
-[
-	// dmdelay(integer) : "Deathmatch recharge delay" : 0
-	_minlight(string) : "Minimum light level"
-]
+@SolidClass base(Recharger, EntityTemplate, RenderFields, CustomObjectHint, ZHLT) = func_healthcharger: "Wall health recharger" []
 
 @SolidClass base(Targetname, RenderFields, ZHLT) = func_illusionary : "Fake Wall/Light"
 [
@@ -3071,7 +3258,6 @@
 		-1: "Empty"
 		-7: "Volumetric Light"
 	]
-	_minlight(string) : "Minimum light level"
 ]
 
 @SolidClass base(func_illusionary) = func_illusionary_toggle : "Fake toggleable Wall/Light"
@@ -3111,12 +3297,16 @@
 	]
 ]
 
-@SolidClass base(Global,Appearflags, Targetname, RenderFields, Angles, ZHLT) = func_pendulum : "Swings back and forth"
+@BaseClass = FuncPendulumBase
 [
 	speed(integer) : "Speed" : 100
 	distance(integer) : "Distance (deg)" : 90
 	damp(integer) : "Damping (0-1000)" : 0
 	dmg(integer) : "Damage inflicted when blocked" : 0
+]
+
+@SolidClass base(Appearflags, Targetname, Global, RenderFields, Angles, FuncPendulumBase, ZHLT) = func_pendulum : "Swings back and forth"
+[
 	spawnflags(flags) =
 	[
 		1: "Start ON" : 0
@@ -3126,21 +3316,30 @@
 		128: "Y Axis" : 0
 		256: "Rotate both ways" : 0
 	]
-	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Targetname,Global,RenderFields, PlatSounds, ZHLT, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling) = func_plat : "Elevator"
+@BaseClass = FuncPlatBase
+[
+	height(integer) : "Travel altitude (can be negative)" : 0
+	speed(integer) : "Speed" : 50
+]
+
+@SolidClass base(Targetname, Global, RenderFields, FuncPlatBase, PlatSounds, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_plat : "Elevator"
 [
 	spawnflags(Flags) =
 	[
 		1: "Toggle" : 0
 	]
-	height(integer) : "Travel altitude (can be negative)" : 0
-	speed(integer) : "Speed" : 50
-	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, PlatSounds, Angles, ZHLT, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling) = func_platrot : "Moving Rotating platform"
+@BaseClass = FuncPlatRotBase
+[
+	speed(integer) : "Speed of rotation" : 50
+	height(integer) : "Travel altitude (can be negative)" : 0
+	rotation(integer) : "Spin amount" : 0
+]
+
+@SolidClass base(Targetname, Global, RenderFields, FuncPlatRotBase, PlatSounds, Angles, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_platrot : "Moving Rotating platform"
 [
 	spawnflags(Flags) =
 	[
@@ -3148,13 +3347,21 @@
 		64: "X Axis" : 0
 		128: "Y Axis" : 0
 	]
-	speed(integer) : "Speed of rotation" : 50
-	height(integer) : "Travel altitude (can be negative)" : 0
-	rotation(integer) : "Spin amount" : 0
-	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Breakable, BreakableSpawnFlags, RenderFields, ZHLT, EntityTemplate, VisibleBreakable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, SizeForGrapple) = func_pushable : "Pushable object"
+@BaseClass = FuncPushableBase
+[
+	friction(integer) : "Friction (0-400)" : 50
+	buoyancy(integer) : "Buoyancy" : 20
+	displayname(string) : "HUD Info name" : : "Name to display when player is looking at this pushable. Requires 'Show HUD Info' spawnflag."
+	toggleable_push(choices) : "Toggleable pushability" =
+	[
+		0: "No"
+		1: "Yes"
+	]
+]
+
+@SolidClass base(Breakable, BreakableSpawnFlags, RenderFields, FuncPushableBase, EntityTemplate, VisibleBreakable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, SizeForGrapple, ZHLT) = func_pushable : "Pushable object"
 [
 	spawnflags(flags) =
 	[
@@ -3164,24 +3371,11 @@
 		128: "Breakable" : 0
 		512: "Explosives only": 0
 	]
-	friction(integer) : "Friction (0-400)" : 50
-	buoyancy(integer) : "Buoyancy" : 20
-	_minlight(string) : "Minimum light level"
-	displayname(string) : "HUD Info name" : : "Name to display when player is looking at this pushable. Requires 'Show HUD Info' spawnflag."
-	toggleable_push(choices) : "Toggleable pushability" =
-	[
-		0: "No"
-		1: "Yes"
-	]
 ]
 
-@SolidClass base(Global, Recharger, EntityTemplate, RenderFields, ZHLT, CustomObjectHint) = func_recharge: "Battery recharger"
-[
-	// dmdelay(integer) : "Deathmatch recharge delay" : 0
-	_minlight(string) : "Minimum light level"
-]
+@SolidClass base(Recharger, EntityTemplate, RenderFields, CustomObjectHint, ZHLT) = func_recharge: "Battery recharger" []
 
-@SolidClass base(Targetname, Global, RenderFields, Angles, ZHLT, ButtonBase) = func_rot_button : "RotatingButton"
+@BaseClass = FuncRotButtonBase
 [
 	target(target_destination) : "Targetted object"
 	// changetarget will change the button's target's TARGET field to the button's changetarget.
@@ -3205,6 +3399,10 @@
 	]
 	delay(string) : "Delay before trigger" : "0"
 	distance(integer) : "Distance (deg)" : 90
+]
+
+@SolidClass base(Targetname, Global, RenderFields, Angles, ButtonBase, FuncRotButtonBase, ZHLT) = func_rot_button : "RotatingButton"
+[
 	spawnflags(flags) =
 	[
 		1 : "Not solid" : 0
@@ -3218,10 +3416,9 @@
 		1024:"Check master on return": 0
 		16384:"Player Can't Use": 0
 	]
-	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, Angles, ZHLT) = func_rotating : "Rotating Object"
+@BaseClass = FuncRotatingBase
 [
 	speed(integer)	: "Rotation Speed" : 0
 	volume(integer) : "Volume (10 = loudest)" : 10
@@ -3229,11 +3426,11 @@
 	sounds(choices) : "Fan Sounds" : 0 =
 	[
 		0 : "No Sound"
-		1 : "Fast Whine"
-		2 : "Slow Rush"
-		3 : "Medium Rickety"
-		4 : "Fast Beating"
-		5 : "Slow Smooth"
+		1 : "Fast Whine (fans/fan1.wav)"
+		2 : "Slow Rush (fans/fan2.wav)"
+		3 : "Medium Rickety (fans/fan3.wav)"
+		4 : "Fast Beating (fans/fan4.wav)"
+		5 : "Slow Smooth (fans/fan5.wav)"
 	]
 	message(sound) : "WAV Name"
 	spawnflags(flags) =
@@ -3242,17 +3439,23 @@
 		2 : "Reverse Direction" : 0
 		4 : "X Axis" 		: 0
 		8 : "Y Axis" 		: 0
-		16: "Acc/Dcc"		: 0
+		16: "Spin up with acceleration (not instant)"		: 0
 		32: "Fan Pain"		: 0
 		64: "Not Solid"		: 0
 		128: "Small Radius" : 0
 		256: "Medium Radius" : 0
 		512: "Large Radius" : 1
 	]
-	_minlight(integer) : "Minimum light level"
 	spawnorigin(string) : "X Y Z - Move here after lighting" : "0 0 0"
 	dmg(integer) : "Damage inflicted when blocked" : 0
+	m_iObeyTriggerMode(choices) : "Obey Trigger Mode" : : "Originally func_rotating doesn't interpret use-types. This parameter allows to take use-type (on and off) into account" =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
 ]
+
+@SolidClass base(Targetname, Global, RenderFields, Angles, FuncRotatingBase, ZHLT) = func_rotating : "Rotating Object" []
 
 @SolidClass base(BaseTank, ZHLT) = func_tank : "Brush Gun Turret"
 [
@@ -3324,17 +3527,11 @@
 	iMagnitude(Integer) : "Explosion Magnitude" : 100
 ]
 
-@SolidClass base(Trackchange, ZHLT) = func_trackautochange : "Automatic track changing platform"
-[
-	_minlight(string) : "Minimum light level"
-]
+@SolidClass base(Trackchange, ZHLT) = func_trackautochange : "Automatic track changing platform" []
 
-@SolidClass base(Trackchange, ZHLT) = func_trackchange : "Train track changing platform"
-[
-	_minlight(string) : "Minimum light level"
-]
+@SolidClass base(Trackchange, ZHLT) = func_trackchange : "Train track changing platform" []
 
-@SolidClass base(Targetname, Global, RenderFields, ZHLT, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling) = func_tracktrain : "Track Train"
+@BaseClass = FuncTrackTrainBase
 [
 	spawnflags(flags) =
 	[
@@ -3346,12 +3543,12 @@
 	sounds(choices) : "Sound" : 0 =
 	[
 		0: "None"
-		1: "Rail 1"
-		2: "Rail 2"
-		3: "Rail 3"
-		4: "Rail 4"
-		5: "Rail 6"
-		6: "Rail 7"
+		1: "Rail 1 (plats/ttrain1.wav)"
+		2: "Rail 2 (plats/ttrain2.wav)"
+		3: "Rail 3 (plats/ttrain3.wav)"
+		4: "Rail 4 (plats/ttrain4.wav)"
+		5: "Rail 6 (plats/ttrain6.wav)"
+		6: "Rail 7 (plats/ttrain7.wav)"
 	]
 	noise(sound) : "Move Sound Override"
 	noise1(sound) : "Brake Sound Override"
@@ -3365,6 +3562,10 @@
 	volume(integer) : "Volume (10 = loudest)" : 10
 	bank(string) : "Bank angle on turns" : "0"
 	touch_proxy_name(string) : "Touch proxy targetname" : : "The name of the proxy entity at the train's origin to touch triggers"
+]
+
+@SolidClass base(Targetname, Global, RenderFields, FuncTrackTrainBase, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_tracktrain : "Track Train"
+[
 	_minlight(string) : "Minimum light level"
 ]
 
@@ -3373,39 +3574,39 @@
 	target(target_destination) : "Train Name"
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, ZHLT, BaseTrain, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling) = func_train : "Moving platform"
+@BaseClass = FuncTrainBase
 [
 	movesnd(choices) : "Move Sound" : 0 =
 	[
 		0: "No Sound"
-		1: "big elev 1"
-		2: "big elev 2"
-		3: "tech elev 1"
-		4: "tech elev 2"
-		5: "tech elev 3"
-		6: "freight elev 1"
-		7: "freight elev 2"
-		8: "heavy elev"
-		9: "rack elev"
-		10: "rail elev"
-		11: "squeek elev"
-		12: "odd elev 1"
-		13: "odd elev 2"
+		1: "big elev 1 (plats/bigmove1.wav)"
+		2: "big elev 2 (plats/bigmove2.wav)"
+		3: "tech elev 1 (plats/elevmove1.wav)"
+		4: "tech elev 2 (plats/elevmove2.wav)"
+		5: "tech elev 3 (plats/elevmove3.wav)"
+		6: "freight elev 1 (plats/freightmove1.wav)"
+		7: "freight elev 2 (plats/freightmove2.wav)"
+		8: "heavy elev (plats/heavymove1.wav)"
+		9: "rack elev (plats/rackmove1.wav)"
+		10: "rail elev (plats/railmove1.wav)"
+		11: "squeek elev (plats/squeekmove1.wav)"
+		12: "odd elev 1 (plats/talkmove1.wav)"
+		13: "odd elev 2 (plats/talkmove2.wav)"
 	]
 	stopsnd(choices) : "Stop Sound" : 0 =
 	[
 		0: "No Sound"
-		1: "big elev stop1"
-		2: "big elev stop2"
-		3: "freight elev stop"
-		4: "heavy elev stop"
-		5: "rack stop"
-		6: "rail stop"
-		7: "squeek stop"
-		8: "quick stop"
+		1: "big elev stop1 (plats/bigstop1.wav)"
+		2: "big elev stop2 (plats/bigstop2.wav)"
+		3: "freight elev stop (plats/freightstop1.wav)"
+		4: "heavy elev stop (plats/heavystop2.wav)"
+		5: "rack stop (plats/rackstop1.wav)"
+		6: "rail stop (plats/railstop1.wav)"
+		7: "squeek stop (plats/squeekstop1.wav)"
+		8: "quick stop (plats/talkstop1.wav)"
 	]
 	avelocity(string) : "Angular Veocity (y z x)"
-	dmg(integer) : "Damage on crush" : 0
+	dmg(integer) : "Damage on crush"
 	skin(integer) : "Contents"
 	custommovesnd(sound) : "Custom move sound"
 	customstopsnd(sound) : "Custom stop sound"
@@ -3415,10 +3616,11 @@
 		8 : "Not solid" : 0
 		64 : "No default damage" : 0
 	]
-	_minlight(string) : "Minimum light level"
 ]
 
-@SolidClass base(Targetname, Angles, RenderFields, ZHLT, Global) = func_vehicle : "Drivable Vehicles" 
+@SolidClass base(Targetname, Global, RenderFields, BaseTrain, FuncTrainBase, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_train : "Moving platform" []
+
+@BaseClass = FuncVehicleBase
 [
 	spawnflags(flags) =
 	[
@@ -3458,8 +3660,9 @@
 	brake_sound(sound): "Custom brake sound"
 	ignition_sound(sound): "Custom ignition sound"
 	touch_proxy_name(string) : "Touch proxy targetname" : : "The name of the proxy entity at the vehicle's origin to touch triggers"
-	_minlight(string) : "Minimum light level"
 ]
+
+@SolidClass base(Targetname, Global, Angles, RenderFields, FuncVehicleBase, ZHLT) = func_vehicle : "Drivable Vehicles"  []
 
 @SolidClass = func_vehiclecontrols : "Vehicle Controls"
 [
@@ -3470,9 +3673,8 @@
 	]
 ]
 
-@SolidClass base(Targetname, Appearflags, RenderFields, Global, ZHLT) = func_wall : "Wall"
+@SolidClass base(Targetname, Global, Appearflags, RenderFields, ZHLT) = func_wall : "Wall"
 [
-	_minlight(string) : "Minimum light level"
 	spawnflags(flags) =
 	[
 		2 : "Use Angles" : 0
@@ -3487,13 +3689,8 @@
 	]
 ]
 
-@SolidClass base(Door, ZHLT) = func_water : "Liquid"
+@BaseClass = FuncWaterBase
 [
-	spawnflags(flags) =
-	[
-		1 : "Starts Open" : 0
-		256:"Use Only" : 0
-	]
 	skin(choices) : "Contents" : -3 =
 	[
 		-3: "Water"
@@ -3501,6 +3698,15 @@
 		-5: "Lava"
 	]
 	WaveHeight(string) : "Wave Height" : "3.2"
+]
+
+@SolidClass base(Door, FuncWaterBase, ZHLT) = func_water : "Liquid"
+[
+	spawnflags(flags) =
+	[
+		1 : "Starts Open" : 0
+		256:"Use Only" : 0
+	]
 ]
 
 //
@@ -3851,6 +4057,13 @@
 		1: "Give"
 		2: "Give (allow duplicate)"
 	]
+	weapon_blowtorch(choices) : "Blowtorch" =
+	[
+		-1: "Remove"
+		0: "No change"
+		1: "Give"
+		2: "Give (allow duplicate)"
+	]
 	weapon_tool(choices) : "Tool" =
 	[
 		-1: "Remove"
@@ -4072,6 +4285,7 @@
 	weapon_grenadelauncher(string) : "Grenade Launcher chance"
 	weapon_camera(string) : "Camera chance"
 	weapon_radio(string) : "Radio chance"
+	weapon_blowtorch(string) : "Blowtorch chance"
 	weapon_tool(string) : "Tool chance"
 	weapon_melee(string) : "Melee (custom) chance"
 	weapon_pistol(string) : "Pistol (custom) chance"
@@ -4166,9 +4380,10 @@
 //
 
 @PointClass size(-16 -16 0, 16 16 36) base(Item) studio("models/w_adrenaline.mdl") = item_adrenaline : "Adrenaline" []
-@PointClass size(-16 -16 0, 16 16 36) base(Targetname, Appearflags, Angles, Global, Scalable, EntityTemplate) studio("models/w_oxygen.mdl") = item_airtank : "Oxygen tank"
+@PointClass size(-16 -16 0, 16 16 36) base(Targetname, Appearflags, Angles, Global, Scalable, EntityTemplate, EntityEffects, Colormap) studio("models/w_oxygen.mdl") = item_airtank : "Oxygen tank"
 [
 	model(studio) : "Custom Model"
+	health(string) : "Custom Health"
 ]
 @PointClass size(-16 -16 0, 16 16 36) base(Item) studio("models/w_antidote.mdl") = item_antidote : "Poison antidote"
 [
@@ -4247,7 +4462,7 @@
 	template(string) : "info_item_random entity"
 ]
 
-@PointClass base(Targetname, Appearflags, Angles, Global, RenderFields, Scalable, EntityEffects) studio() = item_generic : "Generic scenery item"
+@PointClass base(Targetname, Appearflags, Angles, Global, RenderFields, Scalable, EntityEffects, Colormap, EntityTemplate) studio() = item_generic : "Generic scenery item"
 [
 	model(studio) : "Model" : "models/w_security.mdl"
 	sequencename(string) : "Sequence Name"
@@ -4261,7 +4476,7 @@
 	]
 ]
 
-@BaseClass base(Targetname, Angles) = ItemRecharger
+@BaseClass base(Targetname, Global, Angles, EntityTemplate, CustomObjectHint, EntityEffects, Colormap) = ItemRecharger
 [
 	TriggerOnEmpty(target_destination) : "Trigger On Empty"
 	TriggerOnFirstUse(target_destination) : "Trigger On First Use"
@@ -4274,10 +4489,10 @@
 	]
 ]
 
-@PointClass size(-12 -16 0, 12 16 36) base(ItemRecharger, EntityTemplate, CustomObjectHint, Global) studio("models/health_charger_body.mdl") = item_healthcharger : "Wall Health Kit" []
-@PointClass size(-12 -16 0, 12 16 36) base(ItemRecharger, EntityTemplate, CustomObjectHint, Global) studio("models/hev.mdl") = item_recharge : "Wall Recharger" []
+@PointClass size(-12 -16 0, 12 16 36) base(ItemRecharger) studio("models/health_charger_body.mdl") = item_healthcharger : "Wall Health Kit" []
+@PointClass size(-12 -16 0, 12 16 36) base(ItemRecharger) studio("models/hev.mdl") = item_recharge : "Wall Recharger" []
 
-@PointClass base(Targetname, Global, Angles, CustomObjectHint) size(-16 -16 0, 16 16 48 ) studio("models/eye_scanner.mdl") = item_eyescanner : "Retinal Scanner"
+@PointClass base(Targetname, Global, Angles, EntityTemplate, CustomObjectHint, EntityEffects, Colormap) size(-16 -16 0, 16 16 48 ) studio("models/eye_scanner.mdl") = item_eyescanner : "Retinal Scanner"
 [
 	unlocked_target(target_destination) : "Unlocked target"
 	locked_target(target_destination) : "Locked target"
@@ -4299,8 +4514,12 @@
 
 @PointClass base(Weapon, Targetx) size(-16 -16 0, 16 16 36) studio("models/nuke_case.mdl") = item_nuclearbomb : "Nuclear Bomb"
 [
-	initialstate(integer) : "Initial State" : 0
-	wait(integer) : "Wait" : 1
+	initialstate(choices) : "Initial State" : 0 =
+	[
+		0: "Off"
+		1 : "On"
+	]
+	wait(integer) : "Delay before can be pressed again" : 1
 ]
 
 //
@@ -4352,6 +4571,14 @@
 [
 	pitch(integer) : "Pitch" : 0 : "A negative number will give downward pitch (which is normally what you want)."
 	_light(color255) : "Brightness" : "255 255 128 200" : "First three integer numbers are the color (RGB). The fourth number is the brightness."
+
+	_spread(integer) : "ZHLT Sun Spread [0-10]" : : "Spread angle for soft shadows."
+	_diffuse_light(color255) : "ZHLT Ambient Color (Diffuse Light)" : "" : "Diffuse light color."
+	_fake(choices) : "ZHLT Only Dynamic (only affect models)" : "" =
+	[
+		"" : "No"
+		1  : "Yes"
+	]
 ]
 
 @PointClass base(Targetname) size(-16 -16 -16, 16 16 16) = locus_beam : "Locus System - Beam effect"
@@ -4463,7 +4690,7 @@
 	]
 ]
 
-@SolidClass base(Appearflags, Targetname, RenderFields, Global, Angles, MomentaryDoor, SoundRadius, StartStopableMomentary, OpenClosable, CustomObjectHint, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = momentary_door : "Momentary/Continuous door"
+@SolidClass base(Appearflags, Targetname, Global, RenderFields, Angles, MomentaryDoor, SoundRadius, StartStopableMomentary, OpenClosable, CustomObjectHint, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = momentary_door : "Momentary/Continuous door"
 [
 	spawnflags(flags) =
 	[
@@ -4471,7 +4698,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Target, Angles, RenderFields, ZHLT, CustomObjectHint) = momentary_rot_button : "Direct wheel control"
+@BaseClass = MomentaryRotButtonBase
 [
 	speed(integer) : "Speed" : 50
 	master(string) : "Master"
@@ -4495,6 +4722,10 @@
 	]
 	distance(integer) : "Distance (deg)" : 90
 	returnspeed(integer) : "Auto-return speed" : 0
+]
+
+@SolidClass base(Targetname, Global, Target, Angles, RenderFields, MomentaryRotButtonBase, CustomObjectHint, ZHLT) = momentary_rot_button : "Direct wheel control"
+[
 	spawnflags(flags) =
 	[
 		1: "Door Hack" : 0
@@ -4503,14 +4734,13 @@
 		64: "X Axis" : 0
 		128: "Y Axis" : 0
 	]
-	_minlight(integer) : "_minlight"
 ]
 
 //
 // monsters
 //
 
-@PointClass base(Monster, Sequence) size(-40 -40 0, 40 40 64) studio("models/baby_voltigore.mdl") = monster_alien_babyvoltigore : "Baby Voltigore" 
+@PointClass base(Monster, FollowingMonster) size(-40 -40 0, 40 40 64) studio("models/baby_voltigore.mdl") = monster_alien_babyvoltigore : "Baby Voltigore"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -4538,7 +4768,7 @@
 	]
 ]
 
-@PointClass base(Monster, Sequence) size(-80 -80 0, 80 80 90) studio("models/voltigore.mdl") = monster_alien_voltigore : "Voltigore" 
+@PointClass base(Monster, FollowingMonster) size(-80 -80 0, 80 80 90) studio("models/voltigore.mdl") = monster_alien_voltigore : "Voltigore"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -4566,7 +4796,7 @@
 	]
 ]
 
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/controller.mdl") = monster_alien_controller : "Controller"
+@PointClass base(Monster) size(-16 -16 0, 16 16 72) studio("models/controller.mdl") = monster_alien_controller : "Controller"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -4598,7 +4828,7 @@
 		18 : "die1"
 	]
 ]
-@PointClass base(Monster, FollowingMonster, Sequence) size(-32 -32 0, 32 32 64) studio("models/agrunt.mdl") = monster_alien_grunt : "Alien Grunt"
+@PointClass base(Monster, FollowingMonster) size(-32 -32 0, 32 32 64) studio("models/agrunt.mdl") = monster_alien_grunt : "Alien Grunt"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -4654,7 +4884,7 @@
 		1 : "On Back"
 	]
 ]
-@PointClass base(Monster, FollowingMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/islave.mdl") = monster_alien_slave : "Vortigaunt"
+@PointClass base(Monster, FollowingMonster) size(-16 -16 0, 16 16 72) studio("models/islave.mdl") = monster_alien_slave : "Vortigaunt"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 2 =
 	[
@@ -4731,7 +4961,30 @@
 	]
 ]
 @PointClass base(Apache) size(-360 -360 -172, 360 360 8) studio("models/apache.mdl") = monster_apache : "Apache" []
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/baby_headcrab.mdl") = monster_babycrab : "Baby Headcrab"
+@PointClass base(Monster) size(-16 -16 0, 16 16 36) studio("models/archer.mdl") = monster_archer : "Archer"
+[
+	sequence(Choices) : "Animation Sequence (editor)" : 0 =
+	[
+			0 : "idle1"
+			1 : "idle2"
+			2 : "idle3"
+			3 : "burst(small)"
+			4 : "swim"
+			5 : "swim_fast"
+			6 : "bite"
+			7 : "flinch1"
+			8 : "flinch2"
+			9 : "die1"
+			10 : "die2"
+			11 : "shoot"
+			12 : "surface"
+			13 : "sink"
+			14 : "dead_float"
+			15 : "180left"
+			16 : "180right"
+	]
+]
+@PointClass base(Monster) size(-16 -16 0, 16 16 36) studio("models/baby_headcrab.mdl") = monster_babycrab : "Baby Headcrab"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -4751,7 +5004,7 @@
 	]
 ]
 @PointClass base(Monster, FollowingMonster, Sequence) size(-32 -32 0, 32 32 64) studio("models/babygarg.mdl") = monster_babygarg : "Baby Gargantua" []
-@PointClass base(Targetname, RenderFields, Sequence, EntityTemplate, BloodColor, SizeForGrapple, MonsterExtraBase) size(-16 -16 -36, 16 16 0) studio("models/barnacle.mdl") = monster_barnacle : "Barnacle Monster"
+@PointClass base(Targetname, RenderFields, EntityTemplate, BloodColor, SizeForGrapple, MonsterExtraBase) size(-16 -16 -36, 16 16 0) studio("models/barnacle.mdl") = monster_barnacle : "Barnacle Monster"
 [
 	model(studio) : "Custom Model"
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
@@ -4769,7 +5022,7 @@
 		1048576: "Act out of PVS" : 0 : "Act as usual even if there're no players in the PVS"
 	]
 ]
-@PointClass base(Monster,TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/barney.mdl") = monster_barney : "Barney"
+@PointClass base(Monster,TalkMonster) size(-16 -16 0, 16 16 72) studio("models/barney.mdl") = monster_barney : "Barney"
 [
 	frags(choices) : "Weapon" =
 	[
@@ -4890,7 +5143,7 @@
 		2 : "Custom 2"
 	]
 ]
-@PointClass base(Monster,TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/barniel.mdl") = monster_barniel : "Barniel"
+@PointClass base(Monster,TalkMonster) size(-16 -16 0, 16 16 72) studio("models/barniel.mdl") = monster_barniel : "Barniel"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -4999,7 +5252,7 @@
 		37 : "lying_on_stomach"
 	]
 ]
-@PointClass base(Monster,TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/kate.mdl") = monster_kate : "Kate"
+@PointClass base(Monster,TalkMonster) size(-16 -16 0, 16 16 72) studio("models/kate.mdl") = monster_kate : "Kate"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -5115,7 +5368,7 @@
 		37 : "lying_on_stomach"
 	]
 ]
-@PointClass base(Monster, Sequence) size(-95 -95 0, 95 95 190) studio("models/big_mom.mdl") = monster_bigmomma : "Big Mamma"
+@PointClass base(Monster, FollowingMonster) size(-95 -95 0, 95 95 190) studio("models/big_mom.mdl") = monster_bigmomma : "Big Mamma"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -5148,7 +5401,7 @@
 	]
 ]
 
-@PointClass base(Repel, Sequence) size(-16 -16 0, 16 16 72) studio("models/massn.mdl") = monster_assassin_repel : "Male Assassin (Repel)"
+@PointClass base(Repel) size(-16 -16 0, 16 16 72) studio("models/massn.mdl") = monster_assassin_repel : "Male Assassin (Repel)"
 [
 	head(Choices) : "Heads" : 0 =
 	[
@@ -5230,14 +5483,14 @@
 @PointClass base(Apache) size(-360 -360 -172, 360 360 8) studio("models/blkop_apache.mdl") = monster_blkop_apache : "Black Ops Apache" []
 @PointClass base(Osprey) size(-480 -480 -112, 480 480 24) studio("models/blkop_osprey.mdl") = monster_blkop_osprey : "Black Ops Osprey" []
 
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/floater.mdl") = monster_bloater : "Bloater"
+@PointClass base(Monster) size(-16 -16 0, 16 16 72) studio("models/floater.mdl") = monster_bloater : "Bloater"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
 		0 : "idle1"
 	]
 ]
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/floater.mdl") = monster_floater : "Floater"
+@PointClass base(Monster) size(-16 -16 0, 16 16 72) studio("models/floater.mdl") = monster_floater : "Floater"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -5249,7 +5502,7 @@
 		64 : "IgnorePlayer" : 0 : "Ignore player presence unless provoked by damage or sound"
 	]
 ]
-@PointClass base(Monster, Sequence) size(-32 -32 0, 32 32 64) studio("models/bullsquid.mdl") = monster_bullchicken : "BullChicken"
+@PointClass base(Monster, FollowingMonster) size(-32 -32 0, 32 32 64) studio("models/bullsquid.mdl") = monster_bullchicken : "BullChicken"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 7 =
 	[
@@ -5292,7 +5545,7 @@
 	]
 ]
 
-@PointClass base(Monster, Sequence) size(-3 -3 0, 3 3 3) studio("models/roach.mdl") = monster_cockroach : "Cockroach"
+@PointClass base(Monster) size(-3 -3 0, 3 3 3) studio("models/roach.mdl") = monster_cockroach : "Cockroach"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -5300,7 +5553,7 @@
 		1 : "run"
 	]
 ]
-@PointClass base(Monster,TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/drill.mdl") = monster_drillsergeant : "Drill Sergeant"
+@PointClass base(Monster,TalkMonster) size(-16 -16 0, 16 16 72) studio("models/drill.mdl") = monster_drillsergeant : "Drill Sergeant"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -5350,20 +5603,9 @@
 		1 : "Black"
 	]
 ]
-@PointClass base(Monster) size(-24 -24 0, 24 24 24) studio("models/flybee.mdl") = monster_flybee : "Flybee" []
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 16) studio("models/aflock.mdl") = monster_flyer_flock : "Flock of Flyers"
+@PointClass base(Monster, Sequence) size(-24 -24 0, 24 24 24) studio("models/flybee.mdl") = monster_flybee : "Flybee" []
+@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 16) studio("models/boid.mdl") = monster_flyer_flock : "Flock of Flyers"
 [
-	sequence(Choices) : "Animation Sequence (editor)" : 0 =
-	[
-		0 : "idle"
-		1 : "fly"
-		2 : "fly2"
-		3 : "bankL"
-		4 : "bankR"
-		5 : "hit"
-		6 : "wounded"
-		7 : "crash"
-	]
 	iFlockSize(Integer) : "Flock Size" : 8
 	flFlockRadius(Integer) : "Flock Radius" : 128
 	flySpeed(string) : "Custom Fly Speed" : : "Default is 125. Average speed of the flyer"
@@ -5377,7 +5619,7 @@
 	model(studio) : "model"
 	body(Integer) : "Body" : 0
 ]
-@PointClass base(Monster, FollowingMonster, Sequence) size(-32 -32 0, 32 32 128) studio("models/garg.mdl") = monster_gargantua : "Gargantua"
+@PointClass base(Monster, FollowingMonster) size(-32 -32 0, 32 32 128) studio("models/garg.mdl") = monster_gargantua : "Gargantua"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -5405,7 +5647,7 @@
 		21 : "bust"
 	]
 ]
-@PointClass base(Monster, Sequence, EntityEffects) size(-16 -16 -36, 16 16 36) studio() = monster_generic : "Generic Script Monster"
+@PointClass base(Monster, Sequence, EntityEffects, Colormap) size(-16 -16 -36, 16 16 36) studio() = monster_generic : "Generic Script Monster"
 [
 	spawnflags(Flags) =
 	[
@@ -5440,7 +5682,7 @@
 	]
 ]
 
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/gman.mdl") = monster_gman : "G-Man"
+@PointClass base(Monster) size(-16 -16 0, 16 16 72) studio("models/gman.mdl") = monster_gman : "G-Man"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -5460,7 +5702,7 @@
 		13 : "lookdown2"
 	]
 ]
-@PointClass base(Repel, Sequence) size(-16 -16 0, 16 16 72) studio("models/hgrunt.mdl") = monster_grunt_repel : "Human Grunt (Repel)"
+@PointClass base(Repel) size(-16 -16 0, 16 16 72) studio("models/hgrunt.mdl") = monster_grunt_repel : "Human Grunt (Repel)"
 [
 	weapons(Choices) : "Weapons" : 1 =
 	[
@@ -5561,7 +5803,7 @@
 	]
 ]
 @PointClass base(Weapon, Targetx, RenderFields, Sequence) studio("models/w_grenade.mdl") = monster_handgrenade : "Live Handgrenade" []
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/headcrab.mdl") = monster_headcrab : "Head Crab"
+@PointClass base(Monster) size(-16 -16 0, 16 16 36) studio("models/headcrab.mdl") = monster_headcrab : "Head Crab"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -5639,7 +5881,7 @@
 		46 : "deadsitting"
 	]
 ]
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 36) studio("models/houndeye.mdl") = monster_houndeye : "Houndeye"
+@PointClass base(Monster) size(-16 -16 0, 16 16 36) studio("models/houndeye.mdl") = monster_houndeye : "Houndeye"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 1 =
 	[
@@ -5709,7 +5951,7 @@
 		5 : "On stomach"
 	]
 ]
-@PointClass base(Monster, FollowingMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hassassin.mdl") = monster_human_assassin : "Human Assassin"
+@PointClass base(Monster, FollowingMonster) size(-16 -16 0, 16 16 72) studio("models/hassassin.mdl") = monster_human_assassin : "Human Assassin"
 [
 	spawnflags(Flags) =
 	[
@@ -5751,7 +5993,7 @@
 		2 : "On stomach"
 	]
 ]
-@PointClass base(Monster, FollowingMonster) size(-16 -16 0, 16 16 72) studio("models/hgrunt.mdl") = monster_human_grunt : "Human Grunt (camo)"
+@PointClass base(Monster, FollowingMonster, StandGroundRange) size(-16 -16 0, 16 16 72) studio("models/hgrunt.mdl") = monster_human_grunt : "Human Grunt (camo)"
 [
 	spawnflags(Flags) =
 	[
@@ -6109,7 +6351,7 @@
 	]
 ]
 
-@PointClass base(Monster, TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hgrunt_medic.mdl") = monster_human_medic_ally : "Medic"
+@PointClass base(Monster, TalkMonster) size(-16 -16 0, 16 16 72) studio("models/hgrunt_medic.mdl") = monster_human_medic_ally : "Medic"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 6 =
 	[
@@ -6187,7 +6429,7 @@
 	]
 ]
 
-@PointClass base(Repel, Sequence, CustomSentences) size(-16 -16 0, 16 16 72) studio("models/hgrunt_medic.mdl") = monster_medic_ally_repel : "Medic (Repel)"
+@PointClass base(Repel, CustomSentences) size(-16 -16 0, 16 16 72) studio("models/hgrunt_medic.mdl") = monster_medic_ally_repel : "Medic (Repel)"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 41 =
 	[
@@ -6289,7 +6531,7 @@
 	]
 ]
 
-@PointClass base(Monster, TalkMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/hgrunt_torch.mdl") = monster_human_torch_ally : "Torch"
+@PointClass base(Monster, TalkMonster) size(-16 -16 0, 16 16 72) studio("models/hgrunt_torch.mdl") = monster_human_torch_ally : "Torch"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 6 =
 	[
@@ -6360,7 +6602,7 @@
 	]
 ]
 
-@PointClass base(Repel, Sequence, CustomSentences) size(-16 -16 0, 16 16 72) studio("models/hgrunt_torch.mdl") = monster_torch_ally_repel : "Torch (Repel)"
+@PointClass base(Repel, CustomSentences) size(-16 -16 0, 16 16 72) studio("models/hgrunt_torch.mdl") = monster_torch_ally_repel : "Torch (Repel)"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 39 =
 	[
@@ -6509,7 +6751,7 @@
 	]
 ]
 
-@PointClass base(Monster, Sequence) size(-32 -32 0, 32 32 64) studio("models/icky.mdl") = monster_ichthyosaur : "Ichthyosaur"
+@PointClass base(Monster) size(-32 -32 0, 32 32 64) studio("models/icky.mdl") = monster_ichthyosaur : "Ichthyosaur"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -6546,7 +6788,7 @@
 	]
 ]
 
-@PointClass base(Monster, Sequence) size(-6 -6 0, 6 6 6) studio("models/leech.mdl") = monster_leech : "Leech"
+@PointClass base(Monster) size(-6 -6 0, 6 6 6) studio("models/leech.mdl") = monster_leech : "Leech"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -6621,7 +6863,7 @@
 	]
 ]
 
-@PointClass base(Monster, FollowingMonster, Sequence, MaleAssassinHead) size(-16 -16 0, 16 16 72) studio("models/massn.mdl") = monster_male_assassin : "Male Assassin"
+@PointClass base(Monster, FollowingMonster, StandGroundRange, MaleAssassinHead) size(-16 -16 0, 16 16 72) studio("models/massn.mdl") = monster_male_assassin : "Male Assassin"
 [
 	netname(string) : "Squad Name"
 
@@ -6723,7 +6965,7 @@
 @PointClass base(MaleAssassinDead) = monster_male_assassin_dead : "Dead Male Assassin" []
 @PointClass base(MaleAssassinDead) = monster_massassin_dead : "Dead Male Assassin" []
 
-@PointClass base(Monster, Sequence) size(-192 -192 0, 192 192 384) studio("models/nihilanth.mdl") = monster_nihilanth : "Nihilanth"
+@PointClass base(Monster) size(-192 -192 0, 192 192 384) studio("models/nihilanth.mdl") = monster_nihilanth : "Nihilanth"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -6751,7 +6993,7 @@
 	]
 ]
 
-@PointClass base(Monster, Sequence) size(-16 -16 -36, 16 16 36) studio("models/loader.mdl") = monster_op4loader : "Loader machine"
+@PointClass base(Monster) size(-16 -16 -36, 16 16 36) studio("models/loader.mdl") = monster_op4loader : "Loader machine"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -6794,7 +7036,7 @@
 		1 : "Bald Head"
 	]
 ]
-@PointClass base(Monster, TalkMonster, OtisHead, Sequence) size(-16 -16 0, 16 16 72) studio("models/otis.mdl") = monster_otis : "Otis"
+@PointClass base(Monster, TalkMonster, OtisHead) size(-16 -16 0, 16 16 72) studio("models/otis.mdl") = monster_otis : "Otis"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -6892,9 +7134,9 @@
 	]
 ]
 
-@PointClass base(Monster) studio("models/panthereye.mdl") = monster_panthereye : "Panthereye" []
+@PointClass base(Monster, FollowingMonster) studio("models/panthereye.mdl") size(-24 -24 0, 24 24 64) = monster_panthereye : "Panthereye" []
 
-@PointClass base(Monster, FollowingMonster, Sequence) size(-24 -24 0, 24 24 32) studio("models/pit_drone.mdl") = monster_pitdrone : "PitDrone"
+@PointClass base(Monster, FollowingMonster) size(-24 -24 0, 24 24 32) studio("models/pit_drone.mdl") = monster_pitdrone : "PitDrone"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -6936,7 +7178,7 @@
 
 @PointClass base(gibshooterbase) = pitworm_gibshooter : "Pitworm Gib Shooter" []
 
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 32) studio("models/pit_worm_up.mdl") = monster_pitworm_up : "Pit Worm"
+@PointClass base(Monster) size(-16 -16 0, 16 16 32) studio("models/pit_worm_up.mdl") = monster_pitworm_up : "Pit Worm"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -6957,7 +7199,7 @@
 	]
 ]
 
-@PointClass base(Monster, Sequence) size(-95 -95 0, 95 95 190) studio("models/geneworm.mdl") = monster_geneworm : "Gene Worm"
+@PointClass base(Monster) size(-95 -95 0, 95 95 190) studio("models/geneworm.mdl") = monster_geneworm : "Gene Worm"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 15 =
 	[
@@ -7003,7 +7245,7 @@
 	]
 ]
 
-@PointClass base(Monster, FollowingMonster, Sequence) size(-16 -16 0, 16 16 72) studio("models/strooper.mdl") = monster_shocktrooper : "Shock Trooper"
+@PointClass base(Monster, FollowingMonster, StandGroundRange) size(-16 -16 0, 16 16 72) studio("models/strooper.mdl") = monster_shocktrooper : "Shock Trooper"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 10 =
 	[
@@ -7063,7 +7305,7 @@
 	]
 ]
 
-@PointClass base(DeadMonster) studio("models/w_shock_rifle.mdl") = monster_shockroach : "Shock Roach"
+@PointClass base(Monster) size(-16 -16 0, 16 16 36) studio("models/w_shock_rifle.mdl") = monster_shockroach : "Shock Roach"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -7091,7 +7333,38 @@
 	]
 ]
 
-@PointClass base(Monster, Sequence) size(-6 -6 0, 6 6 6) studio("models/bigrat.mdl") = monster_rat : "Rat (no ai)"
+@PointClass base(Monster) size(-16 -16 0, 16 16 36) studio("models/stukabat.mdl") = monster_stukabat : "Stukabat"
+[
+	sequence(Choices) : "Animation Sequence (editor)" : 10 =
+	[
+		0 : "Land_ceiling"
+		1 : "Land_ground"
+		2 : "Attack_bomb"
+		3 : "Attack_claw"
+		4 : "Dive_cycler"
+		5 : "Death_fall_simple"
+		6 : "Death_fall_violent"
+		7 : "fall_cycler"
+		8 : "Flinch_big"
+		9 : "Flinch_small"
+		10 : "Flying_cycler"
+		11 : "Flying_turn_left"
+		12 : "Flying_turn_right"
+		13 : "Hover"
+		14 : "Die_on_ground"
+		15 : "Flinch_on_ground"
+		16 : "Eat_on_ground"
+		17 : "Disply_fidget_on_ground"
+		18 : "Subtle_fidget_on_ground"
+		19 : "Ground_walk"
+		20 : "Subtle_fidget"
+		21 : "Preen_fidget"
+		22 : "Swing_fidget"
+		23 : "Take_off_from_land"
+	]
+]
+
+@PointClass base(Monster) size(-6 -6 0, 6 6 6) studio("models/bigrat.mdl") = monster_rat : "Rat (no ai)"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -7106,7 +7379,7 @@
 	]
 ]
 
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/recruit.mdl") = monster_recruit : "Recruit"
+@PointClass base(Monster) size(-16 -16 0, 16 16 72) studio("models/recruit.mdl") = monster_recruit : "Recruit"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -7123,7 +7396,7 @@
 
 @PointClass base(Monster) size(-32 -32 0, 32 32 128) studio("models/robocop.mdl") = monster_robocop : "Robocop" []
 
-@PointClass base(Monster, FollowingMonster) size(-16 -16 0, 16 16 72) studio("models/rgrunt.mdl") = monster_robogrunt : "Robot Grunt"
+@PointClass base(Monster, FollowingMonster, StandGroundRange) size(-16 -16 0, 16 16 72) studio("models/rgrunt.mdl") = monster_robogrunt : "Robot Grunt"
 [
 	spawnflags(Flags) =
 	[
@@ -7560,7 +7833,7 @@
 @PointClass base(MonsterTarget) = monster_target : "Target for monsters to attack" []
 @PointClass base(MonsterTarget) = monster_bullseye : "Target for monsters to attack" []
 
-@PointClass base(Monster, Sequence) size(-32 -32 0, 32 32 64) studio("models/tentacle2.mdl") = monster_tentacle : "Tentacle Arm"
+@PointClass base(Monster) size(-32 -32 0, 32 32 64) studio("models/tentacle2.mdl") = monster_tentacle : "Tentacle Arm"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -7676,7 +7949,7 @@
 	]
 ]
 @PointClass base(Monster, Civilian) size(-16 -16 0, 16 16 72) studio("models/wheelchair_sci.mdl") = monster_wheelchair : "Dr. Keller" []
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/zombie.mdl") = monster_zombie : "Scientist Zombie"
+@PointClass base(Monster, FollowingMonster) size(-16 -16 0, 16 16 72) studio("models/zombie.mdl") = monster_zombie : "Scientist Zombie"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -7741,7 +8014,7 @@
 		26 : "slidewall"
 	]
 ]
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/zombie_barney.mdl") = monster_zombie_barney : "Barney Zombie"
+@PointClass base(Monster, FollowingMonster) size(-16 -16 0, 16 16 72) studio("models/zombie_barney.mdl") = monster_zombie_barney : "Barney Zombie"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -7806,7 +8079,7 @@
 		26 : "slidewall"
 	]
 ]
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/zombie_soldier.mdl") = monster_zombie_soldier : "Soldier Zombie"
+@PointClass base(Monster, FollowingMonster) size(-16 -16 0, 16 16 72) studio("models/zombie_soldier.mdl") = monster_zombie_soldier : "Soldier Zombie"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
 	[
@@ -7850,7 +8123,7 @@
 		21 : "dead_on_stomach"
 	]
 ]
-@PointClass base(Monster, Sequence) size(-16 -16 0, 16 16 72) studio("models/gonome.mdl") = monster_gonome : "Gonome" 
+@PointClass base(Monster, FollowingMonster) size(-16 -16 0, 16 16 72) studio("models/gonome.mdl") = monster_gonome : "Gonome"
 [
 	sequence(Choices) : "Animation Sequence (editor)" : 4 =
 	[
@@ -7901,6 +8174,7 @@
 [
 	target(target_destination) : "Target On Release" : : "Targets which are fired whenever a monster is spawned."
 	monstertype(string) : "Monster Type" : "monster_headcrab" : "Spawned monster's classname"
+	ent_template(string): "Entity template (for child)" : : "A template name from templates/entities.json"
 	netname(target_source) : "Childrens' Name (Targetname)" : : "The spawned monster will receive it as its targetname."
 
 	monstercount(integer) : "Number of Monsters" : 1 : "How many monsters the monstermaker can create (-1 = unlimited)"
@@ -7910,7 +8184,7 @@
     spawnorigin(string) : "Spawn position [LP]" : : "By default acts as a typical position variable. When it starts with '@' the monstermaker will choose a random spot among ones with the same name (the rest of the string after '@'). It also applies the chosen entity angles."
 	face_position(string) : "Face to [LP]" : : "The spawned monster will face to this position. If set to '*player' it faces to the closest alive player."
 	warpball(string) : "Warpball template" : : "The template name from templates/warpball.json or the name of the env_warpball entity used as effect template for this monstermaker"
-	impulse(choices) : "Warp at monster's..." : : "If using warpball template, spawn warpball at this monster position" =
+	impulse(choices) : "[Deprecated] Warp at monster's..." : : "If using warpball template, spawn warpball at this monster position" =
 	[
 		-1 : "Origin"
 		0 : "Default (Center)"
@@ -7973,14 +8247,14 @@
 	new_model(studio) : "Custom model"
 ]
 
-@BaseClass base(MonsterMakerBase, EntityTemplate, MonsterExtra, FollowingMonsterProps, CustomSentences) flags(Angle) size(-16 -16 0, 16 16 72) color(245 128 96) = MonsterMaker
+@BaseClass base(MonsterMakerBase, MonsterExtra, FollowingMonsterProps, CustomSentences) flags(Angle) size(-16 -16 0, 16 16 72) color(245 128 96) = MonsterMaker
 [
 	spawnflags(Flags) =
 	[
 		1 : "Start ON" 	: 0 : "Enabled on map start. Note that if the entity does not have a name it acts as Start ON no matter what."
 	// 	2 : "PVS On/Off" : 0  // not implemented
 		4 : "Cyclic" : 0 : "With this flag set, the entity will spawn one time every time it is fired."
-		8 : "MonsterClip" : 0 : "Monsters spawned by a squadmaker with this flag set will be blocked by the func_monsterclip brush entity."
+		8 : "MonsterClip" : 0 : "Monsters spawned by a monstermaker with this flag set will be blocked by the func_monsterclip brush entity."
 		16 : "Prisoner" : 0 : "The spawned monster won't attack its enemies and will be ignored by its enemies."
 		32 : "Auto size BBox" : 1 : "When checking if the area is free to spawn, use the monster specific hull size instead of large one provided by default."
 		64: "Cyclic backlog" : 0 : "Used with 'Cyclic' flag. Keep track of number of monsters who could not be spawned, e.g. because of blocking. Try to spawn them later. Useful when you want to ensure that the specific number of monsters will spawn."
@@ -8015,9 +8289,14 @@
 		1: "Yes, walking"
 		2: "Yes, running"
 	]
+	change_rendermode(Choices) : "Override Render Mode" =
+	[
+		0 : "No"
+		1 : "Yes"
+	]
 ]
-@PointClass base(MonsterMaker) = monstermaker : "Monster Maker" []
-@PointClass base(MonsterMaker) = squadmaker : "Squad Maker" []
+@PointClass base(MonsterMaker, RenderFieldsUnset) = monstermaker : "Monster Maker" []
+@PointClass base(MonsterMaker, RenderFieldsUnset) = squadmaker : "Squad Maker" []
 
 @PointClass base(Targetname) = motion_manager : "Control the movement and direction of an entity"
 [
@@ -8057,7 +8336,7 @@
 		8 : "Once only" : 0
 		16 : "Reserved (don't use)" : 0 : "Reserved for Spirit 'Start on' flag"
 		32 : "Reserved (don't use)" : 0 : "Reserved for Spirit 'Debug mode' flag"
-		1024 : "Instant" : 0 : "When called, start instantly on the same frame (only if there're targets with 0 delay)"
+		1024 : "Instant (start on current frame)" : 0 : "When called, start instantly on the same frame (only if there're targets with 0 delay)"
 	]
 ]
 
@@ -8725,42 +9004,46 @@
 	]
 ]
 
-@PointClass base(Targetname) = target_cdaudio : "CD Audio Target"
+@BaseClass = CDAudioTrack
 [
 	health(choices) : "Track #" : -1 =
 	[
 		-1 : "Stop"
-		1 : "Track 1"
-		2 : "Track 2"
-		3 : "Track 3"
-		4 : "Track 4"
-		5 : "Track 5"
-		6 : "Track 6"
-		7 : "Track 7"
-		8 : "Track 8"
-		9 : "Track 9"
-		10 : "Track 10"
-		11 : "Track 11"
-		12 : "Track 12"
-		13 : "Track 13"
-		14 : "Track 14"
-		15 : "Track 15"
-		16 : "Track 16"
-		17 : "Track 17"
-		18 : "Track 18"
-		19 : "Track 19"
-		20 : "Track 20"
-		21 : "Track 21"
-		22 : "Track 22"
-		23 : "Track 23"
-		24 : "Track 24"
-		25 : "Track 25"
-		26 : "Track 26"
-		27 : "Track 27"
-		28 : "Track 28"
-		29 : "Track 29"
-		30 : "Track 30"
+		1 : "Track 1 (None)"
+		2 : "Track 2 (Half-Life01.mp3)"
+		3 : "Track 3 (Prospero01.mp3)"
+		4 : "Track 4 (Half-Life12.mp3)"
+		5 : "Track 5 (Half-Life07.mp3)"
+		6 : "Track 6 (Half-Life10.mp3)"
+		7 : "Track 7 (Suspense01.mp3)"
+		8 : "Track 8 (Suspense03.mp3)"
+		9 : "Track 9 (Half-Life09.mp3)"
+		10 : "Track 10 (Half-Life02.mp3)"
+		11 : "Track 11 (Half-Life13.mp3)"
+		12 : "Track 12 (Half-Life04.mp3)"
+		13 : "Track 13 (Half-Life15.mp3)"
+		14 : "Track 14 (Half-Life14.mp3)"
+		15 : "Track 15 (Half-Life16.mp3)"
+		16 : "Track 16 (Suspense02.mp3)"
+		17 : "Track 17 (Half-Life03.mp3)"
+		18 : "Track 18 (Half-Life08.mp3)"
+		19 : "Track 19 (Prospero02.mp3)"
+		20 : "Track 20 (Half-Life05.mp3)"
+		21 : "Track 21 (Prospero04.mp3)"
+		22 : "Track 22 (Half-Life11.mp3)"
+		23 : "Track 23 (Half-Life06.mp3)"
+		24 : "Track 24 (Prospero03.mp3)"
+		25 : "Track 25 (Half-Life17.mp3)"
+		26 : "Track 26 (Prospero05.mp3)"
+		27 : "Track 27 (Suspense05.mp3)"
+		28 : "Track 28 (Suspense07.mp3)"
+		29 : "Track 29 (gamestartup.mp3)"
+		30 : "Track 30 (None)"
 	]
+]
+
+@PointClass base(Targetname, CDAudioTrack) = target_cdaudio : "CD Audio Target"
+[
 	radius(string) : "Player Radius"
 ]
 
@@ -8811,7 +9094,7 @@
 		8: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'All Players' flag"
 		16: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'Force View' flag"
 		32: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'No Instant Turn' flag"
-		64: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'Instant Move' flag"
+		64: "Instant Move (no smoothing)" : 0 : "Make the camera move from path to path without any movement smoothing"
 		128: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'Mouse Cursor' flag"
 		256: "Player Invulnerable" : 0 : "Player cannot be hurt when camera is active"
 		512: "Ignore Hold Time" : 0 : "Camera ignores hold time and will be turned off when re-triggered"
@@ -8819,11 +9102,13 @@
 		4096: "Don't fire look target" : 0 : "By default trigger_camera triggers the Target it uses to look at when it releases the player's view. Tick this flag to prevent this weird behavior."
 		8192: "Don't slow down if not Freeze Player" : 0 : "In Half-Life trigger_camera slows down its movement if 'Freeze Player' spawnflag is not set. It's unknown why it's coded this way. Tick this flag to prevent such behavior."
 		16384: "Don't skip the first path corner": 0 : "In Half-Life trigger_camera actually skips moving to the first path corner path. Tick this flag to fix this behavior."
-		32768: "Instant turn" : 0
+		32768: "Instant Initial Turn" : 0
+		65536: "Instant Follow Turn" : 0
 	]
 	speed(string) : "Initial Speed" : "0"
 	acceleration(string) : "Acceleration units/sec^2" : "500"
 	deceleration(string) : "Stop Deceleration units/sec^2" : "500"
+	turnspeed(string) : "Camera Rotation Speed" : "40"
 	stop_by_player_input(choices) : "Stop by player input" =
 	[
 		0 : "No"
@@ -8832,43 +9117,7 @@
 	m_iszTurnedOffTarget(target_destination) : "Target when turned off" : : "Target to trigger when camera is turned off (e.g. when camera hold time expires or camera is set to off via trigger)."
 ]
 
-@SolidClass base(Targetname) = trigger_cdaudio : "Trigger CD Audio"
-[
-	health(choices) : "Track #" : -1 =
-	[
-		-1 : "Stop"
-		1 : "Track 1"
-		2 : "Track 2"
-		3 : "Track 3"
-		4 : "Track 4"
-		5 : "Track 5"
-		6 : "Track 6"
-		7 : "Track 7"
-		8 : "Track 8"
-		9 : "Track 9"
-		10 : "Track 10"
-		11 : "Track 11"
-		12 : "Track 12"
-		13 : "Track 13"
-		14 : "Track 14"
-		15 : "Track 15"
-		16 : "Track 16"
-		17 : "Track 17"
-		18 : "Track 18"
-		19 : "Track 19"
-		20 : "Track 20"
-		21 : "Track 21"
-		22 : "Track 22"
-		23 : "Track 23"
-		24 : "Track 24"
-		25 : "Track 25"
-		26 : "Track 26"
-		27 : "Track 27"
-		28 : "Track 28"
-		29 : "Track 29"
-		30 : "Track 30"
-	]
-]
+@SolidClass base(Targetname, CDAudioTrack) = trigger_cdaudio : "Trigger CD Audio" []
 
 @PointClass base(Targetname, Target, Classification) color(128 96 2) = trigger_change_class : "Trigger Change Class" []
 
@@ -9006,6 +9255,22 @@
 	fire_if_off(target_destination) : "Fire if off"
 	fire_if_on(target_destination) : "Fire if on"
 	fire_if_absent(target_destination) : "Fire if absent"
+]
+
+@PointClass base(Targetname) = trigger_cleanse : "Cleanse timed effects"
+[
+	timeddmgtype(choices) : "Timed Damage Type" =
+	[
+		0 : "Nothing"
+		32768 : "PARALYSE"
+		65536 : "NERVEGAS"
+		131072 : "POISON"
+		262144 : "RADIATION"
+		1048576 : "CHEMICAL"
+		2097152 : "SLOWBURN"
+		4194304 : "SLOWFREEZE"
+		-1 : "All"
+	]
 ]
 
 @PointClass base(Targetname) = trigger_command : "Console Command"
@@ -9208,6 +9473,22 @@
 		0 : "No change"
 		247 : "Human (red)"
 		195 : "Alien (yellow)"
+		70 : "Dark red"
+		192 : "Bright yellow"
+		244 : "Green"
+		12 : "White"
+		5 : "Grey"
+		25 : "Brown"
+		59 : "Olive"
+		178 : "Grey green"
+		92 : "Orange"
+		106 : "Goldish"
+		124 : "Peach"
+		145 : "Magenta"
+		161 : "Tan"
+		210 : "Blue"
+		214 : "Darker Blue"
+		43 : "Bluish"
 	]
 	ignoredby(choices) : "Ignored by classify" =
 	[
@@ -9348,7 +9629,7 @@
 	maximum_runs(integer) : "Maximum Runs (0 for unlimited)"
 ]
 
-@SolidClass base(Trigger) = trigger_gravity : "Trigger Gravity"
+@SolidClass base(Targetname) = trigger_gravity : "Trigger Gravity"
 [
 	gravity(integer) : "Gravity (0-1)" : 1
 ]
@@ -9424,6 +9705,7 @@
 		2 : "Constant" : 0
 		4 : "Start On" : 0
 		8 : "Do Armor Damage" : 0
+		16 : "Do Damage to Dead" : 0
 		256:"Ignore Armor" : 0
 		512:"No Camera Punch" : 0
 	]
@@ -9433,6 +9715,14 @@
 	delay(string) : "Delay (Only when Constant)" : "1"
 	min_health(string) : "Minimum health threshold" : : "Don't decrease the toucher health beyond this value"
 	armordmg(string) : "Armor damage" : : "Deal damage to armor. Works only if 'Do Armor' flag is selected. When target is out of armor, the damage is not dealt. Can be negative to give an armor instead of draining it."
+]
+
+@SolidClass base(Targetname, TriggerCond) = trigger_jump : "Trigger Jump"
+[
+	target(target_generic) : "Jump target [LP]"
+	height(string) : "Height [0 = auto]" : 0 : "The vertical distance to the jump apex, relative to the toucher origin at the moment of touch"
+	trigger_on_jump(target_destination) : "Trigger on jump"
+	master(string) : "Master"
 ]
 
 @PointClass base(Targetname) = trigger_killmonster : "Trigger Kill Monster"
@@ -9542,9 +9832,13 @@
 @SolidClass base(Trigger, TriggerCond, TriggerUseType) = trigger_multiple : "Trigger: Activate multiple"
 [
 	wait(integer) : "Delay before reset" : 10
+	noise(sound) : "Sound to play"
 ]
 
-@SolidClass base(Trigger, TriggerCond, TriggerUseType) = trigger_once : "Trigger: Activate once" []
+@SolidClass base(Trigger, TriggerCond, TriggerUseType) = trigger_once : "Trigger: Activate once"
+[
+	noise(sound) : "Sound to play"
+]
 
 @SolidClass base(Targetname,Target) = trigger_geneworm_hit : "Trigger GeneWorm Hit"
 [
@@ -9592,7 +9886,7 @@
 
 @BaseClass = Random
 [
-	target_count(integer) : "Target Count" : : "Amount of random targets you have specified. This is now optional and left for compatibility with Sven Co-op trigger_random"
+	target_count(integer) : "Target Count (optional, Sven Co-op compat)" : : "Amount of random targets you have specified. This is now optional and left for compatibility with Sven Co-op trigger_random"
 	target1(target_destination) : "Target 1"
 	target2(target_destination) : "Target 2"
 	target3(target_destination) : "Target 3"
@@ -9675,6 +9969,86 @@
 	spawnflags(flags) =
 	[
 		4: "Don't Move Living Players" : 0 : "If set, living players won't be relocated to spawnpoints."
+	]
+]
+
+@SolidClass base(Targetname) = trigger_safe_fall : "Make next fall deal no damage"
+[
+	master(string) : "Master"
+]
+
+@PointClass base(Targetname) = trigger_sensor : "Detect entities in proximity and fire triggers for them"
+[
+	radius(string) : "Radius" : 192 : "Detect entities in this radius"
+	target(target_destination) : "Target (activator is detected entity)"
+	position(string) : "Source Position [LP]" : : "Calculate a position to use as a center"
+	line_blocked(choices) : "Line is blocked by" : 2 =
+	[
+		0 : "Nothing"
+		1 : "Walls"
+		2 : "Walls & Glass"
+		3 : "Walls & Monsters"
+		4 : "Walls, Monsters & Glass"
+	]
+	trace_to(choices) : "Trace line to" : 1 =
+	[
+		0 : "Origin"
+		1 : "Center"
+		2 : "Eyes"
+		3 : "Body"
+	]
+	fire_trigger_policy(choices) : "Fire trigger for" =
+	[
+		0 : "Every entity"
+		1 : "Closest entity"
+		2 : "Farthest entity"
+	]
+	alive_filter(choices) : "Entity is alive" =
+	[
+		-1 : "Dead only"
+		0 : "No filter"
+		1 : "Alive only"
+	]
+	takedamage_filter(choices) : "Entity is damageable" =
+	[
+		-1 : "No"
+		0 : "No filter"
+		1 : "Yes"
+		2 : "Yes, aimable (monsters)"
+	]
+	sensed_master(string) : "Trigger Master (activator is detected entity)"
+	sensed_classname(string) : "Required classname"
+	classify(choices) : "Act as Classify" : : "For relationship checks" =
+	[
+		0 : "None"
+		1 : "Machine"
+		2 : "Player"
+		3 : "Human passive"
+		4 : "Human military"
+		5 : "Alien military"
+		6 : "Alien passive"
+		7 : "Alien monster"
+		8 : "Alien prey"
+		9 : "Alien predator"
+		10 : "Insect"
+		11 : "Player ally"
+		12 : "Player bioweapon"
+		13 : "Alien bioweapon"
+		14 : "Race X predator"
+		15 : "Race X shock"
+		16 : "Opfor ally"
+		17 : "Blackops"
+		18 : "Snark"
+		19 : "Gargantua"
+	]
+	relationship_filter(choices) : "My relationship to entity" =
+	[
+		0 : "Any"
+		1 : "Neutral"
+		2 : "Enemy"
+		3 : "Enemy or neutral"
+		4 : "Ally"
+		5 : "Ally or neutral"
 	]
 ]
 
@@ -9783,6 +10157,7 @@
 		"" : "None"
 		weapon_camera : "Camera"
 		weapon_radio : "Radio"
+		weapon_blowtorch : "Blowtorch"
 		weapon_tool : "Tool (custom, weapon_tool)"
 	]
 	tooltarget(string) : "Tool Target" : : "Where the player needs to be looking to activate the tool, the best way to get this to work is to target an info_target thats in the general area that should be looked in."
@@ -9791,6 +10166,7 @@
 	[
 		1 : "Remove on use" : 0 : "If enabled, removes this entity from the game after activation."
 	]
+	ammocost(integer) : "Custom ammo cost"
 ]
 
 @SolidClass base(TriggerTeleport) = trigger_xen_return : "Return To Earth" []
@@ -9832,7 +10208,10 @@
 	]
 ]
 @PointClass base(Weapon, WeaponInitAmmo) studio("models/w_hgun.mdl") = weapon_hornetgun : "Hornet Gun" []
-@PointClass base(Pickup) size(-16 -16 0, 16 16 64) color(0 128 0) studio("models/w_weaponbox.mdl") =  weaponbox : "Weapon/Ammo Container" []
+@PointClass base(Pickup) size(-16 -16 0, 16 16 64) color(0 128 0) studio("models/w_weaponbox.mdl") =  weaponbox : "Weapon/Ammo Container"
+[
+	model(studio) : "Custom Model"
+]
 @PointClass base(Weapon, WeaponInitAmmo) studio("models/w_desert_eagle.mdl") = weapon_eagle : "Desert Eagle" []
 @PointClass base(Weapon, WeaponInitAmmo) studio("models/w_penguinnest.mdl") = weapon_penguin : "Killer Penguin" []
 @PointClass base(Weapon) studio("models/w_pipe_wrench.mdl") = weapon_pipewrench : "Pipe Wrench" []
@@ -9851,6 +10230,7 @@
 
 @PointClass base(Weapon, WeaponInitAmmo) studio("models/w_camera.mdl") = weapon_camera : "Camera" []
 @PointClass base(Weapon, WeaponInitAmmo) studio("models/w_radio.mdl") = weapon_radio : "Radio" []
+@PointClass base(Weapon, WeaponInitAmmo) studio("models/w_btorch.mdl") = weapon_blowtorch : "Blowtorch" []
 @PointClass base(Weapon, WeaponInitAmmo) = weapon_tool : "Tool" []
 
 @PointClass base(Weapon, WeaponInitAmmo) studio() = weapon_melee : "Generic configurable melee" []
@@ -9864,7 +10244,7 @@
 @PointClass base(Weapon, WeaponInitAmmo) studio() = weapon_sniperrifle2 : "Generic configurable sniper rifle" []
 @PointClass base(Weapon, WeaponInitAmmo) studio() = weapon_throwable : "Generic configurable throwable weapon" []
 
-@PointClass base(Pickup) = world_items : "World Items"
+@PointClass size(-16 -16 0, 16 16 32) color(0 0 200) base(Targetname, TargetOnPickup, EntityTemplate) = world_items : "World Items"
 [
 	type(choices) :"types" : 42 =
 	[
@@ -9879,7 +10259,7 @@
 // Xen
 //
 
-@BaseClass base(Targetname, RenderFields, Angles, EntityTemplate) flags(Angle) = XenPlant
+@BaseClass base(Targetname, RenderFields, Angles, EntityTemplate, EntityEffects, Colormap) flags(Angle) = XenPlant
 [
 	model(studio) : "Custom Model"
 	scale(string) : "Scale (1.0 = normal size)"
@@ -9943,8 +10323,9 @@
     ]
 ]
 
-@PointClass base(Targetname, Classification, EntityTemplate) studio("models/mortar.mdl") = op4mortar : "Op4 Mortar"
+@PointClass base(Targetname, Classification, EntityTemplate, EntityEffects, Colormap) studio("models/mortar.mdl") = op4mortar : "Op4 Mortar"
 [
+	model(studio) : "Custom Model"
 	spawnflags(Flags) =
 	[
 		1  : "Active" : 0

@@ -624,21 +624,6 @@ bool CSquadMonster::AllyMonsterInRange( const Vector &vecLocation, float flDist 
 	return false;
 }
 
-extern Schedule_t slChaseEnemyFailed[];
-
-Schedule_t *CSquadMonster::GetScheduleOfType( int iType )
-{
-	switch( iType )
-	{
-	case SCHED_CHASE_ENEMY_FAILED:
-		{
-			return &slChaseEnemyFailed[0];
-		}
-	default:
-		return CBaseMonster::GetScheduleOfType( iType );
-	}
-}
-
 void CSquadMonster::StartTask(Task_t *pTask)
 {
 	switch (pTask->iTask) {

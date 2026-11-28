@@ -428,6 +428,8 @@ class CGargantua : public CFollowingMonster
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/garg.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("gargantua_health"); }
 	void UpdateOnRemove() override;
 	void SetYawSpeed() override;
 	int DefaultClassify() override;
@@ -455,8 +457,8 @@ public:
 	void StartTask( Task_t *pTask ) override;
 	void RunTask( Task_t *pTask ) override;
 
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
 
 	void PrescheduleThink() override;
 	void OnChangeSchedule(Schedule_t *pNewSchedule) override;
@@ -471,12 +473,13 @@ public:
 	void EyeOn( int level );
 	void EyeUpdate();
 	void StompAttack();
-	void FlameCreate();
+	void FlameCreate(bool recreate = false);
 	void FlameUpdate();
 	void FlameControls( float angleX, float angleY );
 	void ResetFlameControls();
 	void FlameDestroy();
-	inline bool FlameIsOn() { return m_pFlame[0] != NULL; }
+	inline bool FlameIsOn() { return m_flameIsOn; }
+	bool FlameIsIntact();
 
 	void FlameDamage( Vector vecStart, Vector vecEnd, entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo, int iClassIgnore );
 
@@ -494,13 +497,9 @@ public:
 		return Vector( 40.0f, 40.0f, 214.0f );
 	}
 
-	int m_GargGibModel;
-
 protected:
-	virtual float DefaultHealth();
 	virtual float FireAttackDamage();
 	virtual float StompAttackDamage();
-	virtual const char* DefaultModel();
 	virtual void FootEffect();
 	virtual void MakeStomp(const StompParams& stompParams);
 	virtual void StompEffect();
@@ -531,8 +530,6 @@ protected:
 	static const NamedSoundScript breathSoundScript;
 	static constexpr const char* useSoundScript = "Garg.Use";
 	static constexpr const char* unuseSoundScript = "Garg.UnUse";
-
-	static const char *pRicSounds[];
 
 	static const NamedVisual eyeVisual;
 	static const NamedVisual flameVisual;
@@ -574,6 +571,7 @@ protected:
 
 	bool m_playedDeathEffect;
 	bool m_checkStompAttackOnly;
+	bool m_flameIsOn;
 };
 
 LINK_ENTITY_TO_CLASS( monster_gargantua, CGargantua )
@@ -589,6 +587,7 @@ TYPEDESCRIPTION	CGargantua::m_SaveData[] =
 	DEFINE_FIELD( CGargantua, m_flameY, FIELD_FLOAT ),
 	DEFINE_FIELD( CGargantua, m_stompTime, FIELD_TIME ),
 	DEFINE_FIELD( CGargantua, m_playedDeathEffect, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CGargantua, m_flameIsOn, FIELD_BOOLEAN ),
 };
 
 IMPLEMENT_SAVERESTORE( CGargantua, CFollowingMonster )
@@ -664,14 +663,6 @@ const NamedSoundScript CGargantua::breathSoundScript = {
 	ATTN_GARG,
 	IntRange(90, 110),
 	"Garg.Breath"
-};
-
-const char *CGargantua::pRicSounds[] =
-{
-	"debris/metal4.wav",
-	"debris/metal6.wav",
-	"weapons/ric4.wav",
-	"weapons/ric5.wav",
 };
 
 const NamedVisual CGargantua::eyeVisual = BuildVisual("Garg.Eye")
@@ -848,9 +839,16 @@ void CGargantua::StompAttack()
 		UTIL_DecalTrace( &trace, DECAL_GARGSTOMP1 );
 }
 
-void CGargantua::FlameCreate()
+bool CGargantua::FlameIsIntact()
 {
-	int i;
+	for( int i = 0; i < 4; i++ )
+		if (!m_pFlame[i])
+			return false;
+	return true;
+}
+
+void CGargantua::FlameCreate(bool recreate)
+{
 	Vector posGun, angleGun;
 	TraceResult trace;
 
@@ -859,15 +857,13 @@ void CGargantua::FlameCreate()
 	const Visual* bigFlameVisual = GetWideFlameVisual();
 	const Visual* smallFlameVisual = GetNarrowFlameVisual();
 
-	for( i = 0; i < 4; i++ )
+	for( int i = 0; i < 4; i++ )
 	{
-		if( i < 2 )
-			m_pFlame[i] = CreateBeamFromVisual(bigFlameVisual);
-		else
-			m_pFlame[i] = CreateBeamFromVisual(smallFlameVisual);
-		if( m_pFlame[i] )
+		CBeam* flame = CreateBeamFromVisual(i < 2 ? bigFlameVisual : smallFlameVisual);
+		m_pFlame[i] = flame;
+		if (flame)
 		{
-			m_pFlame[i]->pev->spawnflags |= SF_BEAM_TEMPORARY;
+			flame->pev->spawnflags |= SF_BEAM_TEMPORARY;
 
 			int attach = i%2;
 			// attachment is 0 based in GetAttachment
@@ -876,14 +872,17 @@ void CGargantua::FlameCreate()
 			Vector vecEnd = ( gpGlobals->v_forward * FlameLength() ) + posGun;
 			UTIL_TraceLine( posGun, vecEnd, dont_ignore_monsters, edict(), &trace );
 
-			m_pFlame[i]->PointEntInit( trace.vecEndPos, entindex() );
+			flame->PointEntInit( trace.vecEndPos, entindex() );
 			// attachment is 1 based in SetEndAttachment
-			m_pFlame[i]->SetEndAttachment( attach + 2 );
+			flame->SetEndAttachment( attach + 2 );
 			InsertAISound( bits_SOUND_COMBAT, posGun, 384, 0.3 );
 		}
 	}
-	FlameOnSound();
+	if (!recreate)
+		FlameOnSound();
 	FlameRunSound();
+
+	m_flameIsOn = true;
 }
 
 void CGargantua::FlameControls( float angleX, float angleY )
@@ -913,14 +912,22 @@ void CGargantua::ResetFlameControls()
 
 void CGargantua::FlameUpdate()
 {
-	int		i;
 	TraceResult	trace;
 	Vector		vecStart, angleGun;
 	bool		streaks = false;
 
-	for( i = 0; i < 2; i++ )
+	if (FlameIsOn() && !FlameIsIntact())
 	{
-		if( m_pFlame[i] )
+		FlameDestroy();
+		FlameCreate(true);
+	}
+
+	for( int i = 0; i < 2; i++ )
+	{
+		CBeam* flame = m_pFlame[i];
+		CBeam* flameSmall = m_pFlame[i+2];
+
+		if (flame && flameSmall)
 		{
 			Vector vecAim = pev->angles;
 			vecAim.x += m_flameX;
@@ -933,8 +940,8 @@ void CGargantua::FlameUpdate()
 
 			UTIL_TraceLine( vecStart, vecEnd, dont_ignore_monsters, edict(), &trace );
 
-			m_pFlame[i]->SetStartPos( trace.vecEndPos );
-			m_pFlame[i+2]->SetStartPos( ( vecStart * 0.6f ) + ( trace.vecEndPos * 0.4f ) );
+			flame->SetStartPos( trace.vecEndPos );
+			flameSmall->SetStartPos( ( vecStart * 0.6f ) + ( trace.vecEndPos * 0.4f ) );
 
 			if( trace.flFraction != 1.0f && gpGlobals->time > m_streakTime )
 			{
@@ -1019,6 +1026,7 @@ void CGargantua::FlameDamage( Vector vecStart, Vector vecEnd, entvars_t *pevInfl
 
 void CGargantua::FlameDestroy()
 {
+	m_flameIsOn = false;
 	for( int i = 0; i < 4; i++ )
 	{
 		UTIL_RemoveAndClean(m_pFlame[i]);
@@ -1093,13 +1101,13 @@ void CGargantua::Spawn()
 {
 	Precache();
 
-	SetMyModel( DefaultModel() );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid		= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
-	SetMyHealth( DefaultHealth() );
+	SetMyHealth();
 	//pev->view_ofs		= Vector ( 0, 0, 96 );// taken from mdl file
 	SetMyFieldOfView(-0.2f);// width of forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
@@ -1126,8 +1134,7 @@ void CGargantua::Spawn()
 //=========================================================
 void CGargantua::Precache()
 {
-	PrecacheMyModel( DefaultModel() );
-	m_GargGibModel = PrecacheMyGibModel(DefaultGibModel());
+	PrecacheEntityResources();
 
 	SoundScriptParamOverride paramOverride;
 	paramOverride.OverridePitchAbsolute(IntRange(50, 65));
@@ -1145,8 +1152,6 @@ void CGargantua::Precache()
 	RegisterAndPrecacheSoundScript(breathSoundScript);
 	RegisterAndPrecacheSoundScript(useSoundScript, idleSoundScript);
 	RegisterAndPrecacheSoundScript(unuseSoundScript, alertSoundScript);
-
-	PRECACHE_SOUND_ARRAY( pRicSounds );
 
 	m_eyeVisual = RegisterVisual(eyeVisual);
 	RegisterVisual(bigFlameVisual);
@@ -1176,8 +1181,6 @@ DamageInfo CGargantua::DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars
 		{
 			UTIL_Ricochet( ptr->vecEndPos, RANDOM_FLOAT( 0.5 ,1.5 ) );
 			pev->dmgtime = gpGlobals->time;
-			//if ( RANDOM_LONG( 0, 100 ) < 25 )
-			//	EMIT_SOUND_DYN( ENT( pev ), CHAN_BODY, pRicSounds[RANDOM_LONG( 0, ARRAYSIZE( pRicSounds ) - 1 )], 1.0, ATTN_NORM, 0, PITCH_NORM );
 		}
 		damageInfo.damage = 0;
 	}
@@ -1406,22 +1409,10 @@ void CGargantua::HandleAnimEvent( MonsterEvent_t *pEvent )
 	}
 }
 
-Schedule_t *CGargantua::GetSchedule()
+Schedule_t* CGargantua::GetSchedule()
 {
-	switch (m_MonsterState)
-	{
-	case MONSTERSTATE_IDLE:
-	case MONSTERSTATE_ALERT:
-	case MONSTERSTATE_HUNT:
-	{
-		Schedule_t* utilitySchedule = GetUtilitySchedule();
-		if (utilitySchedule)
-			return utilitySchedule;
-	}
-		break;
-	default:
-		break;
-	}
+	if (ShouldCoverFromDanger())
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
 	return CFollowingMonster::GetSchedule();
 }
 
@@ -1508,28 +1499,36 @@ void CGargantua::RunTask( Task_t *pTask )
 			StopAnimation();
 			pev->nextthink = gpGlobals->time + 0.15f;
 			SetThink( &CBaseEntity::SUB_Remove );
-			int i;
-			int parts = MODEL_FRAMES( m_GargGibModel );
-			const Visual* gibVisual = MyGibVisual();
-			const char* gibModel = GibModel();
-			for( i = 0; i < 10; i++ )
+			int parts = MODEL_FRAMES( m_iBodyGibs );
+			Visual gibVisual = MyGibVisual();
+			const EntTemplate::GibDisposition& gibDisposition = GibDisposition();
+
+			if (gibDisposition.empty())
 			{
-				CGib *pGib = GetClassPtr( (CGib *)NULL );
+				for (int i = 0; i < 10; i++)
+				{
+					CGib *pGib = GetClassPtr( (CGib *)NULL );
 
-				pGib->SpawnGib( gibModel, gibVisual );
+					pGib->SpawnGib( nullptr, &gibVisual );
 
-				int bodyPart = 0;
-				if( parts > 1 )
-					bodyPart = RANDOM_LONG( 0, parts - 1 );
+					int bodyPart = 0;
+					if( parts > 1 )
+						bodyPart = RANDOM_LONG( 0, parts - 1 );
 
-				pGib->pev->body = bodyPart;
-				pGib->m_bloodColor = BloodColor();
-				pGib->m_material = matNone;
-				pGib->pev->origin = pev->origin;
-				pGib->pev->velocity = UTIL_RandomBloodVector() * RANDOM_FLOAT( 300, 500 );
-				pGib->pev->nextthink = gpGlobals->time + 1.25f;
-				pGib->SetThink( &CBaseEntity::SUB_FadeOut );
+					pGib->pev->body = bodyPart;
+					pGib->m_bloodColor = BloodColor();
+					pGib->m_material = matNone;
+					pGib->pev->origin = pev->origin;
+					pGib->pev->velocity = UTIL_RandomBloodVector() * RANDOM_FLOAT( 300, 500 );
+					pGib->pev->nextthink = gpGlobals->time + 1.25f;
+					pGib->SetThink( &CBaseEntity::SUB_FadeOut );
+				}
 			}
+			else
+			{
+				CGib::SpawnGibsByDisposition(pev, gibVisual, gibDisposition);
+			}
+
 			MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
 				WRITE_BYTE( TE_BREAKMODEL );
 
@@ -1548,7 +1547,7 @@ void CGargantua::RunTask( Task_t *pTask )
 				WRITE_BYTE( 200 ); 
 
 				// Model
-				WRITE_SHORT( m_GargGibModel );	//model id#
+				WRITE_SHORT( m_iBodyGibs );	//model id#
 
 				// # of shards
 				WRITE_BYTE( 50 );
@@ -1637,7 +1636,7 @@ void CGargantua::RunTask( Task_t *pTask )
 				if( dir.IsLengthGreaterThan(FlameDistanceThreshold()) )
 					cancel = true;
 			}
-			if( fabs(angles.y) > 60 )
+			if( std::fabs(angles.y) > 60 )
 				cancel = true;
 
 			if( cancel )
@@ -1655,11 +1654,6 @@ void CGargantua::RunTask( Task_t *pTask )
 	}
 }
 
-float CGargantua::DefaultHealth()
-{
-	return GetSkillValue("gargantua_health");
-}
-
 float CGargantua::FireAttackDamage()
 {
 	return GetSkillValue("gargantua_dmg_fire");
@@ -1668,11 +1662,6 @@ float CGargantua::FireAttackDamage()
 float CGargantua::StompAttackDamage()
 {
 	return GetSkillValue("gargantua_dmg_stomp");
-}
-
-const char* CGargantua::DefaultModel()
-{
-	return "models/garg.mdl";
 }
 
 void CGargantua::FootEffect()
@@ -1723,16 +1712,20 @@ Vector CGargantua::StompAttackStartVec()
 	return pev->origin + Vector(0,0,60) + 35 * gpGlobals->v_forward;
 }
 
-void CGargantua::PlayUseSentence()
+bool CGargantua::PlayUseSentence()
 {
-	m_breatheTime = gpGlobals->time + 1.5;
-	EmitSoundScript(useSoundScript);
+	bool result = EmitSoundScript(useSoundScript);
+	if (result)
+		m_breatheTime = gpGlobals->time + 1.5f;
+	return result;
 }
 
-void CGargantua::PlayUnUseSentence()
+bool CGargantua::PlayUnUseSentence()
 {
-	m_breatheTime = gpGlobals->time + 1.5;
-	EmitSoundScript(unuseSoundScript);
+	bool result = EmitSoundScript(unuseSoundScript);
+	if (result)
+		m_breatheTime = gpGlobals->time + 1.5f;
+	return result;
 }
 
 #define SF_SMOKER_ACTIVE 1
@@ -2059,15 +2052,16 @@ class CBabyGargantua : public CGargantua
 {
 public:
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("babygarg"); }
+	const char* DefaultModel() override { return "models/babygarg.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("babygargantua_health"); }
 	void SetYawSpeed() override;
 	const char* ReverseRelationshipModel() override { return "models/babygargf.mdl"; }
 	const char* DefaultDisplayName() override { return "Baby Gargantua"; }
 	const char* DefaultGibModel() override { return CFollowingMonster::DefaultGibModel(); }
 	void StartTask( Task_t *pTask ) override;
 	void RunTask( Task_t *pTask ) override;
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
 	void PainSound() override;
 	void DeathSound() override;
@@ -2085,10 +2079,8 @@ public:
 	Vector DefaultMaxHullSize() override { return Vector( 32.0f, 32.0f, 64.0f ); }
 
 protected:
-	float DefaultHealth() override;
 	float FireAttackDamage() override;
 	float StompAttackDamage() override;
-	const char* DefaultModel() override;
 	void FootEffect() override;
 	void MakeStomp(const StompParams& stompParams) override;
 	void StompEffect() override;
@@ -2245,8 +2237,7 @@ const NamedVisual CBabyGargantua::flameLightVisual = BuildVisual("BabyGarg.Flame
 
 void CBabyGargantua::Precache()
 {
-	PrecacheMyModel( DefaultModel() );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	SoundScriptParamOverride paramOverride;
 	paramOverride.OverridePitchAbsolute(IntRange(60, 75));
@@ -2353,11 +2344,6 @@ void CBabyGargantua::DeathSound()
 	EmitSoundScript(dieSoundScript);
 }
 
-float CBabyGargantua::DefaultHealth()
-{
-	return GetSkillValue("babygargantua_health");
-}
-
 float CBabyGargantua::FireAttackDamage()
 {
 	return GetSkillValue("babygargantua_dmg_fire");
@@ -2366,11 +2352,6 @@ float CBabyGargantua::FireAttackDamage()
 float CBabyGargantua::StompAttackDamage()
 {
 	return GetSkillValue("babygargantua_dmg_stomp");
-}
-
-const char* CBabyGargantua::DefaultModel()
-{
-	return "models/babygarg.mdl";
 }
 
 void CBabyGargantua::FootEffect()
@@ -2439,14 +2420,18 @@ void CBabyGargantua::SetYawSpeed()
 	pev->yaw_speed = ys;
 }
 
-void CBabyGargantua::PlayUseSentence()
+bool CBabyGargantua::PlayUseSentence()
 {
-	m_breatheTime = gpGlobals->time + 1.5;
-	EmitSoundScript(useSoundScript);
+	bool result = EmitSoundScript(useSoundScript);
+	if (result)
+		m_breatheTime = gpGlobals->time + 1.5;
+	return result;
 }
 
-void CBabyGargantua::PlayUnUseSentence()
+bool CBabyGargantua::PlayUnUseSentence()
 {
-	m_breatheTime = gpGlobals->time + 1.5;
-	EmitSoundScript(unuseSoundScript);
+	bool result = EmitSoundScript(unuseSoundScript);
+	if (result)
+		m_breatheTime = gpGlobals->time + 1.5;
+	return result;
 }

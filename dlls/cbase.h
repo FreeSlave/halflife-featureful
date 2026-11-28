@@ -165,6 +165,7 @@ private:
 		GOT_LIGHT_DAMAGE = (1 << 1),
 		GOT_HEAVY_DAMAGE = (1 << 2),
 		WAS_ALREADY_DEAD = (1 << 3),
+		DEATH_PREVENTED = (1 << 4)
 	};
 	int _flags = 0;
 	optional<KilledResult> _killedResult;
@@ -211,6 +212,14 @@ public:
 	inline bool WasAlreadyDead() const {
 		return (_flags & WAS_ALREADY_DEAD) != 0;
 	}
+
+	inline TakeDamageResult& SetDeathPrevented() {
+		_flags |= DEATH_PREVENTED;
+		return *this;
+	}
+	inline bool DeathPrevented() const {
+		return (_flags & DEATH_PREVENTED) != 0;
+	}
 };
 
 struct ChildVariantHandle
@@ -244,6 +253,29 @@ struct ProjectileParameters
 	optional<float> time;
 	float damageOverride{0.0f};
 	Vector up{0.0f, 0.0f, 1.0f};
+};
+
+struct TraceHullAttackParams
+{
+	float distance = 70.0f;
+	optional<float> height;
+	Vector punchAngle{};
+	float knockForward = 0.0f;
+	float knockRight = 0.0f;
+	float knockUp = 0.0f;
+	bool knockPlayerOnly = false;
+	bool skipAllies = false;
+	bool useAimVectors = true;
+	bool allowRetry = true;
+	DamageInfo damageInfo{0.0f, DMG_SLASH};
+	bool spawnBlood = false;
+	optional<Vector> bloodOrigin;
+	float verticalDistance = 0.0f;
+
+	const char* hitSoundScript = nullptr;
+	const char* missSoundScript = nullptr;
+	const char* soundScript = nullptr;
+	float soundScriptChance = 1.0f;
 };
 
 #define SF_ITEM_TOUCH_ONLY 128
@@ -332,7 +364,7 @@ public:
 	virtual int Save( CSave &save );
 	virtual int Restore( CRestore &restore );
 	virtual int ObjectCaps() { return FCAP_ACROSS_TRANSITION; }
-	virtual void Activate();
+	virtual void Activate() {}
 
 	// Setup the object->object collision box (pev->mins / pev->maxs is the object->world collision box)
 	virtual void SetObjectCollisionBox();
@@ -361,7 +393,7 @@ public:
 	float TransformDamageToShield(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& inputDamageInfo);
 	virtual TakeDamageResult TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo );
 	virtual int TakeHealth( CBaseEntity* pHealer, float flHealth, int healType );
-	virtual bool TakeArmor( CBaseEntity* pCharger, float flArmor, int flags = 0 ) { return false; }
+	virtual int TakeArmor( CBaseEntity* pCharger, float flArmor, int flags = 0 ) { return 0; }
 	virtual KilledResult Killed( entvars_t *pevInflictor, entvars_t *pevAttacker, int iGib );
 	virtual int BloodColor() { return DONT_BLEED; }
 	virtual void TraceBleed( float flDamage, const Vector& vecDir, const TraceResult *ptr, int bitsDamageType, int bloodColor );
@@ -489,12 +521,13 @@ public:
 	const EntTemplate* GetOwnerEntTemplate();
 	bool ShouldAutoPrecacheSounds();
 
-	void SetMyHealth(const float defaultHealth);
+	void SetMyHealth();
 	const Visual* MyOwnVisual();
-	const char* MyOwnModel(const char* defaultModel);
-	void SetMyModel(const char* defaultModel);
-	void PrecacheMyModel(const char* defaultModel);
+	const char* MyOwnModel();
+	void SetMyModel();
 	void PrecacheRegenAndPowerShield();
+	void PrecacheEntityResources();
+	void PrecacheEntityResourcesWithOwnVisual(const NamedVisual &visual);
 
 	// allow engine to allocate instance data
 	void *operator new( size_t stAllocateBlock, entvars_t *pev )
@@ -608,10 +641,6 @@ public:
 		return func;
 	}
 #endif
-	// virtual functions used by a few classes
-	
-	// used by monsters that are created by the MonsterMaker
-	virtual	void UpdateOwner() { return; };
 
 	static CBaseEntity *Create( const char *szName, const Vector &vecOrigin, const Vector &vecAngles, edict_t *pentOwner = NULL, EntityOverrides entityOverrides = EntityOverrides() );
 	static CBaseEntity *CreateNoSpawn( const char *szName, const Vector &vecOrigin, const Vector &vecAngles, edict_t *pentOwner = NULL, EntityOverrides entityOverrides = EntityOverrides() );
@@ -636,6 +665,8 @@ public:
 
 	virtual void AddFloatPoints( float score, bool bAllowNegativeScore ) {}
 
+	virtual const char* DefaultModel() { return nullptr; }
+	virtual float DefaultHealth() { return 0.0f; }
 	virtual const char* DefaultDisplayName() { return nullptr; }
 	const char* DisplayName();
 	virtual bool MustDisplayHUDInfo() const { return false; }
@@ -657,10 +688,12 @@ public:
 	virtual bool HandleDoorBlockage(CBaseEntity* pDoor) { return false; }
 
 	virtual void BeforeApplyDamageToHealth(float flDamage) {}
-	bool ApplyDamageToHealth(float flDamage, entvars_t *pevAttacker);
-	void SetNonLethalHealthThreshold();
-	float m_healthMinThreshold;
+	bool ApplyDamageToHealth(const DamageInfo& damageInfo, entvars_t *pevAttacker, TakeDamageResult& result);
+	virtual PainSoundRule DefaultPainSoundRule() { return PainSoundRule{}; }
+	virtual void PainSound() {}
+	void PainReaction(const DamageInfo& damageInfo);
 
+	virtual bool CanShowObjectHint() { return true; }
 	virtual bool IsUsefulToDisplayHint(CBaseEntity* pPlayer) { return true; }
 	virtual bool IsLockedByMaster() { return false; }
 	virtual bool PlaysItsOwnHitSounds() const { return false; }
@@ -697,6 +730,9 @@ public:
 	void ApplyDamageInfoPatch(DamageInfo& curDamageInfo, const DamageInfoPatch& damageInfo);
 	void ApplyRadiusDamageInfoPatch(RadiusDamageInfo& curRadiusDamageInfo, const RadiusDamageInfoPatch& radiusDamageInfo);
 	void ApplyPunchAngle(const Vector& punchAngle);
+	bool IsKnockableByTraceHullAttack(bool attackerInScriptedSequence);
+	bool SetTraceHullAttackParamsFromTemplate(int eventIndex, TraceHullAttackParams& params);
+	TakeDamageResult ImitateTraceHullAttack(CBaseEntity* pHurt, const TraceHullAttackParams& params, const Vector forward, const Vector right, const Vector up);
 
 	void InsertAISound(int iType, const Vector &vecOrigin, int iVolume, float flDuration);
 	void InsertAISound(int iType, int iVolume, float flDuration);
@@ -766,6 +802,9 @@ public:
 	short m_prevRenderFx;
 	short m_prevRenderMode;
 	int m_prevRenderAmt;
+
+	float m_flTouchedByJumpPad;
+	float m_flNextPainTime;
 };
 
 // Ugly technique to override base member functions
@@ -852,8 +891,10 @@ public:
 	int GetSequenceFlags();
 	virtual int LookupActivity( int activity );
 	virtual int LookupRegenerationActivity() { return LookupActivity(ACT_IDLE); }
+	virtual int LookupJumpActivity() { return LookupActivity(ACT_IDLE); }
 	int LookupActivityHeaviest( int activity );
 	int LookupSequence( const char *label );
+	const char *GetSequenceName( int iSequence );
 	void ResetSequenceInfo();
 	void DispatchAnimEvents( float flFutureInterval = 0.1 ); // Handle events that have happend since last time called up until X seconds into the future
 	virtual void HandleAnimEvent( MonsterEvent_t *pEvent ) { return; }
@@ -861,7 +902,6 @@ public:
 	void InitBoneControllers();
 	float SetBlending( int iBlender, float flValue );
 	void GetBonePosition( int iBone, Vector &origin, Vector &angles );
-	void GetAutomovement( Vector &origin, Vector &angles, float flInterval = 0.1 );
 	int FindTransition( int iEndingSequence, int iGoalSequence, int *piDir );
 	void GetAttachment( int iAttachment, Vector &origin, Vector &angles );
 	void SetBodygroup( int iGroup, int iValue );
@@ -969,7 +1009,7 @@ public:
 
 #define bits_CAP_FLY			( 1 << 15)// can fly, move all around
 
-#define bits_CAP_USABLE			( 1 << 16 ) // can be used by player
+//#define bits_CAP_USABLE			( 1 << 16 ) // can be used by player
 
 #define bits_CAP_DOORS_GROUP    (bits_CAP_USE | bits_CAP_AUTO_DOORS | bits_CAP_OPEN_DOORS)
 

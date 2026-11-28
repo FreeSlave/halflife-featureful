@@ -32,7 +32,6 @@ extern int gmsgRemoveFollower;
 // Talking monster base class
 // Used for scientists and barneys
 //=========================================================
-float CTalkMonster::g_talkWaitTime = 0;		// time delay until it's ok to speak: used so that two NPCs don't talk at once
 
 #define SF_TALKMONSTER_DONTGREET_PLAYER (1 << 17)
 #define SF_TALKMONSTER_DONT_TALK_TO_PLAYER (1 << 18)
@@ -577,7 +576,6 @@ KilledResult CTalkMonster::Killed( entvars_t *pevInflictor, entvars_t *pevAttack
 			&& IsFriendWithPlayerBeforeProvoked() ) // no point in alerting friends if player is already foe
 	{
 		AlertFriends();
-		LimitFollowers( CBaseEntity::Instance( pevAttacker ), 0 );
 	}
 	SendUpdateToPlayer();
 	return CFollowingMonster::Killed( pevInflictor, pevAttacker, iGib );
@@ -657,10 +655,7 @@ CBaseEntity *CTalkMonster::EnumFriends(CBaseEntity *pPrevious, const char* pszFr
 
 void CTalkMonster::AlertFriends()
 {
-	int i;
-
-	// for each friend in this bsp...
-	for( i = 0; i < TLK_CFRIENDS; i++ )
+	for (int i = 0; i < TLK_CFRIENDS; i++)
 	{
 		CBaseEntity *pFriend = NULL;
 		while( ( pFriend = EnumFriends( pFriend, i, true ) ) != NULL )
@@ -671,7 +666,10 @@ void CTalkMonster::AlertFriends()
 				// don't provoke a friend that's playing a death animation. They're a goner
 				CTalkMonster* pTalkMonster = pMonster->MyTalkMonsterPointer();
 				if (pTalkMonster->AlertableByFriendDeath())
+				{
+					pTalkMonster->StopFollowing(true, false);
 					pMonster->m_afMemory |= bits_MEMORY_PROVOKED;
+				}
 			}
 		}
 	}
@@ -724,46 +722,6 @@ void CTalkMonster::StopFollowing(bool clearSchedule, bool saySentence)
 	CFollowingMonster::StopFollowing(clearSchedule, saySentence);
 }
 
-// UNDONE: Keep a follow time in each follower, make a list of followers in this function and do LRU
-// UNDONE: Check this in Restore to keep restored monsters from joining a full list of followers
-void CTalkMonster::LimitFollowers( CBaseEntity *pPlayer, int maxFollowers )
-{
-	if (maxFollowers < 0)
-		return;
-	int i, count = 0;
-
-	// for each friend in this bsp...
-	for( i = 0; i < TLK_CFRIENDS; i++ )
-	{
-		TalkFriend& talkFriend = m_szFriends[i];
-		if (!talkFriend.name[0])
-			break;
-		if (!talkFriend.canFollow) // no sense in limiting friends who can't move, like sitting scientists
-			continue;
-		if (maxFollowers && talkFriend.category != TalkFriendCategory()) // so scientists and security guards won't limit soldiers
-			continue;
-		CBaseEntity *pFriend = NULL;
-		while( ( pFriend = EnumFriends( pFriend, talkFriend.name, false ) ) )
-		{
-			CBaseMonster* pMonster = pFriend->MyMonsterPointer();
-			if (pMonster)
-			{
-				CTalkMonster *pTalkMonster = pMonster->MyTalkMonsterPointer();
-				if( pTalkMonster )
-				{
-					if( pTalkMonster->FollowedPlayer() == pPlayer )
-					{
-						count++;
-						if( count > maxFollowers )
-							pTalkMonster->StopFollowing( true );
-					}
-				}
-			}
-
-		}
-	}
-}
-
 bool CTalkMonster::InScriptedSentence()
 {
 	// Don't allow use during a scripted_sentence
@@ -775,16 +733,20 @@ bool CTalkMonster::AllowUseDuringScriptedSentence()
 	return m_allowUseScriptedSentence;
 }
 
-void CTalkMonster::PlayUseSentence()
+bool CTalkMonster::PlayUseSentence()
 {
-	if (PlaySentence( SentenceGroup(TLK_USE), RANDOM_FLOAT( 2.8f, 3.2f ), VOL_NORM, ATTN_IDLE ))
+	bool result = PlaySentence( SentenceGroup(TLK_USE), RANDOM_FLOAT( 2.8f, 3.2f ), VOL_NORM, ATTN_IDLE );
+	if (result)
 		m_hTalkTarget = FollowedPlayer();
+	return result;
 }
 
-void CTalkMonster::PlayUnUseSentence()
+bool CTalkMonster::PlayUnUseSentence()
 {
-	if (PlaySentence( SentenceGroup(TLK_UNUSE), RANDOM_FLOAT( 2.8f, 3.2f ), VOL_NORM, ATTN_IDLE ))
+	bool result = PlaySentence( SentenceGroup(TLK_UNUSE), RANDOM_FLOAT( 2.8f, 3.2f ), VOL_NORM, ATTN_IDLE );
+	if (result)
 		m_hTalkTarget = FollowedPlayer();
+	return result;
 }
 
 void CTalkMonster::DeclineFollowing(CBaseEntity *pCaller)
@@ -830,7 +792,7 @@ void CTalkMonster::TalkInit()
 {
 	// every new talking monster must reset this global, otherwise
 	// when a level is loaded, nobody will talk (time is reset to 0)
-	CTalkMonster::g_talkWaitTime = 0;
+	ResetTalkWaitTime();
 
 	if (FBitSet(pev->spawnflags, SF_TALKMONSTER_DONTGREET_PLAYER))
 		SetBits(m_bitsSaid, bit_saidHelloPlayer);
@@ -1177,7 +1139,7 @@ bool CTalkMonster::FIdleSpeak()
 
 	// didn't speak
 	Talk( 0 );
-	CTalkMonster::g_talkWaitTime = 0;
+	ResetTalkWaitTime();
 	return false;
 }
 
@@ -1204,20 +1166,20 @@ bool CTalkMonster::PlaySentence(const char *pszSentence, float duration, float v
 	if( pszSentence[0] == '!' )
 	{
 		if (subtitle)
-			status = EMIT_SOUND_DYN_SUB( edict(), CHAN_VOICE, pszSentence, volume, attenuation, 0, GetVoicePitch(), ceil(duration)+1 );
+			status = EMIT_SOUND_DYN_SUB( edict(), CHAN_VOICE, pszSentence, volume, attenuation, 0, GetVoicePitch(), std::ceil(duration)+1 );
 		else
 			status = EMIT_SOUND_DYN( edict(), CHAN_VOICE, pszSentence, volume, attenuation, 0, GetVoicePitch() );
 	}
 	else
 	{
 		if (subtitle)
-			status = SENTENCEG_PlayRndSzSub( edict(), pszSentence, volume, attenuation, 0, GetVoicePitch(), ceil(duration)+1 ) >= 0;
+			status = SENTENCEG_PlayRndSzSub( edict(), pszSentence, volume, attenuation, 0, GetVoicePitch(), std::ceil(duration)+1 ) >= 0;
 		else
 			status = SENTENCEG_PlayRndSz( edict(), pszSentence, volume, attenuation, 0, GetVoicePitch() ) >= 0;
 	}
 
 	if (status)
-		CTalkMonster::g_talkWaitTime = gpGlobals->time + duration + 2.0f;
+		DelayTalkWaitTime(duration + 2.0f);
 
 	// If you say anything, don't greet the player - you may have already spoken to them
 	SetBits( m_bitsSaid, bit_saidHelloPlayer );
@@ -1433,10 +1395,13 @@ void CTalkMonster::TalkMonsterInit()
 {
 	PrepareVoicePitch();
 	MonsterInit();
-	if (IsFriendWithPlayerBeforeProvoked()) {
-		m_afCapability |= bits_CAP_USABLE;
-		SetUse( &CTalkMonster::FollowerUse );
-	}
+	SetUse( &CTalkMonster::FollowerUse );
+	SetTouch( &CFollowingMonster::FollowerTouch );
+}
+
+bool CTalkMonster::IsAllyToPlayerClass()
+{
+	return IsFriendWithPlayerBeforeProvoked();
 }
 
 bool CTalkMonster::IsWounded()
@@ -1791,11 +1756,6 @@ void CTalkMonster::ReportAIState(ALERT_TYPE level)
 	ALERT( level, "Friends can alert me if player kills them: %s. ", AlertableByFriendDeath() ? "yes" : "no" );
 }
 
-bool CTalkMonster::SomeoneIsTalking()
-{
-	return gpGlobals->time <= CTalkMonster::g_talkWaitTime;
-}
-
 bool CTalkMonster::EmitSoundScriptTalk(const char* name)
 {
 	SoundScriptParamOverride paramOverride;
@@ -1803,7 +1763,7 @@ bool CTalkMonster::EmitSoundScriptTalk(const char* name)
 	return EmitSoundScript(name, paramOverride);
 }
 
-void CTalkMonster::RegisterTalkMonster(const char *className, bool canFollow, short followerCategory)
+void CTalkMonster::RegisterTalkMonster(const char *className, bool canFollow, bool attackAttackers)
 {
 	int i;
 	for (i=0; i<TLK_CFRIENDS; ++i)
@@ -1812,7 +1772,7 @@ void CTalkMonster::RegisterTalkMonster(const char *className, bool canFollow, sh
 		{
 			strncpyEnsureTermination(m_szFriends[i].name, className);
 			m_szFriends[i].canFollow = canFollow;
-			m_szFriends[i].category = followerCategory;
+			m_szFriends[i].attackAttackers = attackAttackers;
 
 			ALERT(at_aiconsole, "Registered %s as talk friend\n", className);
 			return;
@@ -1828,9 +1788,9 @@ void CTalkMonster::RegisterTalkMonster(const char *className, bool canFollow, sh
 	}
 }
 
-void CTalkMonster::RegisterTalkMonster(bool canFollow)
+void CTalkMonster::RegisterTalkMonster(bool canFollow, bool attackAttackers)
 {
-	CTalkMonster::RegisterTalkMonster(STRING(pev->classname), canFollow, TalkFriendCategory());
+	CTalkMonster::RegisterTalkMonster(STRING(pev->classname), canFollow, attackAttackers);
 }
 
 void CTalkMonster::RegisterMedic(const char* className)
@@ -1889,13 +1849,19 @@ void CTalkMonster::PossessedByScript()
 
 short CTalkMonster::AlertFriendsDefaultPolicy()
 {
+	return ALERT_FRIENDS_ON_DEATH_ALWAYS;
+}
+
+short CTalkMonster::AlertFriendsPolicy()
+{
+	if (m_alertFriendsPolicy)
+		return m_alertFriendsPolicy;
+
 	const int tolerance = MyToleranceLevel();
 	if (tolerance == TOLERANCE_ABSOLUTE_NO_ALERTS)
 		return ALERT_FRIENDS_ON_DEATH_NEVER;
-	if (TalkFriendCategory() == TALK_FRIEND_SOLDIER)
-		return ALERT_FRIENDS_ON_DEATH_IF_NOT_IN_COMBAT;
-	else
-		return ALERT_FRIENDS_ON_DEATH_ALWAYS;
+
+	return AlertFriendsDefaultPolicy();
 }
 
 bool CTalkMonster::ShouldAlertFriendsOnDeath()
@@ -1904,7 +1870,8 @@ bool CTalkMonster::ShouldAlertFriendsOnDeath()
 	case ALERT_FRIENDS_ON_DEATH_ALWAYS:
 		return true;
 	case ALERT_FRIENDS_ON_DEATH_IF_NOT_IN_COMBAT:
-		return m_hEnemy == 0;
+		// Wasn't in combat or was fighting player who provoked them in the first place
+		return m_hEnemy == 0 || m_hEnemy->IsPlayer();
 	case ALERT_FRIENDS_ON_DEATH_NEVER:
 		return false;
 	default:

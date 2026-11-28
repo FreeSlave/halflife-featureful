@@ -19,6 +19,7 @@ enum
 	SCHED_FOLLOW_CAUTIOUS,
 	SCHED_FAIL_PVS_INDEPENDENT,
 	SCHED_FOLLOW_NEAREST_FAILED,
+	SCHED_JUMP_FOLLOWING,
 
 	LAST_FOLLOWINGMONSTER_SCHEDULE		// MUST be last
 };
@@ -32,6 +33,7 @@ enum
 	TASK_FACE_PLAYER,		// Face the player
 	TASK_GET_NEAREST_PATH_TO_TARGET, // Find path to the nearest node to target
 	TASK_CANT_FOLLOW,
+	TASK_FALL_TO_GROUND_FOLLOWING,
 
 	LAST_FOLLOWINGMONSTER_TASK			// MUST be last
 };
@@ -68,16 +70,19 @@ class CFollowingMonster : public CSquadMonster
 {
 public:
 	// Base Monster functions
-	void Touch(	CBaseEntity *pOther ) override;
+	void EXPORT FollowerTouch(CBaseEntity *pOther);
 	void OnDying(bool gibbed, CBaseEntity* pKiller) override;
 	int ObjectCaps() override;
 	void KeyValue( KeyValueData *pkvd ) override;
 
 	// AI functions
+	Schedule_t* GetSchedule() override;
 	Schedule_t *GetScheduleOfType ( int Type ) override;
 	void StartTask( Task_t *pTask ) override;
 	void RunTask( Task_t *pTask ) override;
 	void PrescheduleThink() override;
+	void RestoreTouchAfterLeapAttack() override;
+	TakeDamageResult TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo) override;
 
 	void FollowingMonsterInit();
 	void IdleHeadTurn( Vector &vecFriend );
@@ -92,8 +97,8 @@ public:
 	void StopFollowing(bool clearSchedule, bool saySentence = true ) override;
 	virtual void StartFollowing( CBaseEntity *pLeader, bool saySentence = true );
 	virtual void DeclineFollowing( CBaseEntity* pCaller ) {}
-	virtual void LimitFollowers( CBaseEntity *pPlayer, int maxFollowers );
-	virtual int MaxFollowers() { return -1; }
+	virtual bool IsAllyToPlayerClass();
+	bool CanAnswerToPlayerUse();
 
 	CFollowingMonster* MyFollowingMonsterPointer() override { return this; }
 	virtual bool InScriptedSentence();
@@ -116,8 +121,21 @@ public:
 		return failPolicy;
 	}
 
-	virtual void PlayUseSentence() {}
-	virtual void PlayUnUseSentence() {}
+	virtual bool EmitSoundScriptTalk(const char* soundScript) {
+		return EmitSoundScript(soundScript);
+	}
+	bool PlaySpokenSoundScript(const char *soundScript) {
+		if (EmitSoundScriptTalk(soundScript))
+		{
+			JustSpoke();
+			return true;
+		}
+		return false;
+	}
+	virtual bool PlayUseSentence() { return false; }
+	virtual bool PlayUnUseSentence() { return false; }
+	virtual bool PlayFriendlyFireComplaint() { return false; }
+	virtual void JustSpoke();
 
 	CBaseEntity* PlayerToFace();
 	void StopScript();
@@ -130,6 +148,8 @@ public:
 	bool CanRoamAfterCombat() override;
 	bool IsUsefulToDisplayHint(CBaseEntity* pPlayer) override;
 
+	bool FindFollowJump();
+
 	int		Save( CSave &save ) override;
 	int		Restore( CRestore &restore ) override;
 	static	TYPEDESCRIPTION m_SaveData[];
@@ -138,6 +158,11 @@ public:
 	short m_followagePolicy;
 
 	int m_cClipSize;
+
+	static bool SomeoneIsTalking();
+	static void ResetTalkWaitTime();
+	static void DelayTalkWaitTime(float delay);
+	static float g_talkWaitTime;
 
 	CUSTOM_SCHEDULES
 };

@@ -53,6 +53,7 @@
 #include "ammunition.h"
 #include "monsterinfo.h"
 #include "player_capabilities.h"
+#include "weapon_carry_categories.h"
 
 // #define DUCKFIX
 
@@ -92,6 +93,8 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 	DEFINE_FIELD( CBasePlayer, m_adrenalines, FIELD_INTEGER ),
 	DEFINE_FIELD( CBasePlayer, m_flNextRevive, FIELD_TIME ),
 	DEFINE_FIELD( CBasePlayer, m_preventAdrenalineRevival, FIELD_BOOLEAN ),
+	DEFINE_FIELD( CBasePlayer, m_adrenalineEndTime, FIELD_TIME ),
+	DEFINE_FIELD( CBasePlayer, m_adrenalineDeathSaves, FIELD_INTEGER ),
 
 	DEFINE_FIELD( CBasePlayer, m_afPhysicsFlags, FIELD_INTEGER ),
 
@@ -144,6 +147,7 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 	DEFINE_FIELD(CBasePlayer, m_iItemsBits, FIELD_INTEGER),
 	DEFINE_ARRAY(CBasePlayer, m_timeBasedDmgModifiers, FIELD_CHARACTER, CDMG_TIMEBASED),
 	DEFINE_FIELD(CBasePlayer, m_settingsLoaded, FIELD_BOOLEAN),
+	DEFINE_FIELD(CBasePlayer, m_playerSpawnTriggered, FIELD_BOOLEAN),
 	DEFINE_FIELD(CBasePlayer, m_buddha, FIELD_BOOLEAN),
 	DEFINE_FIELD(CBasePlayer, m_suppressedCapabilities, FIELD_INTEGER),
 	DEFINE_FIELD(CBasePlayer, m_maxSpeedOverride, FIELD_FLOAT),
@@ -180,6 +184,8 @@ TYPEDESCRIPTION	CBasePlayer::m_playerSaveData[] =
 	DEFINE_ARRAY(CBasePlayer, m_messageBoxDistances, FIELD_FLOAT, MAX_MESSAGE_BOXES),
 
 	DEFINE_ARRAY(CBasePlayer, m_maxAmmoOverride, FIELD_INTEGER, MAX_AMMO_TYPES),
+
+	DEFINE_FIELD(CBasePlayer, m_safeFall, FIELD_BOOLEAN),
 
 	//DEFINE_FIELD( CBasePlayer, m_fDeadTime, FIELD_FLOAT ), // only used in multiplayer games
 	//DEFINE_FIELD( CBasePlayer, m_fGameHUDInitialized, FIELD_INTEGER ), // only used in multiplayer games
@@ -308,9 +314,11 @@ int gmsgOnRope = 0;
 
 int gmsgWeaponTool = 0;
 int gmsgToolState = 0;
+int gmsgToolAmmoCost = 0;
 
 int gmsgMessageBox = 0;
 int gmsgCombatText = 0;
+int gmsgHudHint = 0;
 
 int gmsgMirror = 0;
 
@@ -342,7 +350,7 @@ void LinkUserMessages()
 		return;
 	}
 
-	gmsgCurWeapon = REG_USER_MSG( "CurWeapon", 6 );
+	gmsgCurWeapon = REG_USER_MSG( "CurWeapon", 7 );
 	gmsgGeigerRange = REG_USER_MSG( "Geiger", 1 );
 	gmsgFlashlight = REG_USER_MSG( "Flashlight", 2 );
 	gmsgFlashBattery = REG_USER_MSG( "FlashBat", 1 );
@@ -431,7 +439,7 @@ void LinkUserMessages()
 	gmsgWeatherPos = REG_USER_MSG("WeatherPos", -1);
 
 	gmsgJournal = REG_USER_MSG("Journal", -1);
-	gmsgPlTemplate = REG_USER_MSG("PlTemplate", 10);
+	gmsgPlTemplate = REG_USER_MSG("PlTemplate", -1);
 	gmsgSoundScript = REG_USER_MSG("SoundScript", -1);
 	gmsgSoundVolume = REG_USER_MSG("SoundVolume", 2);
 	gmsgSaveDisable = REG_USER_MSG("SaveDisable", 1);
@@ -440,9 +448,11 @@ void LinkUserMessages()
 
 	gmsgWeaponTool = REG_USER_MSG("WeaponTool", 2);
 	gmsgToolState = REG_USER_MSG("ToolState", 8);
+	gmsgToolAmmoCost = REG_USER_MSG("ToolACost", 2);
 
 	gmsgMessageBox = REG_USER_MSG("MessageBox", -1);
 	gmsgCombatText = REG_USER_MSG("CombatText", 11);
+	gmsgHudHint = REG_USER_MSG("HudHint", -1);
 	gmsgMirror = REG_USER_MSG("Mirror", 10);
 }
 
@@ -592,7 +602,7 @@ int CBasePlayer::TakeHealth( CBaseEntity* pHealer, float flHealth, int healType 
 				const int toAdd = Q_min(rest, medMaxAmmo - medAmmo);
 				m_rgAmmo[medAmmoIndex] += toAdd;
 
-				if (flHealth > 1)
+				if (!FBitSet(healType, HEAL_FROM_CHARGER))
 				{
 					if (!m_hidePickups)
 					{
@@ -637,15 +647,16 @@ void CBasePlayer::SetMaxHealth(int maxHealth, bool clampValue)
 	}
 }
 
-bool CBasePlayer::TakeArmor(CBaseEntity *pCharger, float flArmor, int flags)
+int CBasePlayer::TakeArmor(CBaseEntity *pCharger, float flArmor, int flags)
 {
 	if (!flArmor)
-		return false;
+		return 0;
 	const int maxArmor = MaxArmor();
 	const bool allowOvercharge = FBitSet(flags, GIVEARMOR_ALLOW_OVERFLOW);
 
 	if (flArmor > 0 && pev->armorvalue >= maxArmor && !allowOvercharge)
-		return false;
+		return 0;
+	const float prevValue = pev->armorvalue;
 	pev->armorvalue += flArmor;
 	if (flArmor > 0 && !allowOvercharge)
 	{
@@ -653,7 +664,7 @@ bool CBasePlayer::TakeArmor(CBaseEntity *pCharger, float flArmor, int flags)
 	}
 	if (pev->armorvalue < 0)
 		pev->armorvalue = 0;
-	return true;
+	return static_cast<int>(std::ceil(pev->armorvalue - prevValue));
 }
 
 int CBasePlayer::MaxArmor()
@@ -864,7 +875,25 @@ TakeDamageResult CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pe
 
 	// this cast to INT is critical!!! If a player ends up with 0.5 health, the engine will get that
 	// as an int (zero) and think the player is dead! (this will incite a clientside screentilt, etc)
+
+	bool adrenalineSave = false;
+	if (dmgInfo.healthFloor <= 0.0f)
+	{
+		const bool canBeSavedByAdrenaline = !FBitSet(dmgInfo.type, DMG_FALL|DMG_DROWN) && dmgInfo.damage < pev->max_health;
+
+		if (canBeSavedByAdrenaline && m_adrenalineEndTime && m_adrenalineEndTime > gpGlobals->time && m_adrenalineDeathSaves > 0)
+		{
+			dmgInfo.SetNonLethal();
+			adrenalineSave = true;
+		}
+	}
+
 	TakeDamageResult takeDamageResult = CBaseMonster::TakeDamage( pevInflictor, pevAttacker, dmgInfo );
+
+	if (takeDamageResult.DeathPrevented() && adrenalineSave)
+	{
+		m_adrenalineDeathSaves--;
+	}
 
 	const bool fTookDamage = takeDamageResult.TookDamageToHealth() && !takeDamageResult.Killed();
 
@@ -1043,7 +1072,7 @@ TakeDamageResult CBasePlayer::TakeDamage( entvars_t *pevInflictor, entvars_t *pe
 				CTalkMonster::TalkFriend friendClass = CTalkMonster::m_szFriends[i];
 				if (!friendClass.name[0])
 					break;
-				if (friendClass.category == TALK_FRIEND_SOLDIER)
+				if (friendClass.attackAttackers)
 				{
 					CBaseEntity* pEntity = NULL;
 					while((pEntity = UTIL_FindEntityByClassname(pEntity, friendClass.name)) != NULL)
@@ -1236,8 +1265,6 @@ void CBasePlayer::PackDeadPlayerItems()
 void CBasePlayer::RemoveAllItems( int stripFlags )
 {
 	RemoveAllWeapons();
-
-	ReleaseTank();
 
 	m_iTrain = TRAIN_NEW; // turn off train
 
@@ -1450,16 +1477,16 @@ void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim )
 		break;
 	case PLAYER_IDLE:
 	case PLAYER_WALK:
-		if( !FBitSet( pev->flags, FL_ONGROUND ) && ( m_Activity == ACT_HOP || m_Activity == ACT_LEAP ) )	// Still jumping
-		{
-			m_IdealActivity = m_Activity;
-		}
-		else if( pev->waterlevel > WL_Feet )
+		if( pev->waterlevel > WL_Feet )
 		{
 			if( speed == 0 )
 				m_IdealActivity = ACT_HOVER;
 			else
 				m_IdealActivity = ACT_SWIM;
+		}
+		else if( !FBitSet( pev->flags, FL_ONGROUND ) && ( m_Activity == ACT_HOP || m_Activity == ACT_LEAP ) )	// Still jumping
+		{
+			m_IdealActivity = m_Activity;
 		}
 		else
 		{
@@ -1949,12 +1976,13 @@ void CBasePlayer::StartObserver( Vector vecPosition, Vector vecViewAngle )
 	// Clear out the status bar
 	m_fInitHUD = true;
 
-	pev->team = 0;
+	m_szTeamName[0] = '\0';
 	MESSAGE_BEGIN( MSG_ALL, gmsgTeamInfo );
 		WRITE_BYTE( ENTINDEX(edict()) );
 		WRITE_STRING( "" );
 	MESSAGE_END();
 
+	ReleaseTank();
 	// Remove all the player's stuff
 	RemoveAllItems( STRIP_ALL_ITEMS );
 
@@ -2050,43 +2078,39 @@ std::pair<CBaseEntity*, const ObjectHintSpec*> CBasePlayer::GetInteractiveEntity
 
 		while( ( pObject = UTIL_FindEntityInSphere( pObject, pev->origin, searchRadius ) ) != NULL )
 		{
-			const ObjectHintSpec* hintSpec = gatherHints ? GetHintSpecForEntity(pObject) : nullptr;
+			const ObjectHintSpec* hintSpec = (gatherHints && pObject->CanShowObjectHint()) ? GetHintSpecForEntity(pObject) : nullptr;
 			if (hintSpec && hintSpec->scanVisualSet.HasAnySpriteDefined())
 			{
-				CBasePlayerWeapon* pWeapon = pObject->MyWeaponPointer();
-				if (!pWeapon || !pWeapon->m_pPlayer)
+				const float radius = hintSpec->distance > 0 ? hintSpec->distance : PLAYER_SEARCH_RADIUS;
+				if (ObjectInRadius(pObject, eyePosition, radius))
 				{
-					const float radius = hintSpec->distance > 0 ? hintSpec->distance : PLAYER_SEARCH_RADIUS;
-					if (ObjectInRadius(pObject, eyePosition, radius))
+					vecLOS = (VecBModelOrigin( pObject->pev ) - eyePosition);
+					vecLOS = UTIL_ClampVectorToBox(vecLOS, pObject->pev->size * 0.5f);
+					flDot = DotProduct( vecLOS , gpGlobals->v_forward );
+					if (flDot > 0.5f)
 					{
-						vecLOS = (VecBModelOrigin( pObject->pev ) - eyePosition);
-						vecLOS = UTIL_ClampVectorToBox(vecLOS, pObject->pev->size * 0.5f);
-						flDot = DotProduct( vecLOS , gpGlobals->v_forward );
-						if (flDot > 0.5f)
-						{
-							TraceResult objectTr;
-							UTIL_TraceLine(eyePosition, pObject->Center(), dont_ignore_monsters, edict(), &objectTr);
+						TraceResult objectTr;
+						UTIL_TraceLine(eyePosition, pObject->Center(), dont_ignore_monsters, edict(), &objectTr);
 
-							bool traceOk = objectTr.flFraction == 1.0f || objectTr.pHit == pObject->edict();
-							if (!traceOk)
+						bool traceOk = objectTr.flFraction == 1.0f || objectTr.pHit == pObject->edict();
+						if (!traceOk)
+						{
+							if (objectTr.pHit && ENTINDEX(objectTr.pHit) != 0)
 							{
-								if (objectTr.pHit && ENTINDEX(objectTr.pHit) != 0)
+								entvars_t* objectPev = VARS(objectTr.pHit);
+								const char* model = FStringNull(objectPev->model) ? nullptr : STRING(objectPev->model);
+								if (model && *model == '*' && objectPev->rendermode != kRenderNormal && objectPev->renderamt > 0)
 								{
-									entvars_t* objectPev = VARS(objectTr.pHit);
-									const char* model = FStringNull(objectPev->model) ? nullptr : STRING(objectPev->model);
-									if (model && *model == '*' && objectPev->rendermode != kRenderNormal && objectPev->renderamt > 0)
-									{
-										TraceResult reversedTr;
-										UTIL_TraceLine(pObject->Center(), eyePosition, dont_ignore_monsters, pObject->edict(), &reversedTr);
-										traceOk = reversedTr.pHit == objectTr.pHit;
-									}
+									TraceResult reversedTr;
+									UTIL_TraceLine(pObject->Center(), eyePosition, dont_ignore_monsters, pObject->edict(), &reversedTr);
+									traceOk = reversedTr.pHit == objectTr.pHit;
 								}
 							}
+						}
 
-							if (traceOk)
-							{
-								hintedEntities->push_back(std::make_pair(pObject, hintSpec));
-							}
+						if (traceOk)
+						{
+							hintedEntities->push_back(std::make_pair(pObject, hintSpec));
 						}
 					}
 				}
@@ -2496,7 +2520,7 @@ void CBasePlayer::UpdateStatusBar()
 		if (validInfoTarget)
 		{
 			const int entityIndex = ENTINDEX( pEntity->edict() );
-			int health = (int)ceil(pEntity->pev->health);
+			int health = (int)std::ceil(pEntity->pev->health);
 			health = Q_max(health, 0);
 			int armor = (int)pEntity->pev->armorvalue;
 			armor = Q_max(armor, 0);
@@ -2571,7 +2595,7 @@ void CBasePlayer::UpdateStatusBar()
 						WRITE_BYTE(MONSTERINFO_FULLUPDATE);
 						WRITE_STRING(displayName);
 						WRITE_SHORT(health);
-						WRITE_SHORT((int)ceil(pEntity->pev->max_health));
+						WRITE_SHORT((int)std::ceil(pEntity->pev->max_health));
 						WRITE_SHORT(armor);
 						WRITE_BYTE(monsterInfoFlags);
 					MESSAGE_END();
@@ -2634,7 +2658,7 @@ void CBasePlayer::UpdateStatusBar()
 				{
 					CBaseMonster* pMonster = pEntity->MyMonsterPointer();
 
-					int health = (int)ceil(pEntity->pev->health);
+					int health = (int)std::ceil(pEntity->pev->health);
 					if (health < 0 || !pEntity->IsFullyAlive()) {
 						health = 0;
 					}
@@ -2666,7 +2690,7 @@ void CBasePlayer::UpdateStatusBar()
 						MESSAGE_BEGIN(MSG_ONE, gmsgMonsterInfo, nullptr, edict());
 							WRITE_BYTE(MONSTERINFO_FASTUPDATE);
 							WRITE_SHORT(health);
-							WRITE_SHORT((int)ceil(pEntity->pev->max_health));
+							WRITE_SHORT((int)std::ceil(pEntity->pev->max_health));
 							WRITE_SHORT(armor);
 							WRITE_BYTE(monsterInfoFlags);
 						MESSAGE_END();
@@ -2829,30 +2853,97 @@ void CBasePlayer::PreThink()
 	{
 		const float defaultMaxSpeed = GetBaseMaxSpeed();
 		const float weaponSpeed = m_pActiveItem ? m_pActiveItem->GetMaxSpeed() : 0.0f;
+		float maxSpeedValue = 0.0f;
 		if (weaponSpeed > 0.0f)
 		{
 			if (m_maxSpeedOverride > 0.0f)
 			{
 				if (m_maxSpeedOverrideIsAbsolute)
-					pev->maxspeed = m_maxSpeedOverride / defaultMaxSpeed * weaponSpeed;
+					maxSpeedValue = m_maxSpeedOverride / defaultMaxSpeed * weaponSpeed;
 				else
-					pev->maxspeed = m_maxSpeedOverride * weaponSpeed;
+					maxSpeedValue = m_maxSpeedOverride * weaponSpeed;
 			}
 			else
-				pev->maxspeed = weaponSpeed;
+				maxSpeedValue = weaponSpeed;
 		}
 		else
 		{
 			if (m_maxSpeedOverrideIsAbsolute)
-				pev->maxspeed = m_maxSpeedOverride;
+				maxSpeedValue = m_maxSpeedOverride;
 			else
 			{
 				if (!m_maxSpeedOverride && HasCustomBaseMaxSpeed())
-					pev->maxspeed = defaultMaxSpeed;
+					maxSpeedValue = defaultMaxSpeed;
 				else
-					pev->maxspeed = m_maxSpeedOverride * defaultMaxSpeed;
+					maxSpeedValue = m_maxSpeedOverride * defaultMaxSpeed;
 			}
 		}
+
+		auto getTimeBasedDamageInfo = [](int i)
+		{
+			switch(i)
+			{
+			case itbd_Paralyze:
+				return g_timeBasedDamageDescription.paralyze;
+			case itbd_NerveGas:
+				return g_timeBasedDamageDescription.nerveGas;
+			case itbd_Poison:
+				return g_timeBasedDamageDescription.poison;
+			case itbd_Radiation:
+				return g_timeBasedDamageDescription.radiation;
+			case itbd_Acid:
+				return g_timeBasedDamageDescription.acid;
+			case itbd_SlowBurn:
+				return g_timeBasedDamageDescription.slowBurn;
+			case itbd_SlowFreeze:
+				return g_timeBasedDamageDescription.slowFreeze;
+			default:
+				return TimeBasedDamageInfo{};
+			}
+		};
+
+		for (int i = 0; i < CDMG_TIMEBASED; i++)
+		{
+			if (!FBitSet(m_bitsDamageType, DMG_PARALYZE << i))
+				continue;
+
+			if (i == itbd_DrownRecover)
+				continue;
+
+			TimeBasedDamageInfo tbdInfo = getTimeBasedDamageInfo(i);
+
+			if (tbdInfo.playedMaxSpeed.value <= 0.0f)
+				continue;
+
+			if (tbdInfo.playedMaxSpeed.isFactor)
+			{
+				const float speedFactor = tbdInfo.playedMaxSpeed.value;
+				if (maxSpeedValue)
+				{
+					maxSpeedValue *= speedFactor;
+				}
+				else
+				{
+					maxSpeedValue = defaultMaxSpeed * speedFactor;
+				}
+			}
+			else
+			{
+				if (maxSpeedValue)
+				{
+					maxSpeedValue *= tbdInfo.playedMaxSpeed.value / defaultMaxSpeed;
+				}
+				else
+				{
+					maxSpeedValue = tbdInfo.playedMaxSpeed.value;
+				}
+			}
+		}
+
+		if (maxSpeedValue > 0.0f && maxSpeedValue < 1.0f)
+			maxSpeedValue = 1.0f;
+
+		pev->maxspeed = maxSpeedValue;
 	}
 
 	if (m_fFlashlightON && m_fFlashlightFlicker && gpGlobals->time >= m_flNextFlashlightFlick)
@@ -2950,6 +3041,11 @@ void CBasePlayer::PreThink()
 
 				if (m_pActiveItem)
 					m_pActiveItem->Deploy();
+
+				m_pClientActiveItem = nullptr;
+
+				m_adrenalineEndTime = gpGlobals->time + GetSkillValue("adrenaline_duration");
+				m_adrenalineDeathSaves = static_cast<int>(GetSkillValue("adrenaline_deathsaves"));
 
 				m_flNextRevive = 0.0f;
 			}
@@ -3455,7 +3551,7 @@ void CBasePlayer::CheckTimeBasedDamage()
 		}
 		else
 		{
-			if (protectedByAntidote && tbdInfo.damagePerTick > 0)
+			if (protectedByAntidote && (tbdInfo.damagePerTick > 0 || tbdInfo.playedMaxSpeed.value > 0.0f))
 			{
 				if (m_antidotes > 0)
 				{
@@ -3467,7 +3563,7 @@ void CBasePlayer::CheckTimeBasedDamage()
 					EmitSoundScript(Player::antidoteSoundScript);
 				}
 			}
-			else if (protectedByRadcan && tbdInfo.damagePerTick > 0)
+			else if (protectedByRadcan && (tbdInfo.damagePerTick > 0 || tbdInfo.playedMaxSpeed.value > 0.0f))
 			{
 				if (m_radcans > 0)
 				{
@@ -3999,17 +4095,17 @@ void CBasePlayer::PostThink()
 			// after this point, we start doing damage
 			float flFallDamage = g_pGameRules->FlPlayerFallDamage( this );
 
-			if( flFallDamage > pev->health )
-			{
-				//splat
-				// note: play on item channel because we play footstep landing on body channel
-				EmitSoundScript(Player::fallBodySplatSoundScript);
-			}
-
-			if( flFallDamage > 0 )
+			if (flFallDamage > 0 && pev->movetype != MOVETYPE_NOCLIP && !m_safeFall)
 			{
 				TakeDamage( VARS( eoNullEntity ), VARS( eoNullEntity ), DamageInfo(flFallDamage, DMG_FALL) );
 				pev->punchangle.x = 0;
+
+				if (pev->health <= 0.0f)
+				{
+					//splat
+					// note: play on item channel because we play footstep landing on body channel
+					EmitSoundScript(Player::fallBodySplatSoundScript);
+				}
 			}
 		}
 
@@ -4027,6 +4123,8 @@ void CBasePlayer::PostThink()
 			// ALERT( at_console, "fall %f\n", m_flFallVelocity );
 		}
 		m_flFallVelocity = 0;
+
+		m_safeFall = false;
 	}
 
 	// select the proper animation for the player character	
@@ -4073,6 +4171,8 @@ pt_end:
 				{
 					gun->m_flTimeWeaponIdle = Q_max( gun->m_flTimeWeaponIdle - gpGlobals->frametime, -0.001f );
 				}
+
+				gun->m_flNextReloadSubstitute = Q_max( gun->m_flNextReloadSubstitute - gpGlobals->frametime, -0.001f );
 
 				if( gun->pev->fuser1 != 1000.0f )
 				{
@@ -4403,6 +4503,8 @@ void CBasePlayer::Spawn()
 		maxAmmo = 0;
 	}
 
+	SET_VIEW(edict(), edict());
+
 	g_pGameRules->PlayerSpawn( this );
 }
 
@@ -4611,6 +4713,7 @@ void CBasePlayer::SendCurWeaponClear()
 		WRITE_BYTE( 0 );
 		WRITE_SHORT( 0 );
 		WRITE_SHORT( 0 );
+		WRITE_BYTE( 0 );
 	MESSAGE_END();
 }
 
@@ -4621,6 +4724,7 @@ void CBasePlayer::SendCurWeaponDead()
 		WRITE_BYTE( 0XFF );
 		WRITE_SHORT( -1 );
 		WRITE_SHORT( -1 );
+		WRITE_BYTE( 0 );
 	MESSAGE_END();
 }
 
@@ -5267,6 +5371,8 @@ int CBasePlayer::AddPlayerItem( CBasePlayerWeapon *pItem )
 
 		InsertWeaponById(pItem);
 
+		DropConflictingWeapons(pItem);
+
 		// should we switch to this item?
 		if( g_pGameRules->FShouldSwitchWeapon( this, pItem ) )
 		{
@@ -5482,6 +5588,11 @@ void CBasePlayer::ItemPostFrame()
 
 	ImpulseCommands();
 
+	if (!m_pActiveItem)
+		return;
+
+	m_pActiveItem->ItemPostFrameAlways();
+
 #if CLIENT_WEAPONS
 	if( m_flNextAttack > 0 )
 #else
@@ -5490,9 +5601,6 @@ void CBasePlayer::ItemPostFrame()
 	{
 		return;
 	}
-
-	if( !m_pActiveItem )
-		return;
 
 	m_pActiveItem->ItemPostFrame();
 }
@@ -5622,8 +5730,11 @@ void CBasePlayer::UpdateClientData()
 			}
 		}
 
-		if( g_pGameRules->IsMultiplayer() )
+		if (g_pGameRules->IsMultiplayer() && !m_playerSpawnTriggered)
+		{
+			m_playerSpawnTriggered = true;
 			FireTargets( "game_playerspawn", this, this );
+		}
 
 		// Send flashlight status
 		MESSAGE_BEGIN( MSG_ONE, gmsgFlashlight, NULL, pev );
@@ -6098,33 +6209,6 @@ void CBasePlayer::UpdateClientData()
 			return DotProduct(vecLOS , gpGlobals->v_forward) > 0.866f;
 		};
 
-		auto getToolSpriteColor = [](bool toolDeployed, bool toolAligned)
-		{
-			// TODO: make these colors configurable?
-			if (toolDeployed)
-			{
-				if (toolAligned)
-				{
-					return Color3(0, 200, 0);
-				}
-				else
-				{
-					return Color3(200, 100, 0);
-				}
-			}
-			else
-			{
-				if (toolAligned)
-				{
-					return Color3(200, 100, 0);
-				}
-				else
-				{
-					return Color3(200, 0, 0);
-				}
-			}
-		};
-
 		if (changed)
 		{
 			for (int i=0; i<MAX_WEAPONS; ++i)
@@ -6158,29 +6242,16 @@ void CBasePlayer::UpdateClientData()
 								}
 							}
 
-							Color3 color = getToolSpriteColor(toolDeployed, toolAligned);
-
 							const int toolBit = 1 << params.toolIndex;
 							if (toolDeployed)
 								m_ToolReadyBits = toolBit;
 							else
 								ClearBits(m_ToolReadyBits, toolBit);
-
-							MESSAGE_BEGIN(MSG_ONE, gmsgStatusIcon, nullptr, pev);
-								WRITE_BYTE(PLAYER_STATUS_ICON_ENABLE);
-								WRITE_STRING(params.toolIcon.c_str());
-								WRITE_COLOR(color);
-							MESSAGE_END();
 						}
 						else
 						{
 							ClearBits(m_ToolReadyBits, toolBit);
 							ClearBits(m_ToolUnalignedBits, toolBit);
-
-							MESSAGE_BEGIN(MSG_ONE, gmsgStatusIcon, nullptr, pev);
-								WRITE_BYTE(0);
-								WRITE_STRING(params.toolIcon.c_str());
-							MESSAGE_END();
 						}
 					}
 				}
@@ -6246,13 +6317,6 @@ void CBasePlayer::UpdateClientData()
 
 						if (statusChanged)
 						{
-							Color3 color = getToolSpriteColor(toolDeployed, toolAligned);
-
-							MESSAGE_BEGIN(MSG_ONE, gmsgStatusIcon, nullptr, pev);
-								WRITE_BYTE(PLAYER_STATUS_ICON_ENABLE);
-								WRITE_STRING(params.toolIcon.c_str());
-								WRITE_COLOR(color);
-							MESSAGE_END();
 						}
 					}
 				}
@@ -6267,6 +6331,19 @@ void CBasePlayer::UpdateClientData()
 				WRITE_LONG( m_ToolStateBits );
 				WRITE_LONG( m_ToolUnalignedBits );
 			MESSAGE_END();
+
+			for (int i=0; i<=31; ++i)
+			{
+				int toolFlag = 1 << i;
+				if (FBitSet(m_ToolStateBits, toolFlag))
+				{
+					MESSAGE_BEGIN( MSG_ONE, gmsgToolAmmoCost, NULL, pev );
+						WRITE_BYTE( i );
+						WRITE_BYTE( m_UseToolAmmoCosts[i] );
+					MESSAGE_END();
+				}
+			}
+
 			m_ClientToolStateBits = m_ToolStateBits;
 			m_ClientToolUnalignedBits = m_ToolUnalignedBits;
 		}
@@ -6289,7 +6366,7 @@ static Vector CalcHintOrigin(CBaseEntity* pEntity, CBaseEntity* pLooker, int fla
 			for (int i=0; i<3; ++i)
 			{
 				float dist = (center[i] - tr.vecEndPos[i]);
-				if (fabs(dist) > fabs(maxDist))
+				if (std::fabs(dist) > std::fabs(maxDist))
 				{
 					maxDist = dist;
 					axis = i;
@@ -6632,7 +6709,7 @@ Vector CBasePlayer::AutoaimDeflection( const Vector &vecSrc, float flDist, float
 		if( DotProduct( dir, gpGlobals->v_forward ) < 0 )
 			continue;
 
-		dot = fabs( DotProduct( dir, gpGlobals->v_right ) ) + fabs( DotProduct( dir, gpGlobals->v_up ) ) * 0.5f;
+		dot = std::fabs( DotProduct( dir, gpGlobals->v_right ) ) + std::fabs( DotProduct( dir, gpGlobals->v_up ) ) * 0.5f;
 
 		// tweek for distance
 		dot *= 1.0f + 0.2f * ( ( center - vecSrc ).Length() / flDist );
@@ -6769,7 +6846,18 @@ void CBasePlayer::DropPlayerItemImpl(CBasePlayerWeapon *pWeapon, int dropType, f
 
 	ClearWeaponBit(pWeapon->WeaponId());// take item off hud
 
-	CWeaponBox *pWeaponBox = (CWeaponBox *)CBaseEntity::Create( "weaponbox", pev->origin + gpGlobals->v_forward * 10, pev->angles, edict() );
+
+	const char* worldModel = pWeapon->MyWorldModel();
+
+	CWeaponBox *pWeaponBox = (CWeaponBox *)CBaseEntity::CreateNoSpawn( "weaponbox", pev->origin + gpGlobals->v_forward * 10, pev->angles, edict() );
+	if (!pWeaponBox)
+		return;
+
+	pWeaponBox->pev->model = MAKE_STRING(worldModel);
+
+	pWeaponBox = (CWeaponBox*)DispatchSpawnAutoClean(pWeaponBox);
+	if (!pWeaponBox)
+		return;
 
 	pWeaponBox->SetWeaponModel(pWeapon);
 	pWeaponBox->pev->angles.x = 0;
@@ -7021,6 +7109,46 @@ CBasePlayerWeapon* CBasePlayer::WeaponById(int id)
 		return m_rgpPlayerWeapons[id-1];
 	}
 	return NULL;
+}
+
+CBasePlayerWeapon* CBasePlayer::WeaponOfCarryCategory(int carryCategory)
+{
+	if (g_WeaponCarryCategories.Empty() || carryCategory == 0)
+	{
+		return nullptr;
+	}
+	for (int i=1; i<MAX_WEAPONS; ++i)
+	{
+		CBasePlayerWeapon* pWeapon = WeaponById(i);
+		if (pWeapon && g_WeaponCarryCategories.Categorize(i) == carryCategory)
+		{
+			return pWeapon;
+		}
+	}
+	return nullptr;
+}
+
+void CBasePlayer::DropConflictingWeapons(CBasePlayerWeapon *pNewWeapon)
+{
+	if (!pNewWeapon)
+		return;
+
+	const int weaponCarryCategory = g_WeaponCarryCategories.Categorize(pNewWeapon->WeaponId());
+	if (weaponCarryCategory == 0) {
+		return;
+	}
+
+	for( int i = 0; i < MAX_WEAPONS; i++ )
+	{
+		CBasePlayerWeapon *pWeapon = m_rgpPlayerWeapons[i];
+		if (pWeapon)
+		{
+			if (pWeapon->WeaponId() != pNewWeapon->WeaponId() && g_WeaponCarryCategories.Categorize(pWeapon->WeaponId()) == weaponCarryCategory) {
+				DropPlayerItemImpl(pWeapon, NoAmmoDrop, 200);
+				return;
+			}
+		}
+	}
 }
 
 void CBasePlayer::SetFlashlightOnly()
@@ -7351,7 +7479,13 @@ bool CBasePlayer::AssignPlayerTemplate(string_t templateName)
 	m_bloodColor = 0;
 	SetMyBloodColor(BLOOD_COLOR_RED);
 	pev->model = iStringNull;
-	SetMyModel("models/player.mdl");
+	SetMyModel();
+
+	CBaseEntity* playerMarker = nullptr;
+	while ((playerMarker = UTIL_FindEntityByClassname(playerMarker, "player_marker")) != nullptr)
+	{
+		SET_MODEL(playerMarker->edict(), STRING(pev->model));
+	}
 
 	return true;
 }
@@ -7409,7 +7543,10 @@ void CBasePlayer::SendPlayerTemplateData()
 			hudDrawNoSuit = 2;
 	}
 
+	const char* playerModel = MyOwnModel();
+
 	MESSAGE_BEGIN(MSG_ONE, gmsgPlTemplate, NULL, pev);
+		WRITE_STRING(playerModel);
 		WRITE_COLOR(hudColor);
 		WRITE_COLOR(hudColorNoSuit);
 		WRITE_COLOR(hudColorCritical);

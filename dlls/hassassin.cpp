@@ -42,18 +42,6 @@ enum
 	SCHED_ASSASSIN_JUMP,	// fly through the air
 	SCHED_ASSASSIN_JUMP_ATTACK,	// fly through the air and shoot
 	SCHED_ASSASSIN_JUMP_LAND, // hit and run away
-	SCHED_ASSASSIN_JUMP_FOLLOWING,
-	SCHED_ASSASSIN_JUMP_CHASE,
-};
-
-//=========================================================
-// monster-specific tasks
-//=========================================================
-
-enum
-{
-	TASK_ASSASSIN_FALL_TO_GROUND = LAST_FOLLOWINGMONSTER_TASK + 1, // falling and waiting to hit ground
-	TASK_ASSASSIN_FALL_TO_GROUND_FOLLOWING
 };
 
 //=========================================================
@@ -67,31 +55,13 @@ enum
 
 #define HASSASSIN_JUMP_HEIGHT 160.0f
 
-struct LaunchToHeightResult
-{
-	float height;
-	float gravity;
-	float time;
-	float speed;
-};
-
-LaunchToHeightResult CalcLaunchToHeight(float height)
-{
-	LaunchToHeightResult result;
-	result.height = height;
-	result.gravity = g_psv_gravity->value;
-	if (result.gravity <= 1)
-		result.gravity = 1;
-	result.time = sqrt(height * 2.0f / result.gravity);
-	result.speed = result.gravity * result.time;
-	return result;
-}
-
 class CHAssassin : public CFollowingMonster
 {
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/hassassin.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("hassassin_health"); }
 	void SetYawSpeed() override;
 	int DefaultClassify() override;
 	const char* DefaultDisplayName() override { return "Female Assassin"; }
@@ -101,15 +71,16 @@ public:
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
 	Schedule_t *GetSchedule() override;
 	Schedule_t *GetScheduleOfType( int Type ) override;
+	bool DefaultInterestedInCoverFromDanger() override { return true; }
 	bool CheckMeleeAttack1( float flDot, float flDist ) override;	// jump
 	// BOOL CheckMeleeAttack2( float flDot, float flDist );
 	bool CheckRangeAttack1( float flDot, float flDist ) override;	// shoot
 	bool CheckRangeAttack2( float flDot, float flDist ) override;	// throw grenade
 	void StartTask( Task_t *pTask ) override;
 	void RunAI() override;
-	void RunTask( Task_t *pTask ) override;
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
+	bool PlayFriendlyFireComplaint() override;
 	void DeathSound() override;
 	void IdleSound() override;
 	PainSoundRule DefaultPainSoundRule() override;
@@ -133,16 +104,31 @@ public:
 		auto result = CalcLaunchToHeight(jumpHeight);
 		return result.speed / jumpHeight;
 	}
-	std::pair<Vector, int> CalcMonsterJump(const Vector& vecTarget, float maximumHeight, float maximumDistance);
-	bool FindJumpToSpot(const Vector& vecTarget);
-	bool FindJumpToEntity(CBaseEntity* pEntity);
-	bool FindFollowJump();
+	bool CanJumpFreelyByDefault() override {
+		return true;
+	}
+	int DefaultJumpAnimationEvent() override {
+		return ASSASSIN_AE_JUMP;
+	}
+	int DefaultJumpUpSequence() override {
+		return LookupSequence("fly_up");
+	}
+	int DefaultJumpDownSequence() override {
+		return LookupSequence("fly_down");
+	}
+	int DefaultAttackDuringJumpSequence() override {
+		return LookupSequence("fly_attack");
+	}
+	int LookupJumpActivity() override {
+		return LookupActivity(ACT_HOP);
+	}
+
+	bool DefaultWantsInvestigateSounds() override {
+		return true;
+	}
 
 	float m_flLastShot;
 	float m_flDiviation;
-
-	float m_flNextJump;
-	Vector m_vecJumpVelocity;
 
 	float m_flNextGrenadeCheck;
 	Vector	m_vecTossVelocity;
@@ -161,6 +147,7 @@ public:
 	static const NamedSoundScript dieSoundScript;
 	static const NamedSoundScript useSoundScript;
 	static const NamedSoundScript unuseSoundScript;
+	static const NamedSoundScript friendlyFireComplaintSoundScript;
 };
 
 LINK_ENTITY_TO_CLASS( monster_human_assassin, CHAssassin )
@@ -169,9 +156,6 @@ TYPEDESCRIPTION	CHAssassin::m_SaveData[] =
 {
 	DEFINE_FIELD( CHAssassin, m_flLastShot, FIELD_TIME ),
 	DEFINE_FIELD( CHAssassin, m_flDiviation, FIELD_FLOAT ),
-
-	DEFINE_FIELD( CHAssassin, m_flNextJump, FIELD_TIME ),
-	DEFINE_FIELD( CHAssassin, m_vecJumpVelocity, FIELD_VECTOR ),
 
 	DEFINE_FIELD( CHAssassin, m_flNextGrenadeCheck, FIELD_TIME ),
 	DEFINE_FIELD( CHAssassin, m_vecTossVelocity, FIELD_VECTOR ),
@@ -230,16 +214,25 @@ const NamedSoundScript CHAssassin::unuseSoundScript = {
 	"HAssassin.UnUse"
 };
 
-void CHAssassin::PlayUseSentence()
+const NamedSoundScript CHAssassin::friendlyFireComplaintSoundScript = {
+	CHAN_VOICE,
+	{},
+	"HAssassin.FriendlyFireComplaint"
+};
+
+bool CHAssassin::PlayUseSentence()
 {
-	EmitSoundScript(useSoundScript);
-	//SENTENCEG_PlayRndSz( ENT( pev ), "HA_OK", 0.6, ATTN_NORM, 0, 90 );
+	return PlaySpokenSoundScript(useSoundScript);
 }
 
-void CHAssassin::PlayUnUseSentence()
+bool CHAssassin::PlayUnUseSentence()
 {
-	EmitSoundScript(unuseSoundScript);
-	//SENTENCEG_PlayRndSz( ENT( pev ), "HA_WAIT", 0.6, ATTN_NORM, 0, 90 );
+	return PlaySpokenSoundScript(unuseSoundScript);
+}
+
+bool CHAssassin::PlayFriendlyFireComplaint()
+{
+	return PlaySpokenSoundScript(friendlyFireComplaintSoundScript);
 }
 
 //=========================================================
@@ -455,7 +448,7 @@ void CHAssassin::HandleAnimEvent( MonsterEvent_t *pEvent )
 				}
 			}
 			else
-				pev->velocity = m_vecJumpVelocity;
+				MakeCurrentJump();
 			m_flNextJump = gpGlobals->time + 3.0f;
 		}
 		return;
@@ -472,14 +465,14 @@ void CHAssassin::Spawn()
 {
 	Precache();
 
-	SetMyModel( "models/hassassin.mdl" );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid		= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_RED );
 	pev->effects		= 0;
-	SetMyHealth( GetSkillValue("hassassin_health") );
+	SetMyHealth();
 	SetMyFieldOfView(VIEW_FIELD_WIDE); // indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 	m_afCapability		= bits_CAP_MELEE_ATTACK1;
@@ -492,6 +485,7 @@ void CHAssassin::Spawn()
 	UpdateClipSizeForWeapon(m_cClipSize);
 	m_cAmmoLoaded = m_cClipSize;
 
+	ResetTalkWaitTime();
 	FollowingMonsterInit();
 }
 
@@ -500,8 +494,7 @@ void CHAssassin::Spawn()
 //=========================================================
 void CHAssassin::Precache()
 {
-	PrecacheMyModel( "models/hassassin.mdl" );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(shotSoundScript);
 	RegisterAndPrecacheSoundScript(footstepSoundScript);
@@ -511,6 +504,7 @@ void CHAssassin::Precache()
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 	RegisterAndPrecacheSoundScript(useSoundScript);
 	RegisterAndPrecacheSoundScript(unuseSoundScript);
+	RegisterAndPrecacheSoundScript(friendlyFireComplaintSoundScript);
 
 	UTIL_PrecacheOther("grenade", GetProjectileOverrides());
 
@@ -703,6 +697,7 @@ Schedule_t slAssassinHunt[] =
 		tlAssassinHunt,
 		ARRAYSIZE( tlAssassinHunt ),
 		bits_COND_NEW_ENEMY |
+		bits_COND_ENEMY_DEAD |
 		// bits_COND_SEE_ENEMY |
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_HEAR_SOUND,
@@ -739,7 +734,7 @@ Task_t tlAssassinJumpAttack[] =
 {
 	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_ASSASSIN_JUMP_LAND },
 	// { TASK_SET_ACTIVITY, (float)ACT_FLY },
-	{ TASK_ASSASSIN_FALL_TO_GROUND, (float)0 },
+	{ TASK_FALL_TO_GROUND, (float)0 },
 };
 
 Schedule_t slAssassinJumpAttack[] =
@@ -782,42 +777,6 @@ Schedule_t slAssassinJumpLand[] =
 	},
 };
 
-Task_t tlAssassinJumpFollowing[] =
-{
-	{ TASK_STOP_MOVING, (float)0 },
-	{ TASK_PLAY_SEQUENCE, (float)ACT_HOP },
-	{ TASK_ASSASSIN_FALL_TO_GROUND_FOLLOWING, (float)0 },
-};
-
-Schedule_t slAssassinJumpFollowing[] =
-{
-	{
-		tlAssassinJumpFollowing,
-		ARRAYSIZE( tlAssassinJumpFollowing ),
-		0,
-		0,
-		"AssassinJumpFollowing"
-	},
-};
-
-Task_t tlAssassinJumpChase[] =
-{
-	{ TASK_STOP_MOVING, (float)0 },
-	{ TASK_PLAY_SEQUENCE, (float)ACT_HOP },
-	{ TASK_ASSASSIN_FALL_TO_GROUND, (float)0 },
-};
-
-Schedule_t slAssassinJumpChase[] =
-{
-	{
-		tlAssassinJumpChase,
-		ARRAYSIZE( tlAssassinJumpChase ),
-		0,
-		0,
-		"AssassinJumpChase"
-	},
-};
-
 DEFINE_CUSTOM_SCHEDULES( CHAssassin )
 {
 	slAssassinFail,
@@ -830,8 +789,6 @@ DEFINE_CUSTOM_SCHEDULES( CHAssassin )
 	slAssassinJump,
 	slAssassinJumpAttack,
 	slAssassinJumpLand,
-	slAssassinJumpFollowing,
-	slAssassinJumpChase,
 };
 
 IMPLEMENT_CUSTOM_SCHEDULES( CHAssassin, CFollowingMonster )
@@ -975,68 +932,8 @@ void CHAssassin::StartTask( Task_t *pTask )
 			CFollowingMonster::StartTask( pTask );
 		}
 		break;
-	case TASK_ASSASSIN_FALL_TO_GROUND:
-	case TASK_ASSASSIN_FALL_TO_GROUND_FOLLOWING:
-		break;
 	default:
 		CFollowingMonster::StartTask( pTask );
-		break;
-	}
-}
-
-//=========================================================
-// RunTask 
-//=========================================================
-void CHAssassin::RunTask( Task_t *pTask )
-{
-	switch( pTask->iTask )
-	{
-	case TASK_ASSASSIN_FALL_TO_GROUND:
-	case TASK_ASSASSIN_FALL_TO_GROUND_FOLLOWING:
-	{
-		if (pTask->iTask == TASK_ASSASSIN_FALL_TO_GROUND_FOLLOWING)
-		{
-			CBaseEntity* pLeader = FollowedPlayer();
-			if (pLeader)
-			{
-				MakeIdealYaw(pLeader->pev->origin);
-			}
-		}
-		else
-		{
-			MakeIdealYaw( m_vecEnemyLKP );
-		}
-		ChangeYaw( pev->yaw_speed );
-
-		if( m_fSequenceFinished )
-		{
-			if( pev->velocity.z > 0 )
-			{
-				pev->sequence = LookupSequence( "fly_up" );
-			}
-			else if( HasConditions( bits_COND_SEE_ENEMY ) && pTask->iTask != TASK_ASSASSIN_FALL_TO_GROUND_FOLLOWING )
-			{
-				pev->sequence = LookupSequence( "fly_attack" );
-				pev->frame = 0;
-			}
-			else
-			{
-				pev->sequence = LookupSequence( "fly_down" );
-				pev->frame = 0;
-			}
-
-			ResetSequenceInfo();
-			SetYawSpeed();
-		}
-		if( pev->flags & FL_ONGROUND )
-		{
-			// ALERT( at_console, "on ground\n" );
-			TaskComplete();
-		}
-	}
-		break;
-	default: 
-		CFollowingMonster::RunTask( pTask );
 		break;
 	}
 }
@@ -1059,17 +956,8 @@ Schedule_t *CHAssassin::GetSchedule()
 			{
 				pev->movetype = MOVETYPE_STEP;
 			}
-			CSound *pSound = NULL;
-			if( HasConditions( bits_COND_HEAR_SOUND ) )
-			{
-				pSound = PBestSound();
-
-				ASSERT( pSound != NULL );
-				if( pSound &&( pSound->m_iType & bits_SOUND_DANGER ) )
-				{
-					return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
-				}
-			}
+			if (ShouldCoverFromDanger())
+				return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
 
 			Schedule_t* reloadSched = GetIdleReloadSchedule();
 			if (reloadSched)
@@ -1078,11 +966,6 @@ Schedule_t *CHAssassin::GetSchedule()
 			Schedule_t* utilitySchedule = GetUtilitySchedule();
 			if (utilitySchedule)
 				return utilitySchedule;
-
-			if( pSound &&( pSound->m_iType & bits_SOUND_COMBAT ) )
-			{
-				return GetScheduleOfType( SCHED_INVESTIGATE_SOUND );
-			}
 		}
 		break;
 	case MONSTERSTATE_COMBAT:
@@ -1247,310 +1130,9 @@ Schedule_t *CHAssassin::GetScheduleOfType( int Type )
 		return slAssassinJumpAttack;
 	case SCHED_ASSASSIN_JUMP_LAND:
 		return slAssassinJumpLand;
-	case SCHED_ASSASSIN_JUMP_FOLLOWING:
-		return slAssassinJumpFollowing;
-	case SCHED_ASSASSIN_JUMP_CHASE:
-		return slAssassinJumpChase;
-	case SCHED_FOLLOW_FAILED:
-	{
-		FOLLOW_FAIL_POLICY failPolicy = FollowFailPolicy();
-		if (failPolicy == FOLLOW_FAIL_STOP)
-		{
-			return GetScheduleOfType(SCHED_CANT_FOLLOW);
-		}
-		else if (failPolicy == FOLLOW_FAIL_TRY_NEAREST)
-		{
-			MakeMyBlockerMoveAway();
-			if (m_flNextJump <= gpGlobals->time && FindFollowJump())
-			{
-				m_flNextJump = gpGlobals->time + 0.5f;
-				return GetScheduleOfType(SCHED_ASSASSIN_JUMP_FOLLOWING);
-			}
-			return GetScheduleOfType(SCHED_FOLLOW_NEAREST);
-		}
-		else
-		{
-			MakeMyBlockerMoveAway();
-			if (m_flNextJump <= gpGlobals->time && FindFollowJump())
-			{
-				m_flNextJump = gpGlobals->time + 0.5f;
-				return GetScheduleOfType(SCHED_ASSASSIN_JUMP_FOLLOWING);
-			}
-			return GetScheduleOfType(SCHED_FAIL_PVS_INDEPENDENT);
-		}
-	}
-	case SCHED_FOLLOW_NEAREST_FAILED:
-	{
-		if (m_flNextJump <= gpGlobals->time && FindFollowJump())
-		{
-			m_flNextJump = gpGlobals->time + 0.5f;
-			return GetScheduleOfType(SCHED_ASSASSIN_JUMP_FOLLOWING);
-		}
-		return CFollowingMonster::GetScheduleOfType(SCHED_FOLLOW_NEAREST_FAILED);
-	}
-	case SCHED_TARGET_FACE_CHECK_JUMP:
-	{
-		if (NpcFollowNearest() && m_hTargetEnt != 0 && (m_hTargetEnt->pev->origin - pev->origin).IsLength2DGreaterThanOrEqual(128.0f))
-		{
-			if (m_flNextJump <= gpGlobals->time && FindFollowJump())
-			{
-				m_flNextJump = gpGlobals->time + 0.5f;
-				return GetScheduleOfType(SCHED_ASSASSIN_JUMP_FOLLOWING);
-			}
-		}
-		return GetScheduleOfType(SCHED_TARGET_FACE);
-	}
-	case SCHED_CHASE_ENEMY_FAILED:
-	{
-		if (m_flNextJump <= gpGlobals->time && FindJumpToEntity(m_hEnemy))
-		{
-			m_flNextJump = gpGlobals->time + 1.0f;
-			return GetScheduleOfType(SCHED_ASSASSIN_JUMP_CHASE);
-		}
-	}
 	}
 
 	return CFollowingMonster::GetScheduleOfType( Type );
-}
-
-static Vector TraceBottom(const Vector& pos, edict_t* pIgnore, float deepness = 500)
-{
-	TraceResult tr;
-	UTIL_TraceLine(pos, pos - Vector(0,0,deepness), ignore_monsters, pIgnore, &tr);
-	return tr.vecEndPos;
-}
-
-enum
-{
-	MONSTERJUMP_OK = 0,
-	MONSTERJUMP_CLOSE_IN_2D,
-	MONSTERJUMP_TOOFAR_SOLID,
-	MONSTERJUMP_TOOFAR_TOODEEP,
-	MONSTERJUMP_TOOHIGH,
-	MONSTERJUMP_NO_TRACE_TO_APEX
-};
-
-std::pair<Vector, int> CHAssassin::CalcMonsterJump(const Vector &vecTarget, float maximumHeight, float maximumDistance)
-{
-	const float myHeight = pev->size.z;
-	const float halfMyHeight = myHeight * 0.5f;
-	const Vector halfMyHeightVec(0.0f, 0.0f, halfMyHeight);
-	Vector vecChosenDest = vecTarget;
-
-	const Vector2D vec2DDist = (vecChosenDest - pev->origin).Make2D();
-	const float dist2DSqr = vec2DDist.LengthSqr();
-	const bool isTooFar = dist2DSqr > maximumDistance * maximumDistance;
-	const bool isTooCloseIn2D = dist2DSqr < 48.0f * 48.0f;
-	if (isTooCloseIn2D)
-	{
-		return std::make_pair(g_vecZero, MONSTERJUMP_CLOSE_IN_2D);
-	}
-
-	// Can't jump that far. Just jump to get closer
-	if (isTooFar)
-	{
-		const Vector2D horizontalShift = vec2DDist.Normalize() * maximumDistance;
-		vecChosenDest.x = pev->origin.x + horizontalShift.x;
-		vecChosenDest.y = pev->origin.y + horizontalShift.y;
-
-		if (UTIL_PointContents(vecChosenDest) == CONTENTS_SOLID)
-		{
-			return std::make_pair(g_vecZero, MONSTERJUMP_TOOFAR_SOLID);
-		}
-
-		Vector bottom = TraceBottom(vecChosenDest, edict());
-		if (bottom.z + 8.0f < Q_min(pev->origin.z, vecChosenDest.z))
-		{
-			//DrawBeamLine(vecChosenDest, bottom, Color3(255, 100, 50));
-			const Vector2D halfHorizontalShift = horizontalShift * 0.5f;
-			vecChosenDest.x = pev->origin.x + halfHorizontalShift.x;
-			vecChosenDest.y = pev->origin.y + halfHorizontalShift.y;
-
-			if (UTIL_PointContents(vecChosenDest) == CONTENTS_SOLID)
-			{
-				return std::make_pair(g_vecZero, MONSTERJUMP_TOOFAR_TOODEEP);
-			}
-			else
-			{
-				bottom = TraceBottom(vecChosenDest, edict());
-				if (bottom.z + 8.0f < Q_min(pev->origin.z, vecChosenDest.z))
-				{
-					return std::make_pair(g_vecZero, MONSTERJUMP_TOOFAR_TOODEEP);
-				}
-			}
-		}
-	}
-
-	Vector midPoint = (vecChosenDest + pev->origin) * 0.5f;
-
-	TraceResult mindpointTr;
-	UTIL_TraceLine(midPoint, midPoint + Vector(0,0,Q_max(500.0f, maximumHeight + myHeight)), ignore_monsters, edict(), &mindpointTr);
-	const float ceilingZ = mindpointTr.vecEndPos.z;
-
-	const float jumpMinZ = Q_max(vecChosenDest.z, pev->origin.z) + halfMyHeight * 0.5f;
-	const float jumpMaxZ = Q_max(ceilingZ - myHeight, jumpMinZ);
-
-	if (jumpMinZ - pev->origin.z > maximumHeight)
-	{
-		return std::make_pair(g_vecZero, MONSTERJUMP_TOOHIGH);
-	}
-
-	Vector vecApex = midPoint;
-	vecApex.z = Q_min(pev->origin.z + maximumHeight, jumpMaxZ);
-
-	const Vector vecTraceHullStart = pev->origin + halfMyHeightVec;
-	const Vector vectraceHullEnd = vecApex + halfMyHeightVec;
-
-	TraceResult tr;
-	UTIL_TraceHull(vecTraceHullStart, vectraceHullEnd, dont_ignore_monsters, human_hull, edict(), &tr );
-
-	if (!tr.fStartSolid && tr.flFraction == 1.0f)
-	{
-		//DrawBeamLine(vecTraceHullStart, vectraceHullEnd, Color3(0, 255, 0));
-
-		auto launchCalcResult = CalcLaunchToHeight(vecApex.z - pev->origin.z);
-
-		Vector velocity;
-		velocity.x = (vecApex.x - pev->origin.x) / launchCalcResult.time;
-		velocity.y = (vecApex.y - pev->origin.y) / launchCalcResult.time;
-		velocity.z = launchCalcResult.speed;
-		return std::make_pair(velocity, MONSTERJUMP_OK);
-	}
-	else
-	{
-		//DrawBeamLine(vecTraceHullStart, vectraceHullEnd, Color3(255, 0, 0));
-		return std::make_pair(g_vecZero, MONSTERJUMP_NO_TRACE_TO_APEX);
-	}
-}
-
-bool CHAssassin::FindJumpToSpot(const Vector& vecTarget)
-{
-	const float horizontalJumpDistance = 360.0f;
-
-	const Vector2D vec2DDist = (vecTarget - pev->origin).Make2D();
-	const float dist2DSqr = vec2DDist.LengthSqr();
-	const bool isTooCloseIn2D = dist2DSqr < 48.0f * 48.0f;
-
-	if (isTooCloseIn2D)
-	{
-		if (std::fabs(pev->origin.z - vecTarget.z) <= pev->size.z)
-		{
-			// Refuse early
-			//ALERT(at_console, "%s: already is close to the target\n", STRING(pev->classname));
-			return false;
-		}
-		if (pev->origin.z < vecTarget.z)
-		{
-			// The target is on top. Can't handle it for now
-			return false;
-		}
-
-		// The target is underneath. Try jump off to it
-		const std::pair<float, float> directions[] = {
-			{1, 0},
-			{-1, 0},
-			{0, 1},
-			{0, -1}
-		};
-
-		const float spotOffset = Q_min(128.0f, horizontalJumpDistance);
-
-		const size_t indexShift = RANDOM_LONG(0, ARRAYSIZE(directions)-1);
-
-		for (size_t i=0; i<ARRAYSIZE(directions); ++i)
-		{
-			size_t j = (i + indexShift) % ARRAYSIZE(directions);
-			const auto& randomDir = directions[j];
-
-			Vector vecSpot = pev->origin + Vector(randomDir.first * spotOffset, randomDir.second * spotOffset, 0.0f);
-			vecSpot.z = vecTarget.z;
-
-			auto jumpResult = CalcMonsterJump(vecSpot, HASSASSIN_JUMP_HEIGHT, horizontalJumpDistance);
-			if (jumpResult.first != g_vecZero)
-			{
-				m_vecJumpVelocity = jumpResult.first;
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	//TODO: calculate this depending on the monster and player geometry?
-	const FloatRange baseOffsetRange(45.0f, 50.0f); // don't jump right onto the target
-
-	const Vector2D vecTarget2D = vecTarget.Make2D();
-	const Vector2D vecToTarget = vecTarget2D - pev->origin.Make2D();
-	const Vector2D dirToTarget = vecToTarget.Normalize();
-	const Vector2D inFrontOfTarget = vecTarget2D - dirToTarget * RandomizeNumberFromRange(baseOffsetRange);
-	const Vector2D toRightFromTarget = vecTarget2D + Vector2D(dirToTarget.y, -dirToTarget.x) * RandomizeNumberFromRange(baseOffsetRange);
-	const Vector2D toLeftFromTarget = vecTarget2D + Vector2D(-dirToTarget.y, dirToTarget.x) * RandomizeNumberFromRange(baseOffsetRange);
-
-	const Vector possibleTargets[] = {
-		Vector(inFrontOfTarget, vecTarget.z),
-		Vector(toRightFromTarget, vecTarget.z),
-		Vector(toLeftFromTarget, vecTarget.z)
-	};
-
-	const size_t indexShift = RANDOM_LONG(0, ARRAYSIZE(possibleTargets)-1);
-
-	for (size_t i=0; i<ARRAYSIZE(possibleTargets); ++i)
-	{
-		size_t j = (i + indexShift) % ARRAYSIZE(possibleTargets);
-
-		const Vector& vecPossibleTarget = possibleTargets[j];
-		const Vector bottom = TraceBottom(vecPossibleTarget, edict());
-
-		if (bottom.z + 8.0f < Q_min(pev->origin.z, vecPossibleTarget.z))
-		{
-			continue;
-		}
-
-		auto jumpResult = CalcMonsterJump(vecPossibleTarget, HASSASSIN_JUMP_HEIGHT, horizontalJumpDistance);
-		if (jumpResult.first != g_vecZero)
-		{
-			m_vecJumpVelocity = jumpResult.first;
-			//ALERT(at_console, "%s: vertical jump velocity: %g; horizontal jump velocity: %g\n", STRING(pev->classname), m_vecJumpVelocity.z, m_vecJumpVelocity.Make2D().Length());
-			return true;
-		}
-		else
-		{
-			/*switch(jumpResult.second)
-			{
-			case MONSTERJUMP_CLOSE_IN_2D:
-				ALERT(at_console, "%s can't make jump: is already too close\n", STRING(pev->classname));
-				break;
-			case MONSTERJUMP_TOOFAR_SOLID:
-				ALERT(at_console, "%s can't make jump: the target is to far and the new selected point is in solid volume\n", STRING(pev->classname));
-				break;
-			case MONSTERJUMP_TOOFAR_TOODEEP:
-				ALERT(at_console, "%s can't make jump: new selected point is too deep\n", STRING(pev->classname));
-				break;
-			case MONSTERJUMP_TOOHIGH:
-				ALERT(at_console, "%s can't make jump: too high!\n", STRING(pev->classname));
-				break;
-			default:
-				ALERT(at_console, "%s can't make jump: can't calculate jump\n", STRING(pev->classname));
-				break;
-			}*/
-		}
-	}
-
-	return false;
-}
-
-bool CHAssassin::FindJumpToEntity(CBaseEntity* pEntity)
-{
-	if (!pEntity)
-		return false;
-
-	const Vector vecTarget(pEntity->pev->origin.x, pEntity->pev->origin.y, pEntity->pev->absmin.z + 1.0f);
-	return FindJumpToSpot(vecTarget);
-}
-
-bool CHAssassin::FindFollowJump()
-{
-	return CHAssassin::FindJumpToEntity(FollowedPlayer());
 }
 
 class CDeadHAssassin : public CDeadMonster

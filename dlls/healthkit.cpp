@@ -30,6 +30,7 @@ class CHealthKit : public CItem
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/w_medkit.mdl"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override;
 
 	static const NamedSoundScript pickupSoundScript;
@@ -48,14 +49,14 @@ const NamedSoundScript CHealthKit::pickupSoundScript = {
 void CHealthKit::Spawn()
 {
 	Precache();
-	SetMyModel( "models/w_medkit.mdl" );
+	SetMyModel();
 
 	CItem::Spawn();
 }
 
 void CHealthKit::Precache()
 {
-	PrecacheMyModel( "models/w_medkit.mdl" );
+	PrecacheEntityResources();
 	RegisterAndPrecacheSoundScript(pickupSoundScript);
 }
 
@@ -125,6 +126,8 @@ void CWallCharger::Precache()
 	const char* rechargeSound = CustomRechargeSound();
 	if (rechargeSound)
 		PRECACHE_SOUND(rechargeSound);
+
+	m_chargeRate = ChargeRate();
 }
 
 int CWallCharger::ObjectCaps()
@@ -334,14 +337,16 @@ void CWallCharger::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 	m_flNextCharge = gpGlobals->time + 0.1f;
 
 	// charge the player
-	if( GiveCharge(pActivator) )
+	const int givenCharge = GiveCharge(pActivator);
+
+	if (givenCharge > 0)
 	{
 		if (m_triggerOnFirstUse)
 		{
 			FireTargets( STRING( m_triggerOnFirstUse ), this, this );
 			m_triggerOnFirstUse = 0;
 		}
-		m_iJuice--;
+		m_iJuice -= givenCharge;
 	}
 	else
 	{
@@ -410,9 +415,14 @@ class CWallHealth : public CWallCharger
 public:
 	int RechargeTime() override { return (int)g_pGameRules->FlHealthChargerRechargeTime(); }
 	int ChargerCapacity() override { return (int)(pev->health > 0 ? pev->health : GetSkillValue("healthcharger")); }
-	bool GiveCharge(CBaseEntity* pActivator) override
+	int ChargeRate() override {
+		return (int)GetSkillValue("healthcharger_rate");
+	}
+	int GiveCharge(CBaseEntity* pActivator) override
 	{
-		return pActivator->TakeHealth( this, 1, HEAL_CHARGE ) > 0;
+		int value = Q_max(m_chargeRate, 1);
+		value = Q_min(m_iJuice, value);
+		return pActivator->TakeHealth(this, value, HEAL_CHARGE|HEAL_FROM_CHARGER);
 	}
 	bool AllowNoSuit(CBasePlayer* pPlayer) override {
 		if (pPlayer->m_playerTemplate && !indeterminate(pPlayer->m_playerTemplate->nosuitAllowHealthCharger))
@@ -581,6 +591,7 @@ public:
 	void KeyValue( KeyValueData *pkvd ) override;
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/health_charger_body.mdl"; }
 	void Activate() override;
 	void EXPORT AnimateAndWork();
 	void SearchForPlayer();
@@ -640,6 +651,7 @@ public:
 	string_t m_triggerOnEmpty;
 	int m_collisionType;
 	bool m_missingSequence;
+	int m_chargeRate; // don't save, set in Precache
 
 	static constexpr const char* deploySoundScript = "WallHealth.Deploy";
 
@@ -702,7 +714,7 @@ void CWallHealthDecay::Spawn()
 		pev->movetype = MOVETYPE_NONE;
 	}
 
-	SetMyModel("models/health_charger_body.mdl");
+	SetMyModel();
 
 	bool setSafeBox = false;
 	if (m_collisionType == PS2CHARGER_COLLISION_ACCURATE)
@@ -739,7 +751,7 @@ LINK_ENTITY_TO_CLASS(item_healthcharger, CWallHealthDecay)
 
 void CWallHealthDecay::Precache()
 {
-	PrecacheMyModel("models/health_charger_body.mdl");
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(CWallHealth::startSoundScript);
 	RegisterAndPrecacheSoundScript(CWallHealth::denySoundScript);
@@ -748,6 +760,8 @@ void CWallHealthDecay::Precache()
 	RegisterAndPrecacheSoundScript(deploySoundScript, CWallHealth::startSoundScript);
 
 	UTIL_PrecacheOther("item_healthcharger_jar", GetProjectileOverrides());
+
+	m_chargeRate = (int)GetSkillValue("healthcharger_rate");
 }
 
 void CWallHealthDecay::Activate()
@@ -755,6 +769,7 @@ void CWallHealthDecay::Activate()
 	m_jar = GetClassPtr( (CWallHealthJarDecay *)NULL );
 	if (m_jar)
 	{
+		m_jar->pev->effects = pev->effects;
 		m_jar->AssignEntityOverrides(GetProjectileOverrides());
 		m_jar->Spawn();
 		UTIL_SetOrigin(m_jar->pev, pev->origin);
@@ -926,14 +941,17 @@ void CWallHealthDecay::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 	}
 
 	// charge the player
-	if( pPlayer->TakeHealth( this, 1, HEAL_CHARGE ) )
+	int giveHealth = Q_max(m_chargeRate, 1);
+	giveHealth = Q_min(m_iJuice, giveHealth);
+	const int givenCharge = pPlayer->TakeHealth(this, giveHealth, HEAL_CHARGE|HEAL_FROM_CHARGER);
+	if (givenCharge > 0)
 	{
 		if (m_triggerOnFirstUse)
 		{
 			FireTargets( STRING( m_triggerOnFirstUse ), pPlayer, this );
 			m_triggerOnFirstUse = iStringNull;
 		}
-		m_iJuice--;
+		m_iJuice -= givenCharge;
 		if (m_iJuice <= 0)
 		{
 			pev->skin = 1;

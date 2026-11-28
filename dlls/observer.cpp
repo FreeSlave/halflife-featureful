@@ -21,6 +21,7 @@
 #include	"player.h"
 #include	"weapons.h"
 #include	"pm_shared.h"
+#include	"gamerules.h"
 
 extern int gmsgCurWeapon;
 extern int gmsgSetFOV;
@@ -192,8 +193,10 @@ void CBasePlayer::Observer_CheckProperties()
 			//send weapon update
 			MESSAGE_BEGIN( MSG_ONE, gmsgCurWeapon, NULL, pev );
 				WRITE_BYTE( 1 );	// 1 = current weapon, not on target
-				WRITE_BYTE( m_iObserverWeapon );	
-				WRITE_BYTE( 0 );	// clip
+				WRITE_BYTE( m_iObserverWeapon );
+				WRITE_SHORT( 0 );	// clip
+				WRITE_SHORT( 0 );
+				WRITE_BYTE( 0 );
 			MESSAGE_END();
 		}
 	}
@@ -209,6 +212,8 @@ void CBasePlayer::Observer_CheckProperties()
 				WRITE_BYTE( 1 );	// 1 = current weapon
 				WRITE_BYTE( m_iObserverWeapon );	
 				WRITE_SHORT( 0 );	// clip
+				WRITE_SHORT( 0 );
+				WRITE_BYTE( 0 );
 			MESSAGE_END();
 		}
 	}
@@ -278,6 +283,7 @@ void CBasePlayer::StopObserver()
 	m_iHideHUD = 0;
 
 	GetClassPtr( (CBasePlayer *)pev )->Spawn();
+	g_pGameRules->SetDefaultPlayerTeam( this );
 	pev->nextthink = -1;
 
 	// Update Team Status

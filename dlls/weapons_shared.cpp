@@ -352,29 +352,12 @@ void CBasePlayerWeapon::ItemPostFrame()
 
 	if( ( m_pPlayer->pev->button & IN_ATTACK2 ) && CanAttack( m_flNextSecondaryAttack, gpGlobals->time, UseDecrement() ) )
 	{
-		if( UsesSecondaryAmmo() && !m_pPlayer->m_rgAmmo[SecondaryAmmoIndex()] )
-		{
-			m_fFireOnEmpty = true;
-		}
-
 		if (!isAttackSuppressed)
 			SecondaryAttack();
 		m_pPlayer->pev->button &= ~IN_ATTACK2;
 	}
 	else if( ( m_pPlayer->pev->button & IN_ATTACK ) && canPrimaryAttackNow )
 	{
-		if (UsesAmmo())
-		{
-			if (UsesClip())
-			{
-				m_fFireOnEmpty = m_iClip == 0;
-			}
-			else
-			{
-				m_fFireOnEmpty = !m_pPlayer->m_rgAmmo[PrimaryAmmoIndex()];
-			}
-		}
-
 		if (!isAttackSuppressed)
 			PrimaryAttack();
 	}
@@ -383,11 +366,13 @@ void CBasePlayerWeapon::ItemPostFrame()
 		// reload when reload is pressed, or if no buttons are down and weapon is empty.
 		Reload();
 	}
+	else if ( (m_pPlayer->pev->button & IN_RELOAD) && !UsesClip() && !m_fInReload && !FBitSet(m_pPlayer->pev->flags, FL_FROZEN) )
+	{
+		ReloadSubstitute();
+	}
 	else if( !( m_pPlayer->pev->button & ( IN_ATTACK | IN_ATTACK2 ) ) )
 	{
 		// no fire buttons down
-		m_fFireOnEmpty = false;
-
 		UpdateInaccuracy();
 
 #ifndef CLIENT_DLL
@@ -641,7 +626,7 @@ void CConfigurableWeapon::Spawn()
 {
 	const WeaponParameters& params = MyParameters();
 	Precache();
-	SetMyModel(params.worldModel.c_str());
+	SetMyModel();
 
 	SetInitialAmmoAmount();
 	InitMaxClip();
@@ -953,7 +938,7 @@ void CConfigurableWeapon::EjectBrassLate()
 	const WeaponParameters& params = MyParameters();
 	const WeaponParameters::Fire& fire = params.fire;
 	const bool altMode = m_wasInAltModeBeforeEjectLate;
-	const int shellId = altMode ? shellModel2 : shellModel;
+	const int shellId = (altMode && params.fire.shellModel.alt.has_value()) ? shellModel2 : shellModel;
 
 	if (!shellId)
 		return;
@@ -977,10 +962,13 @@ void CConfigurableWeapon::EjectBrassLate()
 #endif
 }
 
-void CConfigurableWeapon::ItemPostFrame()
+void CConfigurableWeapon::ItemPostFrameAlways()
 {
 	UpdateSpot();
+}
 
+void CConfigurableWeapon::ItemPostFrame()
+{
 	const WeaponParameters& params = MyParameters();
 
 	if (!m_fInReload)
@@ -1079,8 +1067,7 @@ void CConfigurableWeapon::ItemPostFrame()
 			m_pPlayer->m_flNextAttack = Q_max(UTIL_WeaponTimeBase() + animDuration, m_pPlayer->m_flNextAttack);
 		}
 
-		PrintSwitchMessage(m_inAltMode);
-		m_inAltMode = !m_inAltMode;
+		SwitchModeNow();
 	}
 
 	if (m_burstTime != 0.0f)
@@ -1088,7 +1075,7 @@ void CConfigurableWeapon::ItemPostFrame()
 #if CLIENT_DLL
 		// TODO: Sometimes client updates the time slower than the server
 		// use decrementing variable instead?
-		if (gpGlobals->time + 0.01f > m_burstTime)
+		if (gpGlobals->time + gpGlobals->frametime > m_burstTime)
 #else
 		if (gpGlobals->time > m_burstTime)
 #endif
@@ -1300,7 +1287,14 @@ void CConfigurableWeapon::PerformWeaponFire(bool altMode)
 	}
 
 	const auto fireType = fire.fireType.Get(altMode);
-	const int ammoPerFire = fire.ammoPerFire.Get(altMode);
+	int ammoPerFire = fire.ammoPerFire.Get(altMode);
+	if (!params.toolIcon.empty())
+	{
+		if (m_pPlayer->m_UseToolAmmoCosts[params.toolIndex] > 0)
+		{
+			ammoPerFire = m_pPlayer->m_UseToolAmmoCosts[params.toolIndex];
+		}
+	}
 	const bool useSecondaryAmmo = fire.useSecondaryAmmo.Get(altMode);
 	const bool allowUnderwater = fire.allowUnderwater.Get(altMode);
 
@@ -1348,11 +1342,8 @@ void CConfigurableWeapon::PerformWeaponFire(bool altMode)
 						}
 						else
 						{
-							if (m_fFireOnEmpty)
-							{
-								PlayEmptySound(cooldownAltMode);
-								m_flNextPrimaryAttack = GetNextAttackDelay(params.fire.delayAfterEmpty.Get(cooldownAltMode));
-							}
+							PlayEmptySound(cooldownAltMode);
+							m_flNextPrimaryAttack = GetNextAttackDelay(params.fire.delayAfterEmpty.Get(cooldownAltMode));
 						}
 						PerformCooldown(cooldownAltMode);
 						return false;
@@ -1381,6 +1372,19 @@ void CConfigurableWeapon::PerformWeaponFire(bool altMode)
 			{
 				if (!checkAmmo())
 				{
+					return;
+				}
+			}
+
+			if (params.toolIndex >= 0 && !params.toolAllowOutOfZone)
+			{
+				const int toolBit = 1<<params.toolIndex;
+				if (!FBitSet(m_pPlayer->m_ToolStateBits, toolBit) || FBitSet(m_pPlayer->m_ToolUnalignedBits, toolBit))
+				{
+					if (!FBitSet(m_pPlayer->m_ToolStateBits, toolBit))
+						PrintToolDenyMessage();
+					ToolUsePrevented();
+					PerformCooldown(altMode);
 					return;
 				}
 			}
@@ -1442,10 +1446,13 @@ void CConfigurableWeapon::PerformWeaponFire(bool altMode)
 		{
 			triggerTool = true;
 		}
-		else
+		else if (!params.toolAllowOutOfZone)
 		{
+			if (!FBitSet(m_pPlayer->m_ToolStateBits, toolBit))
+				PrintToolDenyMessage();
 			PlayWeaponSoundScript(params.toolDenySound);
 			m_flNextPrimaryAttack = m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + params.toolDelayAfterDeny;
+			ToolUsePrevented();
 			return;
 		}
 	}
@@ -1502,7 +1509,7 @@ void CConfigurableWeapon::PerformWeaponFire(bool altMode)
 	if (fire.preventMovement.Get(altMode))
 	{
 		m_pPlayer->m_movementPrevented = true;
-		m_pPlayer->m_movementPreventedTime = gpGlobals->time + flCycleTime;
+		m_pPlayer->m_movementPreventedTime = gpGlobals->time + flCycleTime + 0.01f;
 	}
 
 	bool mustResetZoom = false;
@@ -2128,6 +2135,32 @@ void CConfigurableWeapon::PrintSwitchMessage(bool prevMode)
 	}
 }
 
+void CConfigurableWeapon::SwitchModeNow()
+{
+	const WeaponParameters& params = MyParameters();
+
+	if (params.altMode.zoomFOV && !m_pPlayer->m_bResumeZoom)
+	{
+		if (m_pPlayer->m_iFOV != 0)
+		{
+			SetZoom(0);
+			PlayWeaponSoundScript(params.altMode.unzoomSound);
+		}
+		else if (m_pPlayer->m_iFOV != params.altMode.zoomFOV)
+		{
+			PlayWeaponSoundScript(params.altMode.zoomSound);
+			SetZoom(params.altMode.zoomFOV);
+		}
+	}
+	if (params.altMode.toggleLaserSpot)
+	{
+		ToggleLaserSpot(true);
+	}
+
+	PrintSwitchMessage(m_inAltMode);
+	m_inAltMode = !m_inAltMode;
+}
+
 void CConfigurableWeapon::SwitchMode(SwitchModeReason reason)
 {
 	const WeaponParameters& params = MyParameters();
@@ -2150,21 +2183,7 @@ void CConfigurableWeapon::SwitchMode(SwitchModeReason reason)
 
 				return;
 			}
-			else
-			{
-				SetZoom(0);
-				PlayWeaponSoundScript(params.altMode.unzoomSound);
-			}
 		}
-		else if (m_pPlayer->m_iFOV != params.altMode.zoomFOV && reason == SwitchModeReason::Regular)
-		{
-			PlayWeaponSoundScript(params.altMode.zoomSound);
-			SetZoom(params.altMode.zoomFOV);
-		}
-	}
-	if (params.altMode.toggleLaserSpot)
-	{
-		ToggleLaserSpot(reason == SwitchModeReason::Regular);
 	}
 
 	const int animIndex = params.altMode.animIndex.Get(m_inAltMode);
@@ -2189,7 +2208,14 @@ void CConfigurableWeapon::SwitchMode(SwitchModeReason reason)
 				m_shouldRestartReloading = false;
 			}
 
-			SendWeaponAnim(animIndex);
+			bool sendAnim = true;
+			if (params.altMode.preferResumingFireAnim.Get(m_inAltMode))
+			{
+				sendAnim = m_flNextPrimaryAttack <= UTIL_WeaponTimeBase();
+			}
+
+			if (sendAnim)
+				SendWeaponAnim(animIndex);
 		}
 	}
 
@@ -2198,7 +2224,8 @@ void CConfigurableWeapon::SwitchMode(SwitchModeReason reason)
 	if (animIndex >= 0)
 	{
 		m_flTimeWeaponIdle = Q_max(m_flTimeWeaponIdle, m_flNextSecondaryAttack);
-		m_flNextPrimaryAttack = GetNextAttackDelay(attackDelay);
+		if (m_flNextPrimaryAttack < UTIL_WeaponTimeBase() + attackDelay)
+			m_flNextPrimaryAttack = GetNextAttackDelay(attackDelay);
 	}
 
 	const float bodySwitchDelay = reason == SwitchModeReason::Regular ? params.altMode.bodyDelay.Get(m_inAltMode) : 0.0f;
@@ -2210,6 +2237,7 @@ void CConfigurableWeapon::SwitchMode(SwitchModeReason reason)
 	{
 		if (!bodySwitchDelay)
 		{
+			m_switchingBody = false;
 			SetBody(params.viewModelBody.Get(!m_inAltMode));
 		}
 		else
@@ -2221,8 +2249,8 @@ void CConfigurableWeapon::SwitchMode(SwitchModeReason reason)
 
 	if (!modeSwitchDelay)
 	{
-		PrintSwitchMessage(m_inAltMode);
-		m_inAltMode = !m_inAltMode;
+		m_switchingMode = false;
+		SwitchModeNow();
 	}
 	else
 		m_switchingMode = true;
@@ -2238,7 +2266,10 @@ void CConfigurableWeapon::SwitchMode(SwitchModeReason reason)
 		m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + delay;
 
 	if (!m_inAltMode)
+	{
 		m_pPlayer->m_bResumeZoom = false;
+		m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;
+	}
 
 	//ALERT(at_console, "New mode: %s\n", m_inAltMode ? "alternative" : "primary");
 }
@@ -2323,7 +2354,11 @@ bool CConfigurableWeapon::PerformReload()
 	}
 
 	if (!CanReload())
+	{
+		if (m_iClip >= iMaxClip())
+			PerformReloadSubstitute();
 		return false;
+	}
 
 	const WeaponParameters::Reload& reload = params.reload;
 	const bool empty = Emptied();
@@ -2449,9 +2484,64 @@ bool CConfigurableWeapon::PerformReload()
 	return result;
 }
 
+void CConfigurableWeapon::PerformReloadSubstitute()
+{
+	if (m_flNextReloadSubstitute > UTIL_WeaponTimeBase())
+		return;
+
+	if (m_pPlayer->m_iFOV != 0)
+		return;
+
+	const WeaponParameters& params = MyParameters();
+	const bool empty = Emptied();
+	const bool altMode = InAltMode();
+
+	if (params.reload.waitForRecoil.Get(altMode, empty) && m_flNextPrimaryAttack > UTIL_WeaponTimeBase())
+		return;
+
+	if (m_chargingAttack)
+		return;
+
+	if (m_shouldPlayCooldownAfterFire)
+		return;
+
+	if (PerformCooldown(m_chargingAltFire))
+		return;
+
+#if !CLIENT_DLL
+	if (params.reloadSubstitute.suspendLaser.Get(altMode) && m_pLaser)
+	{
+		const float reloadDuration = params.reloadSubstitute.duration.Get(altMode);
+		const float suspendLaserTime = params.reload.suspendLaserSpotTime.Get(altMode, empty);
+		const float suspendDuration = Q_max(reloadDuration, suspendLaserTime);
+		if (suspendDuration > 0.0f)
+		{
+			m_pLaser->Suspend(suspendDuration);
+		}
+	}
+#endif
+
+	const int anim = params.reloadSubstitute.animIndex.Get(altMode);
+	if (anim >= 0)
+	{
+		const float endTime = UTIL_WeaponTimeBase() + params.reloadSubstitute.duration.Get(altMode);
+		m_flTimeWeaponIdle = Q_max(m_flTimeWeaponIdle, endTime);
+		m_ForceSendAnimations = true;
+		SendWeaponAnim(params.reloadSubstitute.animIndex.Get(altMode));
+		m_ForceSendAnimations = false;
+
+		m_flNextReloadSubstitute = endTime;
+	}
+}
+
 void CConfigurableWeapon::Reload()
 {
 	PerformReload();
+}
+
+void CConfigurableWeapon::ReloadSubstitute()
+{
+	PerformReloadSubstitute();
 }
 
 void CConfigurableWeapon::SendIdleAnimation()
@@ -2516,8 +2606,17 @@ void CConfigurableWeapon::WeaponIdle()
 	}
 	else if (m_iSwingMode == 2)
 	{
-		m_flNextSecondaryAttack = m_flNextPrimaryAttack = m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + params.fire.cycleTime.Get(m_swingIsAltAttack);
-		BigSwing();
+		bool didHit = BigSwing();
+		float cycleTime = params.fire.cycleTime.Get(m_swingIsAltAttack);
+		if (didHit && params.fire.cycleTime.IsDefined(m_swingIsAltAttack) && params.fire.hitCycleTime.IsDefined(m_swingIsAltAttack))
+		{
+			const float definedHitCycleTime = params.fire.hitCycleTime.Get(m_swingIsAltAttack);
+			if (definedHitCycleTime > 0.0f)
+			{
+				cycleTime = definedHitCycleTime;
+			}
+		}
+		m_flNextSecondaryAttack = m_flNextPrimaryAttack = m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + cycleTime;
 		m_iSwingMode = 0;
 		return;
 	}
@@ -2795,9 +2894,16 @@ void CConfigurableWeapon::SetZoom(int fov)
 void CConfigurableWeapon::ResetZoom(SwitchModeReason reason)
 {
 	const WeaponParameters& params = MyParameters();
-	if (params.altMode.zoomFOV && m_inAltMode && params.secondaryFireType == SecondaryFireType::SWITCH_MODE)
+	if (params.altMode.zoomFOV && params.secondaryFireType == SecondaryFireType::SWITCH_MODE)
 	{
-		SwitchMode(reason);
+		if (m_inAltMode)
+			SwitchMode(reason);
+		else
+		{
+			m_switchingBody = false;
+			SetBody(params.viewModelBody.Get(false)); // in case it switched body before switching mode
+			m_switchingMode = false; // cancel switching mode in progress, if any
+		}
 	}
 }
 
@@ -3008,12 +3114,6 @@ bool CConfigurableWeapon::Swing(bool fFirst)
 				FindHullIntersection( vecSrc, tr, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, m_pPlayer );
 			vecEnd = tr.vecEndPos;	// This is the point on the actual surface (the hull could have hit space)
 		}
-		if (!fire.kickBackOnHitOnly.Get(altMode))
-			ApplyMyKickBack(altMode);
-	}
-	else
-	{
-		ApplyMyKickBack(altMode);
 	}
 #endif
 	if( fFirst )
@@ -3024,6 +3124,9 @@ bool CConfigurableWeapon::Swing(bool fFirst)
 
 	if( tr.flFraction >= 1.0f )
 	{
+		if (!fire.kickBackOnHitOnly.Get(altMode))
+			ApplyMyKickBack(altMode);
+
 		if( fFirst )
 		{
 			// miss
@@ -3035,6 +3138,8 @@ bool CConfigurableWeapon::Swing(bool fFirst)
 	}
 	else
 	{
+		ApplyMyKickBack(altMode);
+
 		const WeaponParameters::FireAnimArray& arr = fire.hitAnims.Get(altMode);
 		if (arr.size())
 		{
@@ -3126,11 +3231,13 @@ bool CConfigurableWeapon::Swing(bool fFirst)
 	return fDidHit;
 }
 
-void CConfigurableWeapon::BigSwing()
+bool CConfigurableWeapon::BigSwing()
 {
 	const WeaponParameters& params = MyParameters();
 	const WeaponParameters::Fire& fire = params.fire;
 	const bool altMode = m_swingIsAltAttack;
+
+	bool fDidHit = false;
 
 	TraceResult tr;
 
@@ -3153,25 +3260,24 @@ void CConfigurableWeapon::BigSwing()
 				FindHullIntersection( vecSrc, tr, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX, m_pPlayer );
 			vecEnd = tr.vecEndPos;	// This is the point on the actual surface (the hull could have hit space)
 		}
-		if (!fire.kickBackOnHitOnly.Get(altMode))
-			ApplyMyKickBack(altMode);
-	}
-	else
-	{
-		ApplyMyKickBack(altMode);
 	}
 #endif
 
 	PLAYBACK_EVENT_FULL( FEV_NOTHOST, m_pPlayer->edict(), GetPlaybackEvent(altMode),
 						0.0f, g_vecZero, g_vecZero, 0, 0, PackIParam1(altMode, Emptied()), PackIParam2(), 0, 0 );
 
-	if ( tr.flFraction >= 1.0 )
+	if ( tr.flFraction >= 1.0f )
 	{
+		if (!fire.kickBackOnHitOnly.Get(altMode))
+			ApplyMyKickBack(altMode);
+
 		// player "shoot" animation
 		m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 	}
 	else
 	{
+		ApplyMyKickBack(altMode);
+
 		const WeaponParameters::FireAnimArray& arr = fire.hitAnims.Get(altMode);
 		if (arr.size())
 		{
@@ -3187,6 +3293,7 @@ void CConfigurableWeapon::BigSwing()
 
 #if !CLIENT_DLL
 		// hit
+		fDidHit = true;
 		CBaseEntity *pEntity = CBaseEntity::Instance(tr.pHit);
 
 		if (pEntity)
@@ -3230,7 +3337,7 @@ void CConfigurableWeapon::BigSwing()
 				m_pPlayer->m_iWeaponVolume = fire.bodyHitVolume.Get(altMode);
 
 				if ( !pEntity->IsAlive() )
-					return;
+					return true;
 				else
 					flVol = 0.1f;
 
@@ -3250,6 +3357,8 @@ void CConfigurableWeapon::BigSwing()
 		pev->nextthink = gpGlobals->time + fire.smackDelay.Get(altMode);
 #endif
 	}
+
+	return fDidHit;
 }
 
 bool CConfigurableWeapon::CanRechargeAmmo()
@@ -3275,7 +3384,7 @@ float CConfigurableWeapon::GetMaxSpeed()
 {
 	float result = 0.0f;
 #if !CLIENT_DLL
-	auto CalcSpeed = [this](const PlayerSpeed& playerSpeed) {
+	auto CalcSpeed = [this](const AbsoluteValueOrFactor& playerSpeed) {
 		if (playerSpeed.isFactor)
 		{
 			return m_pPlayer->GetBaseMaxSpeed() * playerSpeed.value;
@@ -3290,7 +3399,7 @@ float CConfigurableWeapon::GetMaxSpeed()
 
 	if (m_chargingAttack)
 	{
-		const PlayerSpeed& speedOnCharge = params.fire.playerMaxSpeedOnCharge.Get(m_chargingAltFire);
+		const AbsoluteValueOrFactor& speedOnCharge = params.fire.playerMaxSpeedOnCharge.Get(m_chargingAltFire);
 		result = CalcSpeed(speedOnCharge);
 	}
 
@@ -3304,13 +3413,13 @@ float CConfigurableWeapon::GetMaxSpeed()
 
 		if (primaryFiring)
 		{
-			const PlayerSpeed& primaryFirePlayerSpeed = params.fire.playerMaxSpeed.Get(false);
+			const AbsoluteValueOrFactor& primaryFirePlayerSpeed = params.fire.playerMaxSpeed.Get(false);
 			if (primaryFirePlayerSpeed.IsDefined())
 				result = weaponPrimaryFireSpeed = CalcSpeed(primaryFirePlayerSpeed);
 		}
 		if (secondaryFiring)
 		{
-			const PlayerSpeed& secondaryFirePlayerSpeed = params.fire.playerMaxSpeed.Get(true);
+			const AbsoluteValueOrFactor& secondaryFirePlayerSpeed = params.fire.playerMaxSpeed.Get(true);
 			if (secondaryFirePlayerSpeed.IsDefined())
 				result = weaponSecondaryFireSpeed = CalcSpeed(secondaryFirePlayerSpeed);
 		}
@@ -3322,7 +3431,7 @@ float CConfigurableWeapon::GetMaxSpeed()
 
 	if (result == 0.0f)
 	{
-		const PlayerSpeed playerSpeed = params.playerMaxSpeed.Get(InAltMode());
+		const AbsoluteValueOrFactor playerSpeed = params.playerMaxSpeed.Get(InAltMode());
 		if (playerSpeed.IsDefined())
 			result = CalcSpeed(playerSpeed);
 	}
@@ -3461,6 +3570,16 @@ bool CConfigurableWeapon::PreferNewGrenadePhysics()
 		return m_pPlayer->m_iPreferNewGrenadePhysics != 0;
 	return false;
 #endif
+}
+
+void CConfigurableWeapon::PrintToolDenyMessage()
+{
+	const WeaponParameters& params = MyParameters();
+	if (!params.toolDenyMessage.empty() && m_toolDenyMessageTime <= gpGlobals->time)
+	{
+		m_toolDenyMessageTime = gpGlobals->time + 1.0f;
+		ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, params.toolDenyMessage.c_str());
+	}
 }
 
 class CGenericConfigurableWeapon : public CConfigurableWeapon {};

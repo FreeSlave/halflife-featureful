@@ -90,6 +90,8 @@ public:
 	int GetDefaultVoicePitch() override;
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/scientist.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("scientist_health"); }
 	void CalcTotalHeadCount();
 
 	void SetYawSpeed() override;
@@ -157,7 +159,7 @@ public:
 	static const NamedSoundScript healSoundScript;
 
 protected:
-	void SciSpawnHelper(const char* modelName, float health);
+	void SciSpawnHelper();
 
 	float m_healTime;
 	float m_fearTime;
@@ -302,39 +304,6 @@ Schedule_t slSciPanic[] =
 		bits_COND_HEAR_SOUND,
 		bits_SOUND_DANGER,
 		"SciPanic"
-	},
-};
-
-Task_t tlIdleSciStand[] =
-{
-	{ TASK_STOP_MOVING, 0 },
-	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT, 2.0f }, // repick IDLESTAND every two seconds.
-	{ TASK_TLK_HEADRESET, (float)0 }, // reset head position
-};
-
-Schedule_t slIdleSciStand[] =
-{
-	{
-		tlIdleSciStand,
-		ARRAYSIZE( tlIdleSciStand ),
-		bits_COND_NEW_ENEMY |
-		bits_COND_SCHEDULE_SUGGESTED |
-		bits_COND_LIGHT_DAMAGE |
-		bits_COND_HEAVY_DAMAGE |
-		bits_COND_HEAR_SOUND |
-		bits_COND_SMELL |
-		bits_COND_CLIENT_PUSH |
-		bits_COND_PROVOKED,
-		bits_SOUND_COMBAT |// sound flags
-		//bits_SOUND_PLAYER |
-		//bits_SOUND_WORLD |
-		bits_SOUND_DANGER |
-		bits_SOUND_MEAT |// scents
-		bits_SOUND_CARCASS |
-		bits_SOUND_GARBAGE,
-		"IdleSciStand"
-
 	},
 };
 
@@ -743,7 +712,7 @@ void CScientist::HandleAnimEvent( MonsterEvent_t *pEvent )
 //=========================================================
 // Spawn
 //=========================================================
-void CScientist::SciSpawnHelper(const char* modelName, float health)
+void CScientist::SciSpawnHelper()
 {
 	// We need to set it before precache so the right voice will be chosen
 	if( pev->body == -1 )
@@ -754,13 +723,13 @@ void CScientist::SciSpawnHelper(const char* modelName, float health)
 
 	Precache();
 
-	SetMyModel( modelName );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_RED );
-	SetMyHealth( health );
+	SetMyHealth();
 	pev->view_ofs = Vector( 0, 0, 50 );// position of the eyes relative to monster's origin.
 	SetMyFieldOfView(VIEW_FIELD_WIDE); // NOTE: we need a wide field of view so scientists will notice player and say hello
 	m_MonsterState = MONSTERSTATE_NONE;
@@ -793,7 +762,7 @@ int CScientist::GetDefaultVoicePitch()
 
 void CScientist::Spawn()
 {
-	SciSpawnHelper("models/scientist.mdl", GetSkillValue("scientist_health"));
+	SciSpawnHelper();
 	CalcTotalHeadCount();
 
 	// White hands
@@ -811,8 +780,7 @@ void CScientist::Spawn()
 //=========================================================
 void CScientist::Precache()
 {
-	PrecacheMyModel( "models/scientist.mdl" );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript, painSoundScript);
@@ -956,21 +924,11 @@ Schedule_t *CScientist::GetScheduleOfType( int Type )
 
 Schedule_t *CScientist::GetSchedule()
 {
+	if (ShouldCoverFromDanger())
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+
 	// so we don't keep calling through the EHANDLE stuff
 	CBaseEntity *pEnemy = m_hEnemy;
-
-	CSound *pSound = NULL;
-	if( HasConditions( bits_COND_HEAR_SOUND ) )
-	{
-		pSound = PBestSound();
-
-		ASSERT( pSound != NULL );
-		if( pSound && ( pSound->m_iType & bits_SOUND_DANGER ) )
-		{
-			Scream();
-			return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
-		}
-	}
 
 	const bool wantsToDisarm = NeedleIsEquiped();
 
@@ -1004,6 +962,7 @@ Schedule_t *CScientist::GetSchedule()
 		// Cower when you hear something scary
 		if( HasConditions( bits_COND_HEAR_SOUND ) )
 		{
+			CSound *pSound = PBestSound();
 			if( pSound )
 			{
 				if( pSound->m_iType & ( bits_SOUND_DANGER | bits_SOUND_COMBAT ) )
@@ -1298,6 +1257,7 @@ class CSittingScientist : public CScientist // kdb: changed from public CBaseMon
 public:
 	void Spawn() override;
 	void Precache() override;
+	float DefaultHealth() override { return 50.0f; }
 
 	void EXPORT SittingThink();
 	int DefaultClassify() override;
@@ -1317,7 +1277,7 @@ public:
 	float m_flResponseDelay;
 
 protected:
-	void SciSpawnHelper(const char* modelName);
+	void SciSpawnHelper();
 };
 
 LINK_ENTITY_TO_CLASS( monster_sitting_scientist, CSittingScientist )
@@ -1344,10 +1304,10 @@ SITTING_ANIM_sitting3
 //
 // ********** Scientist SPAWN **********
 //
-void CSittingScientist::SciSpawnHelper(const char* modelName)
+void CSittingScientist::SciSpawnHelper()
 {
-	PrecacheMyModel( modelName );
-	SetMyModel( modelName );
+	PrecacheEntityResources();
+	SetMyModel();
 	Precache();
 	InitBoneControllers();
 
@@ -1359,7 +1319,7 @@ void CSittingScientist::SciSpawnHelper(const char* modelName)
 	else
 		pev->movetype = MOVETYPE_STEP;
 	pev->effects = 0;
-	SetMyHealth( 50 );
+	SetMyHealth();
 	
 	SetMyBloodColor( BLOOD_COLOR_RED );
 	SetMyFieldOfView(VIEW_FIELD_WIDE); // indicates the width of this monster's forward view cone ( as a dotproduct result )
@@ -1391,7 +1351,7 @@ void CSittingScientist::SciSpawnHelper(const char* modelName)
 
 void CSittingScientist::Spawn()
 {
-	SciSpawnHelper("models/scientist.mdl");
+	SciSpawnHelper();
 	CalcTotalHeadCount();
 	// Luther is black, make his hands black
 	if ( pev->body == HEAD_LUTHER )
@@ -1564,7 +1524,7 @@ bool CSittingScientist::FIdleSpeak()
 	}
 
 	// never spoke
-	CTalkMonster::g_talkWaitTime = 0;
+	ResetTalkWaitTime();
 	return false;
 }
 
@@ -1588,7 +1548,8 @@ public:
 	}
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("cleansuit_scientist"); }
+	const char* DefaultModel() override { return "models/cleansuit_scientist.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("cleansuit_scientist_health"); }
 	const char* DefaultDisplayName() override { return "Cleansuit Scientist"; }
 	bool AbleToHeal() override { return false; }
 	void ReportAIState(ALERT_TYPE level) override;
@@ -1615,7 +1576,7 @@ void CCleansuitScientist::Spawn()
 	if( pev->body == HEAD_LUTHER )
 		pev->skin = 1;
 
-	SciSpawnHelper("models/cleansuit_scientist.mdl", GetSkillValue("cleansuit_scientist_health"));
+	SciSpawnHelper();
 
 	// White hands
 	pev->skin = 0;
@@ -1629,8 +1590,7 @@ void CCleansuitScientist::Spawn()
 
 void CCleansuitScientist::Precache()
 {
-	PrecacheMyModel("models/cleansuit_scientist.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript, CScientist::painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript, CScientist::dieSoundScript, CScientist::painSoundScript);
@@ -1650,7 +1610,6 @@ class CDeadCleansuitScientist : public CDeadMonster
 public:
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/cleansuit_scientist.mdl"; }
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("cleansuit_scientist"); }
 	int	DefaultClassify() override { return	CLASS_HUMAN_PASSIVE; }
 
 	const char* getPos(int pos) const override;
@@ -1678,12 +1637,12 @@ class CSittingCleansuitScientist : public CSittingScientist
 {
 public:
 	void Spawn() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("cleansuit_scientist"); }
+	const char* DefaultModel() override { return "models/cleansuit_scientist.mdl"; }
 };
 
 void CSittingCleansuitScientist::Spawn()
 {
-	SciSpawnHelper("models/cleansuit_scientist.mdl");
+	SciSpawnHelper();
 }
 
 LINK_ENTITY_TO_CLASS( monster_sitting_cleansuit_scientist, CSittingCleansuitScientist )
@@ -1696,7 +1655,14 @@ public:
 	int GetDefaultVoicePitch() override { return 100; }
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("rosenberg"); }
+	const char* DefaultModel() override {
+#if FEATURE_ROSENBERG_DECAY
+		return "models/scientist_rosenberg.mdl";
+#else
+		return "models/scientist.mdl";
+#endif
+	}
+	float DefaultHealth() override { return GetSkillValue("scientist_health") * 2; }
 	const char* DefaultDisplayName() override { return "Dr. Rosenberg"; }
 	const char* DefaultSentenceGroup(int group) override;
 	int DefaultToleranceLevel() override { return TOLERANCE_ABSOLUTE; }
@@ -1726,9 +1692,9 @@ const NamedSoundScript CRosenberg::painSoundScript = {
 void CRosenberg::Spawn()
 {
 #if FEATURE_ROSENBERG_DECAY
-	SciSpawnHelper("models/scientist_rosenberg.mdl", gSkillData.scientistHealth * 2);
+	SciSpawnHelper();
 #else
-	SciSpawnHelper("models/scientist.mdl", GetSkillValue("scientist_health") * 2);
+	SciSpawnHelper();
 	CalcTotalHeadCount();
 	pev->body = 3;
 #endif
@@ -1738,12 +1704,11 @@ void CRosenberg::Spawn()
 void CRosenberg::Precache()
 {
 #if FEATURE_ROSENBERG_DECAY
-	PrecacheMyModel("models/scientist_rosenberg.mdl");
+	PrecacheMyMonsterModel();
 #else
-	PrecacheMyModel("models/scientist.mdl");
+	PrecacheEntityResources();
 	CalcTotalHeadCount();
 #endif
-	PrecacheMyGibModel();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript, painSoundScript);
@@ -1806,10 +1771,11 @@ public:
 	int GetDefaultVoicePitch() override { return 100; }
 	void Spawn() override
 	{
-		SciSpawnHelper("models/scientist.mdl", GetSkillValue("civilian_health"));
+		SciSpawnHelper();
 		TalkMonsterInit();
 	}
 	void Precache() override;
+	float DefaultHealth() override { return GetSkillValue("civilian_health"); }
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override {
 		CTalkMonster::HandleAnimEvent(pEvent);
 	}
@@ -1831,8 +1797,7 @@ LINK_ENTITY_TO_CLASS( monster_civilian, CCivilian )
 
 void CCivilian::Precache()
 {
-	PrecacheMyModel("models/scientist.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript, CScientist::painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript, CScientist::dieSoundScript, CScientist::painSoundScript);
@@ -1848,7 +1813,8 @@ public:
 	int GetDefaultVoicePitch() override { return 100; }
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("keller"); }
+	const char* DefaultModel() override { return "models/wheelchair_sci.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("scientist_health") * 2; }
 	const char* DefaultDisplayName() override { return "Richard Keller"; }
 	const char* DefaultSentenceGroup(int group) override;
 	int DefaultToleranceLevel() override { return TOLERANCE_ABSOLUTE; }
@@ -1883,21 +1849,23 @@ const NamedSoundScript CKeller::dieSoundScript = {
 
 void CKeller::Spawn()
 {
-	SciSpawnHelper("models/wheelchair_sci.mdl", GetSkillValue("scientist_health") * 2);
+	SciSpawnHelper();
 	TalkMonsterInit();
 }
 
 void CKeller::Precache()
 {
-	PrecacheMyModel("models/wheelchair_sci.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 
-	PRECACHE_SOUND( "wheelchair/wheelchair_jog.wav" );
-	PRECACHE_SOUND( "wheelchair/wheelchair_run.wav" );
-	PRECACHE_SOUND( "wheelchair/wheelchair_walk.wav" );
+	if (!ShouldAutoPrecacheSounds())
+	{
+		PRECACHE_SOUND( "wheelchair/wheelchair_jog.wav" );
+		//PRECACHE_SOUND( "wheelchair/wheelchair_run.wav" ); // not used in default model?
+		PRECACHE_SOUND( "wheelchair/wheelchair_walk.wav" );
+	}
 
 	TalkInit();
 	CTalkMonster::Precache();

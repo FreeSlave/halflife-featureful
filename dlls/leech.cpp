@@ -66,6 +66,8 @@ class CLeech : public CBaseMonster
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/leech.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("leech_health"); }
 
 	void EXPORT SwimThink();
 	void EXPORT DeadThink();
@@ -195,14 +197,14 @@ const NamedSoundScript CLeech::dieSoundScript = {
 void CLeech::Spawn()
 {
 	Precache();
-	SetMyModel( "models/leech.mdl" );
+	SetMyModel();
 	SetMySize();
 	// Don't push the minz down too much or the water check will fail because this entity is really point-sized
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_FLY;
 	SetBits( pev->flags, FL_SWIM );
 	SetMyBloodColor(DONT_BLEED);
-	SetMyHealth( GetSkillValue("leech_health") );
+	SetMyHealth();
 
 	SetMyFieldOfView(-0.5);
 	m_flDistLook = 750;
@@ -260,7 +262,7 @@ void CLeech::SwitchLeechState()
 	}
 	else
 	{
-		Look( m_flDistLook );
+		Look( CurrentLookDistance() );
 		CBaseEntity *pEnemy = BestVisibleEnemy();
 		if( pEnemy && pEnemy->pev->waterlevel != WL_NotInWater )
 		{
@@ -305,8 +307,7 @@ void CLeech::DeathSound()
 
 void CLeech::Precache()
 {
-	PrecacheMyModel( "models/leech.mdl" );
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(attackSoundScript);
 	RegisterAndPrecacheSoundScript(alertSoundScript);
@@ -399,7 +400,7 @@ float CLeech::ObstacleDistance( CBaseEntity *pTarget )
 		}
 		else
 		{
-			if( fabs( m_height - pev->origin.z ) > 10 )
+			if( std::fabs( m_height - pev->origin.z ) > 10 )
 				return tr.flFraction;
 		}
 	}
@@ -688,13 +689,13 @@ void CLeech::SwimThink()
 	}
 	pev->ideal_yaw = m_flTurning + targetYaw;
 	UpdateMotion();
+	FCheckAITrigger();
 	HandleCloaking();
 }
 
 KilledResult CLeech::Killed( entvars_t *pevInflictor, entvars_t *pevAttacker, int iGib )
 {
-	//ALERT(at_aiconsole, "Leech: killed\n");
-	// tell owner ( if any ) that we're dead.This is mostly for MonsterMaker functionality.
+	SetConditions( bits_COND_LIGHT_DAMAGE );
 	OnDying(false, CBaseEntity::OwnInstance(pevAttacker));
 
 	// When we hit the ground, play the "death_end" activity
@@ -719,5 +720,6 @@ KilledResult CLeech::Killed( entvars_t *pevInflictor, entvars_t *pevAttacker, in
 	SetThink( &CLeech::DeadThink );
 	pev->deadflag = DEAD_DEAD;
 	DeathSound();
+	FCheckAITrigger();
 	return KilledResult();
 }

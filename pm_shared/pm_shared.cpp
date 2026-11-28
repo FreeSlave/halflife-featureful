@@ -45,6 +45,7 @@ static bool pm_shared_initialized = false;
 #endif
 
 playermove_t *pmove = NULL;
+float g_ServerMaxSpeed = 0;
 
 // Ducking time
 #define TIME_TO_DUCK		0.4f
@@ -123,6 +124,7 @@ struct MatTexture
 static fixed_vector<MatTexture, CTEXTURESMAX> gTextures;
 
 bool g_onladder = true;
+bool g_wasOnLadder = false;
 
 static void PM_InitTrace( trace_t *trace, const Vector& end )
 {
@@ -164,6 +166,63 @@ struct MatTextureComparator
 	}
 };
 
+// ===================== MATERIAL TYPE DETECTION, MAIN ROUTINES ========================
+//
+// Used to detect the texture the player is standing on, map the
+// texture name to a material type.  Play footstep sound based
+// on material type.
+
+// open materials.txt,  get size, alloc space,
+// save in array.  Only works first time called,
+// ignored on subsequent calls.
+
+char *PM_memfgets( byte *pMemFile, int fileSize, int *pFilePos, char *pBuffer, int bufferSize )
+{
+	// Bullet-proofing
+	if( !pMemFile || !pBuffer || !pFilePos)
+		return NULL;
+
+	if( *pFilePos >= fileSize )
+		return NULL;
+
+	int i = *pFilePos;
+	int last = fileSize;
+
+	// fgets always NULL terminates, so only read bufferSize-1 characters
+	if( last - *pFilePos > ( bufferSize - 1 ) )
+		last = *pFilePos + ( bufferSize - 1 );
+
+	int stop = 0;
+
+	// Stop at the next newline (inclusive) or end of buffer
+	while( i < last && !stop )
+	{
+		if( pMemFile[i] == '\n' )
+			stop = 1;
+		i++;
+	}
+
+	// If we actually advanced the pointer, copy it over
+	if( i != *pFilePos )
+	{
+		// We read in size bytes
+		int size = i - *pFilePos;
+		// copy it out
+		memcpy( pBuffer, pMemFile + *pFilePos, sizeof(byte) * size );
+
+		// If the buffer isn't full, terminate (this is always true)
+		if( size < bufferSize )
+			pBuffer[size] = 0;
+
+		// Update file pointer
+		*pFilePos = i;
+		return pBuffer;
+	}
+
+	// No data read, bail
+	return NULL;
+}
+
 void PM_InitTextureTypes()
 {
 	char buffer[512];
@@ -184,7 +243,7 @@ void PM_InitTextureTypes()
 	memset( buffer, 0, sizeof( buffer ) );
 
 	// for each line in the file...
-	while( pmove->memfgets( pMemFile, fileSize, &filePos, buffer, 511 ) != NULL )
+	while( PM_memfgets( pMemFile, fileSize, &filePos, buffer, 511 ) != NULL )
 	{
 		if ((gTextures.size() == CTEXTURESMAX ))
 		{
@@ -1034,7 +1093,7 @@ void PM_Friction()
 	vel = pmove->velocity;
 	
 	// Calculate speed
-	speed = sqrt( vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2] );
+	speed = std::sqrt( vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2] );
 
 	// If too slow, return
 	if( speed < 0.1f )
@@ -2423,18 +2482,18 @@ void PM_Jump()
 				pmove->velocity[i] = pmove->forward[i] * PLAYER_LONGJUMP_SPEED * 1.6f;
 			}
 
-			pmove->velocity[2] = sqrt( 2.0f * 800.0f * 56.0f );
+			pmove->velocity[2] = std::sqrt( 2.0f * 800.0f * 56.0f );
 
 			PM_PlaySoundScript(PM_GetPlayerSoundScript(pmove->player_index, "Player.LongJump"));
 		}
 		else
 		{
-			pmove->velocity[2] = sqrt( 2.0f * 800.0f * 45.0f );
+			pmove->velocity[2] = std::sqrt( 2.0f * 800.0f * 45.0f );
 		}
 	}
 	else
 	{
-		pmove->velocity[2] = sqrt( 2.0f * 800.0f * 45.0f );
+		pmove->velocity[2] = std::sqrt( 2.0f * 800.0f * 45.0f );
 	}
 
 	// Decay it for simulation
@@ -2494,7 +2553,7 @@ void PM_CheckWaterJump()
 	savehull = pmove->usehull;
 	pmove->usehull = 2;
 	tr = pmove->PM_PlayerTraceEx( vecStart, vecEnd, PM_NORMAL, PM_Ignore );
-	if( tr.fraction < 1.0f && fabs( tr.plane.normal[2] ) < 0.1f )  // Facing a near vertical wall?
+	if( tr.fraction < 1.0f && std::fabs( tr.plane.normal[2] ) < 0.1f )  // Facing a near vertical wall?
 	{
 		vecStart[2] += pmove->player_maxs[savehull][2] - WJ_HEIGHT;
 		VectorMA( vecStart, 24, flatforward, vecEnd );
@@ -2525,7 +2584,8 @@ void PM_CheckFalling()
 		}
 		else if( pmove->flFallVelocity > PLAYER_MAX_SAFE_FALL_SPEED )
 		{
-			PM_PlaySoundScript(PM_GetPlayerSoundScript(pmove->player_index, "Player.FallPain"));
+			if (pmove->movetype != MOVETYPE_NOCLIP)
+				PM_PlaySoundScript(PM_GetPlayerSoundScript(pmove->player_index, "Player.FallPain"));
 			fvol = 1.0f;
 		}
 		else if( pmove->flFallVelocity > PLAYER_MAX_SAFE_FALL_SPEED / 2 )
@@ -2535,7 +2595,8 @@ void PM_CheckFalling()
 
 			if( tfc )
 			{
-				PM_PlaySoundScript(PM_GetPlayerSoundScript(pmove->player_index, "Player.FallPain"));
+				if (pmove->movetype != MOVETYPE_NOCLIP)
+					PM_PlaySoundScript(PM_GetPlayerSoundScript(pmove->player_index, "Player.FallPain"));
 			}
 
 			fvol = 0.85;
@@ -2605,7 +2666,7 @@ float PM_CalcRoll( Vector angles, Vector velocity, float rollangle, float rollsp
 
 	sign = side < 0 ? -1 : 1;
 
-	side = fabs( side );
+	side = std::fabs( side );
 
 	value = rollangle;
 
@@ -2754,6 +2815,7 @@ were contacted during the move.
 */
 void PM_PlayerMove( qboolean server )
 {
+	g_wasOnLadder = false;
 	physent_t *pLadder = NULL;
 
 	// Are we running server code?
@@ -2822,7 +2884,7 @@ void PM_PlayerMove( qboolean server )
 	PM_UpdateStepSound();
 
 	PM_Duck();
-	
+
 	// Don't run ladder code if dead or on a train
 	if( !pmove->dead && !( pmove->flags & FL_ONTRAIN ) )
 	{
@@ -2835,6 +2897,7 @@ void PM_PlayerMove( qboolean server )
 			// Clear ladder stuff unless player is noclipping
 			//  it will be set immediately again next frame if necessary
 			pmove->movetype = MOVETYPE_WALK;
+			g_wasOnLadder = true;
 		}
 	}
 
@@ -3117,6 +3180,7 @@ void PM_Move( struct playermove_s *ppmove, int server )
 	assert( pm_shared_initialized );
 
 	pmove = ppmove;
+	g_ServerMaxSpeed = pmove->maxspeed;
 
 	//pmove->Con_Printf( "PM_Move: %g, frametime %g, onground %i\n", pmove->time, pmove->frametime, pmove->onground );
 	
@@ -3139,12 +3203,13 @@ void PM_Move( struct playermove_s *ppmove, int server )
 	}
 
 #ifdef CLIENT_DLL
-	extern void pm_update_player_info(int onground, int inwater, int walking);
+	extern void pm_update_player_info(int onground, int inwater, int walking, bool onladder);
 
 	pm_update_player_info(
 		pmove->onground != -1,
 		pmove->waterlevel > 1,
-		pmove->movetype == MOVETYPE_WALK
+		pmove->movetype == MOVETYPE_WALK,
+		g_wasOnLadder
 		);
 #endif
 }

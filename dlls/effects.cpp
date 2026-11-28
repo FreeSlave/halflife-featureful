@@ -101,7 +101,7 @@ void CBubbling::Spawn()
 	pev->solid = SOLID_NOT;							// Remove model & collisions
 	pev->renderamt = 0;								// The engine won't draw this model if this is set to 0 and blending is on
 	pev->rendermode = kRenderTransTexture;
-	int speed = fabs( pev->speed );
+	int speed = std::fabs( pev->speed );
 
 	// HACKHACK!!! - Speed in rendercolor
 	pev->rendercolor.x = speed >> 8;
@@ -1463,6 +1463,7 @@ class CEnvModel : public CBaseAnimating
 	void KeyValue( KeyValueData *pkvd ) override;
 	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override;
 	int	ObjectCaps() override { return CBaseEntity :: ObjectCaps() & ~FCAP_ACROSS_TRANSITION; }
+	void SetObjectCollisionBox() override;
 	void HandleAnimEvent(MonsterEvent_t *pEvent) override
 	{
 		HandleBaseAnimEvent(pEvent);
@@ -1541,7 +1542,11 @@ void CEnvModel::KeyValue( KeyValueData *pkvd )
 void CEnvModel::Spawn()
 {
 	Precache();
-	SET_MODEL( ENT(pev), STRING(pev->model) );
+	SetMyModel();
+	if (FStringNull(pev->model))
+	{
+		ALERT(at_console, "Spawning %s without model!\n", STRING(pev->classname));
+	}
 	UTIL_SetOrigin(pev, pev->origin);
 
 	if (pev->spawnflags & SF_ENVMODEL_SOLID)
@@ -1576,7 +1581,7 @@ void CEnvModel::Spawn()
 
 void CEnvModel::Precache()
 {
-	PRECACHE_MODEL( STRING(pev->model) );
+	PrecacheEntityResources();
 	pev->frame = m_savedFrame;
 	pev->animtime = m_savedAnimTime;
 }
@@ -1665,6 +1670,27 @@ void CEnvModel::Think()
 		}
 	}
 	pev->nextthink = gpGlobals->time + 0.1;
+}
+
+void CEnvModel::SetObjectCollisionBox()
+{
+	if (FBitSet(pev->spawnflags, SF_ENVMODEL_SOLID))
+	{
+		CBaseAnimating::SetObjectCollisionBox();
+		return;
+	}
+
+	Vector mins, maxs;
+	if (ExtractBbox(pev->sequence, mins, maxs))
+	{
+		const float scale = pev->scale > 0.0f ? pev->scale : 1.0f;
+		pev->absmin = pev->origin + mins * scale;
+		pev->absmax = pev->origin + maxs * scale;
+	}
+	else
+	{
+		CBaseAnimating::SetObjectCollisionBox();
+	}
 }
 
 void CEnvModel :: SetSequence()
@@ -1851,7 +1877,7 @@ void CGibShooter::Spawn()
 
 	if( m_flGibLife == 0 )
 	{
-		m_flGibLife = 25;
+		m_flGibLife = GetSkillValue("gib_life");
 	}
 
 	SetMovedir( pev );
@@ -1972,11 +1998,51 @@ void CGibShooter::ShootThink()
 class CShot : public CSprite
 {
 public:
+	void Spawn() override;
+	void Precache() override;
 	void Touch(CBaseEntity* pOther) override;
 	void Activate() override {
 		CPointEntity::Activate();
 	}
+	void LaunchAsProjectile(const ProjectileParameters& params) override;
 };
+
+void CShot::Spawn()
+{
+	pev->solid = SOLID_SLIDEBOX;
+	pev->movetype = MOVETYPE_BOUNCE;
+	pev->friction = 0.55f;
+
+	ApplyVisualWithOwn(nullptr);
+	UTIL_SetSize(pev, Vector(0, 0, 0), Vector(0, 0, 0));
+}
+
+void CShot::Precache()
+{
+	PrecacheEntityResources();
+}
+
+void CShot::LaunchAsProjectile(const ProjectileParameters& params)
+{
+	LaunchAsProjectileImpl(350.0f, params);
+
+	const float lifeTime = GetSkillValue("gib_life");
+
+	SetThink(&CShot::SUB_Remove);
+	pev->nextthink = gpGlobals->time + lifeTime;
+
+	if (pev->framerate > 0)
+	{
+		m_maxFrame = (float)MODEL_FRAMES(pev->modelindex) - 1;
+		if (m_maxFrame > 1.0f)
+		{
+			SetThink(&CShot::AnimateUntilDead);
+			pev->dmgtime = gpGlobals->time + lifeTime;
+			pev->nextthink = gpGlobals->time;
+			m_lastTime = gpGlobals->time;
+		}
+	}
+}
 
 void CShot::Touch(CBaseEntity* pOther)
 {
@@ -2199,8 +2265,6 @@ CBaseEntity *CEnvShooter::CreateGib(const Vector& vecPos, const Vector& vecVel, 
 	{
 		// special shot
 		CShot* pShot = GetClassPtr((CShot*)NULL);
-		//if (!m_iPhysics)
-		//	pShot->pev->movetype = MOVETYPE_BOUNCE;
 		pShot->pev->classname = MAKE_STRING("shot");
 		pShot->pev->solid = SOLID_SLIDEBOX;
 		pShot->pev->origin = vecPos;
@@ -2571,7 +2635,6 @@ LINK_ENTITY_TO_CLASS( env_shake, CShake )
 // pev->dmg_take is duration
 // pev->dmg is radius
 // radius of 0 means all players
-// NOTE: UTIL_ScreenShake() will only shake players who are on the ground
 
 #define SF_SHAKE_EVERYONE	0x0001		// Don't check radius
 // UNDONE: These don't work yet
@@ -2623,7 +2686,7 @@ void CShake::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useTyp
 		if (!TryCalcLocus_Position(this, pActivator, STRING(pev->message), pos))
 			return;
 	}
-	UTIL_ScreenShake( pos, Amplitude(), Frequency(), Duration(), Radius() );
+	UTIL_ScreenShake( pos, Amplitude(), Frequency(), Duration(), Radius(), FBitSet(pev->spawnflags, SF_SHAKE_INAIR) );
 }
 
 
@@ -2955,8 +3018,6 @@ void CEnvQuakeFx::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE u
 // overloaded pev->frags, is now a flag for whether or not a can is stuck in the dispenser. 
 // overloaded pev->health, is now how many cans remain in the machine.
 //=========================================================
-#define DEFAULT_CAN_MODEL "models/can.mdl"
-
 class CEnvBeverage : public CBaseDelay
 {
 public:
@@ -3044,6 +3105,7 @@ class CItemSoda : public CBaseEntity
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/can.mdl"; }
 	void EXPORT CanThink();
 	void EXPORT CanTouch( CBaseEntity *pOther );
 
@@ -3065,7 +3127,7 @@ const NamedSoundScript CItemSoda::drinkSoundScript = {
 
 void CItemSoda::Precache()
 {
-	PrecacheMyModel(DEFAULT_CAN_MODEL);
+	PrecacheEntityResources();
 	RegisterAndPrecacheSoundScript(bounceSoundScript);
 	RegisterAndPrecacheSoundScript(drinkSoundScript);
 }
@@ -3078,7 +3140,7 @@ void CItemSoda::Spawn()
 	pev->solid = SOLID_NOT;
 	pev->movetype = MOVETYPE_TOSS;
 
-	SetMyModel(DEFAULT_CAN_MODEL);
+	SetMyModel();
 	UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
 	
 	SetThink( &CItemSoda::CanThink );
@@ -4366,7 +4428,7 @@ TYPEDESCRIPTION	CEnvShockwave::m_SaveData[] =
 	DEFINE_FIELD( CEnvShockwave, m_iszPosition, FIELD_STRING ),
 };
 
-IMPLEMENT_SAVERESTORE( CEnvShockwave, CBaseEntity )
+IMPLEMENT_SAVERESTORE( CEnvShockwave, CPointEntity )
 
 void CEnvShockwave::Precache()
 {
@@ -4982,7 +5044,7 @@ TYPEDESCRIPTION	CEnvFog::m_SaveData[] =
 	DEFINE_FIELD( CEnvFog, m_fogType, FIELD_SHORT ),
 };
 
-IMPLEMENT_SAVERESTORE( CEnvFog, CBaseEntity )
+IMPLEMENT_SAVERESTORE( CEnvFog, CPointEntity )
 
 void CEnvFog :: KeyValue( KeyValueData *pkvd )
 {
@@ -6150,15 +6212,15 @@ void CParticleShooter::ShootParticle()
 		vecShootDir = (vecShootAtPos - position).Normalize();
 	}
 
-	float teta = acos(vecShootDir.z);
-	float fi = (vecShootDir.x == 0 && vecShootDir.y == 0) ? RANDOM_FLOAT(0, M_PI_F * 2) : atan2(vecShootDir.y, vecShootDir.x);
+	float teta = std::acos(vecShootDir.z);
+	float fi = (vecShootDir.x == 0 && vecShootDir.y == 0) ? RANDOM_FLOAT(0, M_PI_F * 2) : std::atan2(vecShootDir.y, vecShootDir.x);
 
 	teta += RANDOM_FLOAT(-1.0f,1.0f) * m_velVariance * M_PI_F / 180.0f;
 	fi += RANDOM_FLOAT(-1.0f,1.0f) * m_velVariance * M_PI_F / 180.0f;
 
-	vecShootDir.x = cos(fi) * sin(teta);
-	vecShootDir.y = sin(fi) * sin(teta);
-	vecShootDir.z = cos(teta);
+	vecShootDir.x = std::cos(fi) * std::sin(teta);
+	vecShootDir.y = std::sin(fi) * std::sin(teta);
+	vecShootDir.z = std::cos(teta);
 
 	/*vecShootDir = vecShootDir + gpGlobals->v_right * RANDOM_FLOAT( -1.0f, 1.0f ) * m_velVariance;;
 	vecShootDir = vecShootDir + gpGlobals->v_forward * RANDOM_FLOAT( -1.0f, 1.0f ) * m_velVariance;;
@@ -6366,6 +6428,9 @@ void CEnvMirror::Spawn(void)
 	pev->movetype = MOVETYPE_PUSH; // so it doesn't get pushed by anything
 
 	pev->solid = SOLID_BSP;
+
+	if (!pev->rendermode)
+		pev->rendermode = kRenderTransTexture;
 
 	m_iActive = true;
 

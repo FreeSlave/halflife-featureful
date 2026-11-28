@@ -12,6 +12,7 @@ bookToC: false
 * Spit projectile precision depends on difficulty level (**sk_bullsquid_spit_inaccuracy** skill value).
 * Can spit an alternative projectile - the slow poisonous ball. Depends on **sk_bullsquid_toxicity** skill value.
 * Restores health when eating.
+* In Half-Life bullsquid could use a spit attack every time he failed to chase the enemy, disregarding the distance and the height difference used in normal range attack checks. This made bullsquids spam their range attacks in certain areas where they can't build a path to the enemy (e.g. some bullsquids on Blast Pit). In Featurful SDK we changed the behavior - the bullsquid will still have a chance to spit at much longer distance after he failed to chase his enemy, but as it's a chance-based now, he won't spawn his attacks.
 
 {{% hint warning %}}
 If you don't want a new bullsquid's projectile attack put the following entry in your **skill.cfg**:
@@ -49,28 +50,21 @@ sk_bullsquid_toxicity 0
 * **Bullsquid.Attack** - spit attack sound.
 * **Bullsquid.AttackToxic** - toxic spit attack sound.
 * **Bullsquid.Bite** - bit someone with a bite attack.
-* **Bullsquid.SpitTouch** - one of the sounds played when the spit projectile hits something. Emitted from the spit projectile. Derived from **NPC.SpitTouch**
-* **Bullsquid.SpitHit** - one of the sounds played when the spit projectile hits something. Emitted from the spit projectile. Derived from **NPC.SpitHit**
-* **Bullsquid.ToxicSpitTouch** - one of the sounds played when the toxic spit projectile hits something. Emitted from the spit projectile.
-* **Bullsquid.ToxicSpitHit** - one of the sounds played when the toxic spit projectile hits something. Emitted from the spit projectile.
+* **Bullsquid.Use** - start following the ally player. Derived from **Bullsquid.Idle**
+* **Bullsquid.UnUse** - stop following the ally player. Derived from **Bullsquid.Alert**.
+* [squidspit soundscripts]({{< ref "squidspit/#soundscripts" >}})
+* [squidtoxicspit soundscripts]({{< ref "squidtoxicspit/#soundscripts" >}})
 
 ### Visuals
 
 * **Bullsquid.TinySpit** - sprites sprayed out of bullsquid mouth on spit attack.
-* **Bullsquid.Spit** - the spit projectile sprite.
-* **Bullsquid.Fleck** - sprites sprayed on the spit projectile impact with the wall.
+* [squidspit visuals]({{< ref "squidspit/#visuals" >}})
 * **Bullsquid.ToxicTinySpit** - sprites sprayed out of bullsquid mouth on toxic spit attack.
-* **Bullsquid.ToxicSpit** - the toxic spit projectile sprite.
-* **Bullsquid.ToxicFleck** - sprites sprayed on the toxic spit projectile impact with the wall.
-* **Bullsquid.ToxicParticle** - sprites emitted from the toxic spit projectile as it flies. Note: currently can't be animated.
+* [squidtoxicspit visuals]({{< ref "squidtoxicspit/#visuals" >}})
 
 Shared visuals:
 
 * **Bullsquid.TinySpitBase** - defines a sprite used by **Bullsquid.TinySpit**, **Bullsquid.ToxicTinySpit**, **Bullsquid.Fleck** and **Bullsquid.ToxicFleck**.
-
-Notes:
-
-* Spit customizations are also applied to [env_blowercannon]({{< ref env_blowercannon >}}).
 
 ### Attacks
 
@@ -160,6 +154,26 @@ The [check melee]({{< ref "entity-templates/#check_melee_attack1" >}}) rules and
     }
 }
 ```
+{{% /tab %}}
+
+{{% tab "Jumping" %}}
+
+Let bullsquids jump freely using the [jumping]({{< ref "entity-templates/#jumping" >}}) property.
+
+Note: the `surprisedhop` animation in the default **models/bullsquid.mdl** features some vertical motion by itself and also sets the vertical velocity via the animation event. So ideally it should be changed to a different animation; this is just an example.
+
+```json
+{
+    "monster_bullchicken": {
+        "jumping": {
+            "ability": true,
+            "start_sequence": "suprisedhop",
+            "start_frame_fraction": 0.25
+        }
+    }
+}
+```
+
 {{% /tab %}}
 
 {{% /tabs %}}

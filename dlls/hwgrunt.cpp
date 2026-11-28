@@ -39,7 +39,8 @@ class CHWGrunt : public CFollowingMonster
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("hwgrunt"); }
+	const char* DefaultModel() override { return "models/hwgrunt.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("hwgrunt_health"); }
 	void SetYawSpeed() override;
 	int DefaultClassify() override { return CLASS_HUMAN_MILITARY; }
 	const char* DefaultDisplayName() override { return "Heavy Weapons Grunt"; }
@@ -62,8 +63,9 @@ public:
 	void StartTask( Task_t *pTask ) override;
 	void RunTask( Task_t *pTask ) override;
 
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
+	bool PlayFriendlyFireComplaint() override;
 
 	void DeathSound() override;
 	PainSoundRule DefaultPainSoundRule() override;
@@ -110,6 +112,7 @@ public:
 
 	static constexpr const char* useSoundScript = "HWGrunt.Use";
 	static constexpr const char* unuseSoundScript = "HWGrunt.UnUse";
+	static constexpr const char* friendlyFireComplaintSoundScript = "HWGrunt.FriendlyFireComplaint";
 };
 
 LINK_ENTITY_TO_CLASS( monster_hwgrunt, CHWGrunt )
@@ -143,7 +146,7 @@ void CHWGrunt::Spawn()
 {
 	Precache();
 
-	SetMyModel( "models/hwgrunt.mdl" );
+	SetMyModel();
 	DetectModelType();
 	SetMySize();
 
@@ -151,10 +154,9 @@ void CHWGrunt::Spawn()
 	pev->movetype		= MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_RED );
 	pev->effects		= 0;
-	SetMyHealth( GetSkillValue("hwgrunt_health") );
+	SetMyHealth();
 	SetMyFieldOfView(0.2);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
-	m_flNextPainTime	= gpGlobals->time;
 
 	m_afCapability		= bits_CAP_TURN_HEAD;
 	SetMySquadCapabilities(bits_CAP_SQUAD);
@@ -167,13 +169,13 @@ void CHWGrunt::Spawn()
 	UpdateClipSizeForWeapon(m_cClipSize);
 	m_cAmmoLoaded = m_cClipSize;
 
+	ResetTalkWaitTime();
 	FollowingMonsterInit();
 }
 
 void CHWGrunt::Precache()
 {
-	PrecacheMyModel("models/hwgrunt.mdl");
-	PrecacheMyGibModel();
+	PrecacheEntityResources();
 
 	RegisterAndPrecacheSoundScript(painSoundScript, CHGrunt::painSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript, CHGrunt::dieSoundScript);
@@ -184,6 +186,7 @@ void CHWGrunt::Precache()
 
 	RegisterAndPrecacheSoundScript(useSoundScript, CHGrunt::useSoundScript);
 	RegisterAndPrecacheSoundScript(unuseSoundScript, CHGrunt::unuseSoundScript);
+	RegisterAndPrecacheSoundScript(friendlyFireComplaintSoundScript, CHGrunt::friendlyFireComplaintSoundScript);
 
 	if (pev->modelindex)
 		DetectModelType();
@@ -415,14 +418,19 @@ void CHWGrunt::RunTask( Task_t *pTask )
 
 #define HWGRUNT_VOLUME 0.4
 
-void CHWGrunt::PlayUseSentence()
+bool CHWGrunt::PlayUseSentence()
 {
-	EmitSoundScript(useSoundScript);
+	return PlaySpokenSoundScript(useSoundScript);
 }
 
-void CHWGrunt::PlayUnUseSentence()
+bool CHWGrunt::PlayUnUseSentence()
 {
-	EmitSoundScript(unuseSoundScript);
+	return PlaySpokenSoundScript(unuseSoundScript);
+}
+
+bool CHWGrunt::PlayFriendlyFireComplaint()
+{
+	return PlaySpokenSoundScript(friendlyFireComplaintSoundScript);
 }
 
 void CHWGrunt::DeathSound()
@@ -630,6 +638,7 @@ DEFINE_CUSTOM_SCHEDULES( CHWGrunt )
 	slHWGruntContinueRangeAttack,
 	slHWGruntSpindown,
 	slHWGruntRepel,
+	slHWGruntSuppressingRangeAttack,
 };
 
 IMPLEMENT_CUSTOM_SCHEDULES( CHWGrunt, CFollowingMonster )
@@ -694,17 +703,11 @@ Schedule_t *CHWGrunt::GetSchedule()
 		}
 	}
 
+	if (ShouldCoverFromDanger())
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+
 	switch (m_MonsterState)
 	{
-	case MONSTERSTATE_IDLE:
-	case MONSTERSTATE_ALERT:
-	case MONSTERSTATE_HUNT:
-	{
-		Schedule_t* utilitySchedule = GetUtilitySchedule();
-		if (utilitySchedule)
-			return utilitySchedule;
-		break;
-	}
 	case MONSTERSTATE_COMBAT:
 		if( HasConditions( bits_COND_ENEMY_DEAD|bits_COND_ENEMY_LOST ) )
 			return CBaseMonster::GetSchedule();

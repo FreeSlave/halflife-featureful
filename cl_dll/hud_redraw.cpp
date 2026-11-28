@@ -21,9 +21,7 @@
 #include "text_utils.h"
 //#include "triangleapi.h"
 
-#if USE_VGUI
 #include "vgui_TeamFortressViewport.h"
-#endif
 
 #define MAX_LOGO_FRAMES 56
 
@@ -44,10 +42,8 @@ extern cvar_t *default_fov;
 // Think
 void CHud::Think()
 {
-#if USE_VGUI
 	m_scrinfo.iSize = sizeof(m_scrinfo);
 	GetScreenInfo(&m_scrinfo);
-#endif
 
 	int newfov;
 	HUDLIST *pList = m_pHudList;
@@ -79,7 +75,7 @@ void CHud::Think()
 	else
 	{
 		// set a new sensitivity that is proportional to the change from the FOV default
-		m_flMouseSensitivity = sensitivity->value * ((float)newfov / (float)default_fov->value) * m_pCvarZoomSensitivityRatio->value;
+		m_flMouseSensitivity = sensitivity->value * ((float)newfov / Q_max( default_fov->value, 90 )) * m_pCvarZoomSensitivityRatio->value;
 	}
 
 	// think about default fov
@@ -122,7 +118,6 @@ int CHud::Redraw( float flTime, int intermission )
 	if( m_flTimeDelta < 0 )
 		m_flTimeDelta = 0;
 
-#if USE_VGUI
 	// Bring up the scoreboard during intermission
 	if (gViewPort)
 	{
@@ -147,14 +142,6 @@ int CHud::Redraw( float flTime, int intermission )
 				m_flShotTime = flTime + 1.0;	// Take a screenshot in a second
 		}
 	}
-#else
-	if( !m_iIntermission && intermission )
-	{
-		// Take a screenshot if the client's got the cvar set
-		if( CVAR_GET_FLOAT( "hud_takesshots" ) != 0 )
-			m_flShotTime = flTime + 1.0f;	// Take a screenshot in a second
-	}
-#endif
 	if( m_flShotTime && m_flShotTime < flTime )
 	{
 		gEngfuncs.pfnClientCmd( "snapshot\n" );
@@ -170,6 +157,7 @@ int CHud::Redraw( float flTime, int intermission )
 
 	m_Caption.Update(flTime, m_flTimeDelta);
 	m_Journal.Update(flTime, m_flTimeDelta);
+	m_HudHint.Update(flTime, m_flTimeDelta);
 
 	if( m_pCvarDraw->value )
 	{
@@ -326,12 +314,13 @@ int CHud::DrawHudString(int xpos, int ypos, int iMaxX, const char *szIt, int r, 
 		int w = m_scrinfo.charWidths[(unsigned char)*szIt];
 		if( xpos + w  > iMaxX )
 			return xpos;
-		if( ( *szIt == '^' ) && ( *( szIt + 1 ) >= '0') && ( *( szIt + 1 ) <= '7') )
+		if( ( *szIt == '^' ) && ( *( szIt + 1 ) >= '0') && ( *( szIt + 1 ) <= '9') )
 		{
 			szIt++;
-			r = colors[*szIt - '0'][0];
-			g = colors[*szIt - '0'][1];
-			b = colors[*szIt - '0'][2];
+			int index = (*szIt - '0') & 7;
+			r = colors[index][0];
+			g = colors[index][1];
+			b = colors[index][2];
 			if( !*(++szIt) )
 				return xpos;
 		}
@@ -799,7 +788,7 @@ void CHud::RecacheValues()
 	}
 	else
 	{
-		if (clientFeatures.hud_color_configurable)
+		if (clientFeatures.hud_color_configurable && m_pCvarHudRed && m_pCvarHudGreen && m_pCvarHudBlue)
 		{
 			int hudR = m_pCvarHudRed->value;
 			int hudG = m_pCvarHudGreen->value;
@@ -850,7 +839,10 @@ void CHud::ResetCrosshair()
 			UnpackRGB(r,g,b,crosshairColor);
 			if( !ShouldUseZoomedCrosshair() )
 			{
-				SetCrosshair( pWeapon->hCrosshair, pWeapon->rcCrosshair, r, g, b );
+				if (pWeapon->inAltMode)
+					SetCrosshair( pWeapon->hCrosshairAlt, pWeapon->rcCrosshairAlt, r, g, b );
+				else
+					SetCrosshair( pWeapon->hCrosshair, pWeapon->rcCrosshair, r, g, b );
 			}
 			else
 			{

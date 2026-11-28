@@ -181,14 +181,6 @@ void CGrenade::DetonateUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 	pev->nextthink = gpGlobals->time;
 }
 
-void CGrenade::PreDetonate()
-{
-	InsertAISound( bits_SOUND_DANGER, pev->origin, 400, 0.3 );
-
-	SetThink( &CGrenade::Detonate );
-	pev->nextthink = gpGlobals->time + 1;
-}
-
 void CGrenade::Detonate()
 {
 	TraceResult tr;
@@ -386,6 +378,7 @@ void CGrenade::Precache()
 
 	RegisterVisualAsMineOwn(handGrenadeVisual);
 	RegisterVisualAsMineOwn(arGrenadeVisual);
+	PrecacheEntTemplateResources();
 }
 
 void CGrenade::PrecacheBaseGrenadeSounds()
@@ -476,8 +469,15 @@ CGrenade *CGrenade::ShootContact(CBaseEntity *pOwner, const Vector& vecStart, co
 
 CGrenade *CGrenade::ShootTimed( CBaseEntity *pOwner, const Vector& vecStart, const Vector& vecVelocity, float time, EntityOverrides entityOverrides )
 {
-	Vector vecDir = vecVelocity;
-	const float speed = vecDir.NormalizeInPlace();
+	Vector vecDir{};
+	float speed = 0.0f;
+
+	if (vecVelocity != g_vecZero)
+	{
+		vecDir = vecVelocity;
+		speed = vecDir.NormalizeInPlace();
+	}
+
 	const Vector vecAng = UTIL_VecToAngles(vecVelocity);
 
 	ProjectileParameters parameters("grenade", vecStart, vecAng, vecDir, speed, pOwner, entityOverrides);
@@ -493,6 +493,7 @@ class CGrenadeRound : public CGrenade
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return "models/pipebomb.mdl"; }
 
 	void SetProjectileParamsBeforeSpawn(const ProjectileParameters& params) override;
 	void LaunchAsProjectile(const ProjectileParameters& params) override;
@@ -529,7 +530,7 @@ void CGrenadeRound::Spawn()
 	pev->movetype = MOVETYPE_BOUNCE;
 	pev->solid = SOLID_BBOX;
 
-	SetMyModel("models/pipebomb.mdl");
+	SetMyModel();
 	pev->skin = 1;
 
 	UTIL_SetSize(pev, Vector(0, 0, 0), Vector(0, 0, 0));
@@ -539,7 +540,7 @@ void CGrenadeRound::Spawn()
 
 void CGrenadeRound::Precache()
 {
-	PrecacheMyModel("models/pipebomb.mdl");
+	PrecacheEntityResources();
 	RegisterVisual(trailVisual);
 	PrecacheBaseGrenadeSounds();
 	RegisterAndPrecacheSoundScript(bounceSoundScript);

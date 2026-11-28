@@ -30,6 +30,8 @@ An alien creature cut from Half-Life.
 * **PantherEye.AttackHit** - melee attack hit. Derived from **NPC.AttackHit**
 * **PantherEye.AttackMiss** - melee attack miss. Derived from **NPC.AttackMiss**
 * **PantherEye.LeapAttack** - leap attack. Derived from **PantherEye.Attack**
+* **PantherEye.Use** - start following the ally player. Derived from **PantherEye.Idle**
+* **PantherEye.UnUse** - stop following the ally player. Derived from **PantherEye.Alert**
 
 ### Attacks
 
@@ -69,7 +71,8 @@ The [check melee]({{< ref "entity-templates/#check_melee_attack1" >}}) rules and
                     "right": 100,
                     "forward": -50,
                     "up": 50
-                }
+                },
+                "soundscript_chance": 0.5
             },
             "2": {
                 "distance": 84,
@@ -81,7 +84,8 @@ The [check melee]({{< ref "entity-templates/#check_melee_attack1" >}}) rules and
                     "right": -25,
                     "forward": -25,
                     "up": 25
-                }
+                },
+                "soundscript_chance": 0.5
             },
             "3": {
                 "distance": 84,
@@ -93,7 +97,8 @@ The [check melee]({{< ref "entity-templates/#check_melee_attack1" >}}) rules and
                     "right": -100,
                     "forward": -50,
                     "up": 50
-                }
+                },
+                "soundscript_chance": 0.5
             }
         }
     }

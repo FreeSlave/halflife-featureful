@@ -10,6 +10,7 @@
 #include	"visuals_utils.h"
 #include	"game.h"
 #include	"followingmonster.h"
+#include	"nodes.h"
 
 #define KINGPIN_AE_LEFT 1
 #define KINGPIN_AE_RIGHT 2
@@ -44,6 +45,8 @@ class CKingpinPlasmaBall : public CBaseMonster
 public:
 	void Spawn() override;
 	void Precache() override;
+	const char* DefaultModel() override { return ballVisual.model; }
+	float DefaultHealth() override { return 0.0f; }
 	void Activate() override;
 	void Launch();
 	void EXPORT HuntThink();
@@ -156,9 +159,6 @@ void CKingpinPlasmaBall::Precache()
 	RegisterVisual(ballVisual);
 	RegisterAndPrecacheSoundScript(impactSoundScript);
 	RegisterAndPrecacheSoundScript(ambienceSoundScript);
-	PRECACHE_SOUND( "kingpin/kingpin_seeker1.wav" );
-	PRECACHE_SOUND( "kingpin/kingpin_seeker2.wav" );
-	PRECACHE_SOUND( "kingpin/kingpin_seeker3.wav" );
 
 	RegisterVisual(trailVisual);
 	RegisterVisual(shockInnerVisual);
@@ -344,8 +344,8 @@ private:
 
 	float m_lastTime;
 	float m_maxFrame;
-	CBaseEntity* m_particles[KINGPIN_CLUSTER_PARTICLE_COUNT];
-	CBeam* m_beams[KINGPIN_CLUSTER_PARTICLE_COUNT];
+	EHANDLE m_particles[KINGPIN_CLUSTER_PARTICLE_COUNT];
+	EHANDLE m_beams[KINGPIN_CLUSTER_PARTICLE_COUNT];
 	float zapTime;
 	float zapSoundTime;
 	int lastZapSoundChannel;
@@ -421,8 +421,8 @@ TYPEDESCRIPTION	CKingpinPlasmaCluster::m_SaveData[] =
 {
 	DEFINE_FIELD( CKingpinPlasmaCluster, m_lastTime, FIELD_TIME ),
 	DEFINE_FIELD( CKingpinPlasmaCluster, m_maxFrame, FIELD_FLOAT ),
-	DEFINE_ARRAY( CKingpinPlasmaCluster, m_particles, FIELD_CLASSPTR, KINGPIN_CLUSTER_PARTICLE_COUNT ),
-	DEFINE_ARRAY( CKingpinPlasmaCluster, m_beams, FIELD_CLASSPTR, KINGPIN_CLUSTER_PARTICLE_COUNT ),
+	DEFINE_ARRAY( CKingpinPlasmaCluster, m_particles, FIELD_EHANDLE, KINGPIN_CLUSTER_PARTICLE_COUNT ),
+	DEFINE_ARRAY( CKingpinPlasmaCluster, m_beams, FIELD_EHANDLE, KINGPIN_CLUSTER_PARTICLE_COUNT ),
 	DEFINE_FIELD( CKingpinPlasmaCluster, zapTime, FIELD_TIME ),
 	DEFINE_FIELD( CKingpinPlasmaCluster, zapSoundTime, FIELD_TIME ),
 };
@@ -579,7 +579,7 @@ void CKingpinPlasmaCluster::MakeParticleBurst()
 
 				const float phi = RANDOM_FLOAT(0, M_PI_F * 0.5f);
 				theta += 2.0f*M_PI_F/KINGPIN_CLUSTER_PARTICLE_COUNT;
-				const Vector direction(cos(theta)*sin(phi), sin(theta)*sin(phi), cos(phi));
+				const Vector direction(std::cos(theta)*std::sin(phi), std::sin(theta)*std::sin(phi), std::cos(phi));
 				pParticle->pev->velocity = direction * KINGPIN_CLUSTER_PARTICLE_SPEED;
 				pParticle->pev->velocity.z /= 2.0f;
 
@@ -587,6 +587,8 @@ void CKingpinPlasmaCluster::MakeParticleBurst()
 				if (beam)
 				{
 					beam->EntsInit(entindex(), pParticle->entindex());
+					// make sure the beam will be deleted even if it was left on the previous map after transition
+					beam->LiveForTime(KINGPIN_CLUSTER_DISPERSE_TIME + KINGPIN_CLUSTER_FALL_TIME + 0.5f);
 					beam->pev->spawnflags |= SF_BEAM_TRANSIT;
 					m_beams[i] = beam;
 				}
@@ -611,7 +613,7 @@ void CKingpinPlasmaCluster::BeamDamage(float flDamage)
 
 	for (int i=0; i<KINGPIN_CLUSTER_PARTICLE_COUNT; ++i) {
 		CBaseEntity *pParticle = m_particles[i];
-		CBeam* pBeam = m_beams[i];
+		CBeam* pBeam = m_beams[i].Entity<CBeam>();
 		const bool altColor = i%2 == 1;
 
 		if (pParticle && pBeam && pBeam->pev->renderamt > 0) {
@@ -624,7 +626,7 @@ void CKingpinPlasmaCluster::BeamDamage(float flDamage)
 					const Visual* visual = altColor ? GetVisual(beamAltVisual) : GetVisual(beamVisual);
 					const int beamRenderAmt = RandomizeNumberFromRange(visual->renderamt);
 
-					float damage = beamRenderAmt <= 0 ? 0 : ceil(flDamage * pBeam->pev->renderamt / beamRenderAmt);
+					float damage = beamRenderAmt <= 0 ? 0 : std::ceil(flDamage * pBeam->pev->renderamt / beamRenderAmt);
 					if (damage >= 2) {
 						TraceResult* ptr = &tr;
 						DamageInfo beamDamageInfo{damage, DMG_SHOCK};
@@ -709,7 +711,7 @@ void CKingpinPlasmaCluster::TurnOffRandomBeams(int count)
 	for (int i=0; i<count; ++i)
 	{
 		int index = RANDOM_LONG(0, KINGPIN_CLUSTER_PARTICLE_COUNT - 1);
-		CBeam* beam = m_beams[index];
+		CBeam* beam = m_beams[index].Entity<CBeam>();
 		if (beam) {
 			beam->SetBrightness(0);
 		}
@@ -737,7 +739,7 @@ void CKingpinPlasmaCluster::FallThink()
 			if (visual)
 				pParticle->pev->renderamt = coef * RandomizeNumberFromRange(visual->renderamt);
 		}
-		CBeam* pBeam = m_beams[i];
+		CBeam* pBeam = m_beams[i].Entity<CBeam>();
 		if (pBeam && (pBeam->pev->renderamt > 0 || zapTime < gpGlobals->time)) {
 			const Visual* visual = altColor ? GetVisual(beamAltVisual) : GetVisual(beamVisual);
 			if (visual)
@@ -783,7 +785,8 @@ class CKingpin : public CFollowingMonster
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("kingpin"); }
+	const char* DefaultModel() override { return "models/kingpin.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("kingpin_health"); }
 	void SetYawSpeed() override { pev->yaw_speed = 140; }
 	int DefaultClassify() override;
 	const char* DefaultDisplayName() override { return "Kingpin"; }
@@ -805,8 +808,8 @@ public:
 	PainSoundRule DefaultPainSoundRule() override;
 	void PainSound() override;
 	void DeathSound() override;
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
 
 	bool CheckRangeAttack1(float flDot, float flDist) override { return false; }
 	bool CheckRangeAttack2( float flDot, float flDist ) override;
@@ -899,7 +902,6 @@ protected:
 
 	static const NamedVisual clusterBeamVisual;
 
-	const Visual* m_shieldDebrisVisual;
 	const Visual* m_glowVisual;
 };
 
@@ -1189,13 +1191,13 @@ IMPLEMENT_CUSTOM_SCHEDULES(CKingpin, CBaseMonster)
 void CKingpin::Spawn()
 {
 	Precache();
-	SetMyModel( "models/kingpin.mdl" );
+	SetMyModel();
 	SetMySize();
 
 	pev->solid			= SOLID_SLIDEBOX;
 	pev->movetype		= MOVETYPE_STEP;
 	SetMyBloodColor( BLOOD_COLOR_YELLOW );
-	SetMyHealth( GetSkillValue("kingpin_health") );
+	SetMyHealth();
 	SetMyFieldOfView(VIEW_FIELD_FULL);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 
@@ -1215,10 +1217,13 @@ void CKingpin::Spawn()
 
 void CKingpin::Precache()
 {
-	PrecacheMyModel("models/kingpin.mdl");
-	PRECACHE_MODEL("models/stickygibpink.mdl");
-	PRECACHE_SOUND("kingpin/kingpin_moveslow.wav");
-	PRECACHE_SOUND("kingpin/kingpin_move.wav");
+	PrecacheEntityResources();
+
+	if (!ShouldAutoPrecacheSounds())
+	{
+		PRECACHE_SOUND("kingpin/kingpin_moveslow.wav");
+		PRECACHE_SOUND("kingpin/kingpin_move.wav");
+	}
 
 	RegisterVisual(teleportEnterVisual);
 	RegisterVisual(teleportExitVisual);
@@ -1379,39 +1384,16 @@ bool CKingpin::CheckRangeAttack2(float flDot, float flDist)
 
 Schedule_t* CKingpin::GetSchedule()
 {
-	if( HasConditions( bits_COND_HEAR_SOUND ) )
+	if (ShouldCoverFromDanger())
 	{
-		CSound *pSound = PBestSound();
-
-		ASSERT( pSound != NULL );
-		if( pSound && (pSound->m_iType & bits_SOUND_DANGER) )
+		if (CanTeleportNow())
 		{
-			if (CanTeleportNow())
-			{
-				return GetScheduleOfType(SCHED_KINGPIN_TELEPORT);
-			}
-			return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
+			return GetScheduleOfType(SCHED_KINGPIN_TELEPORT);
 		}
+		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
 	}
-	switch(m_MonsterState)
-	{
-	case MONSTERSTATE_IDLE:
-	case MONSTERSTATE_ALERT:
-	case MONSTERSTATE_HUNT:
-	{
-		Schedule_t* utilitySchedule = GetUtilitySchedule();
-		if (utilitySchedule)
-			return utilitySchedule;
-	}
-		break;
-	default:
-		break;
-	}
-
 	return CFollowingMonster::GetSchedule();
 }
-
-extern Schedule_t slChaseEnemyFailed[];
 
 Schedule_t* CKingpin::GetScheduleOfType(int Type)
 {
@@ -1449,8 +1431,7 @@ Schedule_t* CKingpin::GetScheduleOfType(int Type)
 		}
 		else
 		{
-			m_failSchedule = SCHED_FREEROAM;
-			return slChaseEnemyFailed;
+			return CFollowingMonster::GetScheduleOfType(SCHED_CHASE_ENEMY_FAILED);
 		}
 		break;
 	case SCHED_KINGPIN_TELEPORT:
@@ -1529,30 +1510,60 @@ void CKingpin::RunTask( Task_t *pTask )
 				}
 				else
 				{
+					int enemyNearestNode = NO_NODE;
+					if (m_hEnemy != 0)
+					{
+						enemyNearestNode = WorldGraph.FindNearestNode(m_hEnemy->pev->origin, bits_NODE_LAND);
+					}
+
 					CBaseEntity* pEntity = NULL;
 					CBaseEntity* pBestSpot = NULL;
-					int bestDistance = 8192;
+					bool foundNodePath = false;
+					float bestDistance = 8192;
 					while( ( pEntity = UTIL_FindEntityByTargetname( pEntity, STRING(m_sTeleportTarget) ) ) != NULL )
 					{
-						TraceResult tr;
-						UTIL_TraceHull( pEntity->pev->origin + Vector(0,0,pev->size.z/2.0f), pEntity->pev->origin + Vector(0,0,pev->size.z/2.0f+1), dont_ignore_monsters, human_hull, edict(), &tr );
-						if (!tr.fStartSolid && !tr.fAllSolid)
+						const float distanceToSpot = (pev->origin - pEntity->pev->origin).Length();
+						// don't teleport to nearby distance - that would be silly
+						if (distanceToSpot >= 192.0f)
 						{
-							int distance;
-							int distanceToSpot = (pev->origin - pEntity->pev->origin).Length();
-							if (m_hEnemy != 0)
+							TraceResult tr;
+							UTIL_TraceHull( pEntity->pev->origin + Vector(0,0,pev->size.z/2.0f), pEntity->pev->origin + Vector(0,0,pev->size.z/2.0f+1), dont_ignore_monsters, human_hull, edict(), &tr );
+							if (!tr.fStartSolid && !tr.fAllSolid)
 							{
-								distance = (m_hEnemy->pev->origin - pEntity->pev->origin).Length();
-							}
-							else
-							{
-								distance = distanceToSpot;
-							}
+								float distance;
+								bool isNodePath = false;
+								if (m_hEnemy != 0)
+								{
+									float pathLength = -1;
+									int spotNearestNode = WorldGraph.FindNearestNode(pEntity->pev->origin, bits_NODE_LAND);
+									if (enemyNearestNode != NO_NODE && spotNearestNode != NO_NODE)
+									{
+										pathLength = WorldGraph.PathLength(spotNearestNode, enemyNearestNode, WorldGraph.HullIndex(this), 0);
+									}
+									if (pathLength >= 0)
+									{
+										isNodePath = true;
+										distance = pathLength;
+									}
+									else
+									{
+										distance = (m_hEnemy->pev->origin - pEntity->pev->origin).Length();
+									}
+								}
+								else
+								{
+									distance = distanceToSpot;
+								}
+								if ((distance < bestDistance && (!foundNodePath || isNodePath)) || (!foundNodePath && isNodePath))
+								{
+									pBestSpot = pEntity;
+									bestDistance = distance;
 
-							if (distanceToSpot >= 192 && distance < bestDistance)
-							{
-								pBestSpot = pEntity;
-								bestDistance = distance;
+									if (!foundNodePath && isNodePath)
+									{
+										foundNodePath = true;
+									}
+								}
 							}
 						}
 					}
@@ -1639,8 +1650,8 @@ void CKingpin::RunTask( Task_t *pTask )
 				g_vecAttackDir = Vector(0,0,-1);
 				GibMonster();
 				::RadiusDamage(pev->origin, pev, pev, RadiusDamageInfo(DamageInfo{GetSkillValue("kingpin_plasma_blast"), DMG_SHOCK}), Classify());
-				m_bloodColor = BLOOD_COLOR_RED; // HACK to change blood color of pink gibs
-				CGib::SpawnRandomGibs( pev, DefaultGibCount(), "models/stickygibpink.mdl" );
+				//m_bloodColor = BLOOD_COLOR_RED; // HACK to change blood color of pink gibs
+				//CGib::SpawnRandomGibs( pev, DefaultGibCount(), "models/stickygibpink.mdl" );
 			}
 			return;
 		}
@@ -1720,6 +1731,7 @@ void CKingpin::OnChangeSchedule(Schedule_t *pNewSchedule)
 	if (m_isTeleporting)
 	{
 		m_isTeleporting = false;
+		// TODO: restore these to the monster's visual parameters instead of hardcode
 		pev->rendermode = kRenderNormal;
 		pev->renderfx = kRenderFxNone;
 	}
@@ -1753,14 +1765,14 @@ void CKingpin::DeathSound()
 	EmitSoundScript(dieSoundScript);
 }
 
-void CKingpin::PlayUseSentence()
+bool CKingpin::PlayUseSentence()
 {
-	EmitSoundScript(useSoundScript);
+	return EmitSoundScript(useSoundScript);
 }
 
-void CKingpin::PlayUnUseSentence()
+bool CKingpin::PlayUnUseSentence()
 {
-	EmitSoundScript(unuseSoundScript);
+	return EmitSoundScript(unuseSoundScript);
 }
 
 void CKingpin::UpdateGlows(int target, int speed)

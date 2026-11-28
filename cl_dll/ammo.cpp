@@ -30,9 +30,7 @@
 
 #include "weapons.h"
 
-#if USE_VGUI
 #include "vgui_TeamFortressViewport.h"
-#endif
 
 #include "parsetext.h"
 
@@ -196,105 +194,58 @@ void WeaponsResource::LoadWeaponSprites( WEAPON *pWeapon )
 	pWeapon->hAmmo = 0;
 	pWeapon->hAmmo2 = 0;
 
+	pWeapon->hMode = 0;
+	pWeapon->hAltMode = 0;
+
 	sprintf( sz, "sprites/%s.txt", pWeapon->szName );
 	client_sprite_t *pList = SPR_GetList( sz, &i );
 
 	if( !pList )
 		return;
 
-	client_sprite_t *p;
+	auto AssignSpriteFull = [&](const char* name, HSPRITE& sprite, wrect_t& rect, const HSPRITE& fallbackSprite, const wrect_t& fallbackRect, bool updateHistoryGap) {
+		client_sprite_t *p = GetSpriteList(pList, name, iRes, i);
 
-	p = GetSpriteList( pList, "crosshair", iRes, i );
-	if( p )
-	{
-		sprintf( sz, "sprites/%s.spr", p->szSprite );
-		pWeapon->hCrosshair = SPR_Load( sz );
-		pWeapon->rcCrosshair = p->rc;
-	}
-	else
-		pWeapon->hCrosshair = 0;
+		if (p)
+		{
+			sprintf( sz, "sprites/%s.spr", p->szSprite );
+			sprite = SPR_Load( sz );
+			rect = p->rc;
 
-	p = GetSpriteList( pList, "autoaim", iRes, i );
-	if( p )
-	{
-		sprintf( sz, "sprites/%s.spr", p->szSprite );
-		pWeapon->hAutoaim = SPR_Load( sz );
-		pWeapon->rcAutoaim = p->rc;
-	}
-	else
-		pWeapon->hAutoaim = 0;
+			if (updateHistoryGap)
+				gHR.iHistoryGap = Q_max(gHR.iHistoryGap, rect.bottom - rect.top);
+		}
+		else
+		{
+			sprite = fallbackSprite;
+			rect = fallbackRect;
+		}
+	};
 
-	p = GetSpriteList( pList, "zoom", iRes, i );
-	if( p )
-	{
-		sprintf( sz, "sprites/%s.spr", p->szSprite );
-		pWeapon->hZoomedCrosshair = SPR_Load( sz );
-		pWeapon->rcZoomedCrosshair = p->rc;
-	}
-	else
-	{
-		pWeapon->hZoomedCrosshair = pWeapon->hCrosshair; //default to non-zoomed crosshair
-		pWeapon->rcZoomedCrosshair = pWeapon->rcCrosshair;
-	}
+	auto AssignSpriteWithFallback = [&](const char* name, HSPRITE& sprite, wrect_t& rect, const HSPRITE& fallbackSprite, const wrect_t& fallbackRect) {
+		AssignSpriteFull(name, sprite, rect, fallbackSprite, fallbackRect, false);
+	};
 
-	p = GetSpriteList( pList, "zoom_autoaim", iRes, i );
-	if( p )
-	{
-		sprintf( sz, "sprites/%s.spr", p->szSprite );
-		pWeapon->hZoomedAutoaim = SPR_Load( sz );
-		pWeapon->rcZoomedAutoaim = p->rc;
-	}
-	else
-	{
-		pWeapon->hZoomedAutoaim = pWeapon->hZoomedCrosshair;  //default to zoomed crosshair
-		pWeapon->rcZoomedAutoaim = pWeapon->rcZoomedCrosshair;
-	}
+	auto AssignSprite = [&](const char* name, HSPRITE& sprite, wrect_t& rect) {
+		AssignSpriteWithFallback(name, sprite, rect, 0, wrect_t{});
+	};
 
-	p = GetSpriteList( pList, "weapon", iRes, i );
-	if( p )
-	{
-		sprintf( sz, "sprites/%s.spr", p->szSprite );
-		pWeapon->hInactive = SPR_Load( sz );
-		pWeapon->rcInactive = p->rc;
+	auto AssignSpriteUpdateHistoryGap = [&](const char* name, HSPRITE& sprite, wrect_t& rect) {
+		AssignSpriteFull(name, sprite, rect, 0, wrect_t{}, true);
+	};
 
-		gHR.iHistoryGap = Q_max( gHR.iHistoryGap, pWeapon->rcActive.bottom - pWeapon->rcActive.top );
-	}
-	else
-		pWeapon->hInactive = 0;
-
-	p = GetSpriteList( pList, "weapon_s", iRes, i );
-	if( p )
-	{
-		sprintf( sz, "sprites/%s.spr", p->szSprite );
-		pWeapon->hActive = SPR_Load( sz );
-		pWeapon->rcActive = p->rc;
-	}
-	else
-		pWeapon->hActive = 0;
-
-	p = GetSpriteList( pList, "ammo", iRes, i );
-	if( p )
-	{
-		sprintf( sz, "sprites/%s.spr", p->szSprite );
-		pWeapon->hAmmo = SPR_Load( sz );
-		pWeapon->rcAmmo = p->rc;
-
-		gHR.iHistoryGap = Q_max( gHR.iHistoryGap, pWeapon->rcActive.bottom - pWeapon->rcActive.top );
-	}
-	else
-		pWeapon->hAmmo = 0;
-
-	p = GetSpriteList( pList, "ammo2", iRes, i );
-	if( p )
-	{
-		sprintf( sz, "sprites/%s.spr", p->szSprite );
-		pWeapon->hAmmo2 = SPR_Load( sz );
-		pWeapon->rcAmmo2 = p->rc;
-
-		gHR.iHistoryGap = Q_max( gHR.iHistoryGap, pWeapon->rcActive.bottom - pWeapon->rcActive.top );
-	}
-	else
-		pWeapon->hAmmo2 = 0;
+	AssignSprite("crosshair", pWeapon->hCrosshair, pWeapon->rcCrosshair);
+	AssignSprite("autoaim", pWeapon->hAutoaim, pWeapon->rcAutoaim);
+	AssignSpriteWithFallback("zoom", pWeapon->hZoomedCrosshair, pWeapon->rcZoomedCrosshair, pWeapon->hCrosshair, pWeapon->rcCrosshair);
+	AssignSpriteWithFallback("zoom_autoaim", pWeapon->hZoomedAutoaim, pWeapon->rcZoomedAutoaim, pWeapon->hZoomedCrosshair, pWeapon->rcZoomedCrosshair);
+	AssignSpriteUpdateHistoryGap("weapon", pWeapon->hInactive, pWeapon->rcInactive);
+	AssignSprite("weapon_s", pWeapon->hActive, pWeapon->rcActive);
+	AssignSpriteUpdateHistoryGap("ammo", pWeapon->hAmmo, pWeapon->rcAmmo);
+	AssignSpriteUpdateHistoryGap("ammo2", pWeapon->hAmmo2, pWeapon->rcAmmo2);
+	AssignSpriteWithFallback("crosshair2", pWeapon->hCrosshairAlt, pWeapon->rcCrosshairAlt, pWeapon->hCrosshair, pWeapon->rcCrosshair);
+	AssignSpriteWithFallback("autoaim2", pWeapon->hAutoaimAlt, pWeapon->rcAutoaimAlt, pWeapon->hAutoaim, pWeapon->rcAutoaim);
+	AssignSprite("mode", pWeapon->hMode, pWeapon->rcMode);
+	AssignSprite("mode2", pWeapon->hAltMode, pWeapon->rcAltMode);
 }
 
 // Returns the first weapon for a given slot.
@@ -745,6 +696,7 @@ int CHudAmmo::MsgFunc_CurWeapon( const char *pszName, int iSize, void *pbuf )
 	int iId = READ_CHAR();
 	int iClip = READ_SHORT();
 	int iMaxClip = READ_SHORT();
+	bool inAltMode = READ_BYTE() != 0;
 
 	// detect if we're also on target
 	if( iState > 1 )
@@ -777,15 +729,21 @@ int CHudAmmo::MsgFunc_CurWeapon( const char *pszName, int iSize, void *pbuf )
 	if( !pWeapon )
 		return 0;
 
+	bool updateFade = (pWeapon->iClip != abs(iClip)) || pWeapon->iMaxClip != iMaxClip;
+
 	if( iClip < -1 )
 		pWeapon->iClip = abs( iClip );
 	else
 		pWeapon->iClip = iClip;
 
 	pWeapon->iMaxClip = iMaxClip;
+	pWeapon->inAltMode = inAltMode;
 
 	if( iState == 0 )	// we're not the current weapon, so update no more
 		return 1;
+
+	if (!updateFade)
+		updateFade = m_pWeapon != pWeapon;
 
 	m_pWeapon = pWeapon;
 
@@ -794,25 +752,34 @@ int CHudAmmo::MsgFunc_CurWeapon( const char *pszName, int iSize, void *pbuf )
 		int crosshairColor = gHUD.GetCrosshairColor();
 		int r,g,b;
 		UnpackRGB(r,g,b,crosshairColor);
-		if( !gHUD.ShouldUseZoomedCrosshair() )
+
+		auto SetCurrentCrosshair = [this, fOnTarget, r, g, b](HSPRITE hCrosshair, wrect_t rcCrosshair, HSPRITE hAutoaim, wrect_t rcAutoaim)
 		{
-			// normal crosshairs
-			if( fOnTarget && m_pWeapon->hAutoaim )
-				SetCrosshair( m_pWeapon->hAutoaim, m_pWeapon->rcAutoaim, r, g, b );
+			if (fOnTarget && hAutoaim)
+				SetCrosshair(hAutoaim, rcAutoaim, r, g, b);
 			else
-				SetCrosshair( m_pWeapon->hCrosshair, m_pWeapon->rcCrosshair, r, g, b );
+				SetCrosshair(hCrosshair, rcCrosshair, r, g, b);
+		};
+
+		if (!gHUD.ShouldUseZoomedCrosshair())
+		{
+			if (inAltMode)
+			{
+				SetCurrentCrosshair(m_pWeapon->hCrosshairAlt, m_pWeapon->rcCrosshairAlt, m_pWeapon->hAutoaimAlt, m_pWeapon->rcAutoaimAlt);
+			}
+			else
+			{
+				SetCurrentCrosshair(m_pWeapon->hCrosshair, m_pWeapon->rcCrosshair, m_pWeapon->hAutoaim, m_pWeapon->rcAutoaim);
+			}
 		}
 		else
 		{
-			// zoomed crosshairs
-			if( fOnTarget && m_pWeapon->hZoomedAutoaim )
-				SetCrosshair( m_pWeapon->hZoomedAutoaim, m_pWeapon->rcZoomedAutoaim, r, g, b );
-			else
-				SetCrosshair( m_pWeapon->hZoomedCrosshair, m_pWeapon->rcZoomedCrosshair, r, g, b );
+			SetCurrentCrosshair(m_pWeapon->hZoomedCrosshair, m_pWeapon->rcZoomedCrosshair, m_pWeapon->hZoomedAutoaim, m_pWeapon->rcZoomedAutoaim);
 		}
 	}
 
-	m_fFade = 200.0f; //!!!
+	if (updateFade || !m_fFade)
+		m_fFade = 200.0f; //!!!
 	m_iFlags |= HUD_ACTIVE;
 	
 	return 1;
@@ -851,6 +818,7 @@ int CHudAmmo::MsgFunc_WeaponList( const char *pszName, int iSize, void *pbuf )
 	Weapon.iFlags = READ_BYTE();
 	Weapon.iClip = 0;
 	Weapon.iMaxClip = 0;
+	Weapon.inAltMode = false;
 
 	if( Weapon.iId < 0 || Weapon.iId >= MAX_WEAPONS )
 		return 0;
@@ -877,11 +845,9 @@ int CHudAmmo::MsgFunc_WeaponList( const char *pszName, int iSize, void *pbuf )
 // Slot button pressed
 void CHudAmmo::SlotInput( int iSlot )
 {
-#if USE_VGUI
 	// Let the Viewport use it first, for menus
 	if( gViewPort && gViewPort->SlotInput( iSlot ) )
 		return;
-#endif
 	gWR.SelectSlot(iSlot, 0, 1);
 }
 
@@ -1035,9 +1001,6 @@ void CHudAmmo::UserCmd_PrevWeapon()
 //-------------------------------------------------------------------------
 int CHudAmmo::Draw( float flTime )
 {
-	int a, x, y, r, g, b;
-	int AmmoWidth;
-
 	if( !gHUD.HasSuit() && !gHUD.DrawHUDNoSuit() )
 		return 1;
 
@@ -1061,125 +1024,187 @@ int CHudAmmo::Draw( float flTime )
 	WEAPON *pw = m_pWeapon; // shorthand
 
 	// SPR_Draw Ammo
-	if( ( pw->iAmmoType <= 0 ) && ( pw->iAmmo2Type <= 0 ) && pw->iMaxClip <= 0 )
+	if ((pw->iAmmoType <= 0 && pw->iAmmo2Type <= 0 && pw->iMaxClip <= 0) && (pw->inAltMode == false && !pw->hMode) && (pw->inAltMode == true && !pw->hAltMode))
 		return 0;
 
 	int iFlags = DHN_DRAWZERO; // draw 0 values
 
-	AmmoWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;
+	const bool useDividerSprite = gHUD.clientFeatures.use_divider_sprite && m_HUD_divider != -1;
+	const int AmmoWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;
+	const int iBarWidth = useDividerSprite ? (gHUD.GetSpriteRect(m_HUD_divider).right - gHUD.GetSpriteRect(m_HUD_divider).left) : AmmoWidth / 10;
 
-	a = (int)Q_max( gHUD.MinHUDAlpha(), m_fFade );
+	int x, hudR, hudG, hudB;
+
+	const int a = (int)Q_max(gHUD.MinHUDAlpha(), m_fFade);
+	UnpackRGB(hudR, hudG, hudB, gHUD.HUDColor());
+
+	int scaledR = hudR;
+	int scaledG = hudG;
+	int scaledB = hudB;
+	ScaleColors(scaledR, scaledG, scaledB, a);
 
 	if( m_fFade > 0 )
 		m_fFade -= ( (float)gHUD.m_flTimeDelta * 20.0f );
 
-	UnpackRGB( r, g, b, gHUD.HUDColor() );
+	const int y = CHud::Renderer().PerceviedScreenHeight() - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2
+		+ gHUD.m_iHudNumbersYOffset; // a1ba: fix HL25 HUD vertical inconsistensy
 
-	ScaleColors( r, g, b, a );
-
-	// Does this weapon have a clip?
-	y = CHud::Renderer().PerceviedScreenHeight() - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;
-	y += gHUD.m_iHudNumbersYOffset; // a1ba: fix HL25 HUD vertical inconsistensy
-
-	// Does weapon have any ammo at all?
-	const AmmoType* ammoType = g_AmmoRegistry.GetByIndex(m_pWeapon->iAmmoType);
-
-	int rightSideValue = 0;
-	int rightSideMaxValue = -1;
-	if (ammoType)
+	auto DrawDividerBar = [&](int x, int y, int r, int g, int b, int a)
 	{
-		rightSideValue = gWR.CountAmmo(pw->iAmmoType);
-		rightSideMaxValue = GetClientMaxAmmo(ammoType->id);
-	}
-	else if (pw->iMaxClip > 0)
-	{
-		rightSideMaxValue = rightSideValue = pw->iMaxClip;
-	}
-
-	if (rightSideMaxValue >= 0)
-	{
-		int ammoWidths = 8;
-		int drawNumberFlag = DHN_3DIGITS;
-
-		if (rightSideMaxValue >= 1000)
+		if (useDividerSprite)
 		{
-			ammoWidths++;
-			drawNumberFlag |= DHN_4DIGITS;
-		}
-
-		int iIconWidth = m_pWeapon->rcAmmo.right - m_pWeapon->rcAmmo.left;
-
-		if (pw->iClip >= 0)
-		{
-			int drawNumberClipFlag = DHN_3DIGITS;
-			if (m_pWeapon->iClip >= 1000) {
-				ammoWidths++;
-				drawNumberClipFlag |= DHN_4DIGITS;
-			}
-
-			// room for the number and the '|' and the current ammo
-			x = CHud::Renderer().PerceviedScreenWidth() - ( ammoWidths * AmmoWidth ) - iIconWidth;
-			x = gHUD.DrawHudNumber( x, y, iFlags | drawNumberClipFlag, pw->iClip, r, g, b );
-
-			/*wrect_t rc;
-			rc.top = 0;
-			rc.left = 0;
-			rc.right = AmmoWidth;
-			rc.bottom = 100;*/
-
-			int iBarWidth =  AmmoWidth / 10;
-
-			x += AmmoWidth / 2;
-
-			UnpackRGB( r,g,b, gHUD.HUDColor() );
-
-			// draw the | bar
-			if (gHUD.clientFeatures.use_divider_sprite && m_HUD_divider != -1)
-			{
-				const wrect_t& rect = gHUD.GetSpriteRect(m_HUD_divider);
-				const int dividerY = y + gHUD.m_iFontHeight / 2 - (rect.bottom - rect.top) / 2;
-				CHud::Renderer().SPR_DrawAdditiveWithAlphaScale(gHUD.GetSprite(m_HUD_divider), r, g, b, a, x, dividerY, &rect);
-			}
-			else
-			{
-				CHud::Renderer().FillRGBA(x, y, iBarWidth, gHUD.m_iFontHeight, r, g, b, a);
-			}
-
-			x += iBarWidth + AmmoWidth / 2;
-
-			// GL Seems to need this
-			ScaleColors( r, g, b, a );
-			x = gHUD.DrawHudNumber( x, y, iFlags | drawNumberFlag, rightSideValue, r, g, b );
+			const wrect_t& rect = gHUD.GetSpriteRect(m_HUD_divider);
+			const int dividerY = y + gHUD.m_iFontHeight / 2 - (rect.bottom - rect.top) / 2;
+			CHud::Renderer().SPR_DrawAdditiveWithAlphaScale(gHUD.GetSprite(m_HUD_divider), r, g, b, a, x, dividerY, &rect);
 		}
 		else
 		{
-			ammoWidths = 4;
-			if (ammoType && rightSideMaxValue >= 1000) {
-				ammoWidths++;
-			}
+			CHud::Renderer().FillRGBA(x, y, iBarWidth, gHUD.m_iFontHeight, r, g, b, a);
+		}
+	};
 
-			// SPR_Draw a bullets only line
-			x = CHud::Renderer().PerceviedScreenWidth() - ammoWidths * AmmoWidth - iIconWidth;
-			x = gHUD.DrawHudNumber( x, y, iFlags | drawNumberFlag, gWR.CountAmmo( pw->iAmmoType ), r, g, b );
+	HSPRITE modeSprite = pw->inAltMode ? m_pWeapon->hAltMode : m_pWeapon->hMode;
+	const wrect_t modeRect = pw->inAltMode ? m_pWeapon->rcAltMode : m_pWeapon->rcMode;
+
+	auto DrawWeaponMode = [&](int x, int y)
+	{
+		int r, g, b;
+		if (gHUD.clientFeatures.weaponmode_uses_hud_color)
+		{
+			r = hudR;
+			g = hudG;
+			b = hudB;
+		}
+		else
+		{
+			r = g = b = 255;
+		}
+		CHud::Renderer().SPR_DrawAuto(modeSprite, r, g, b, x, y, &modeRect);
+	};
+
+	auto GetWeaponModeY = [&y, &modeRect]()
+	{
+		const int modeHeight = modeRect.bottom - modeRect.top;
+		const int numberY = y;
+
+		int yMode;
+		switch(gHUD.clientFeatures.weaponmode_vertical_align)
+		{
+		case ClientFeatures::VerticalAlign::MIDDLE:
+			yMode = numberY + gHUD.m_iFontHeight / 2 - modeHeight / 2;
+			break;
+		case ClientFeatures::VerticalAlign::BOTTOM:
+			yMode = numberY + gHUD.m_iFontHeight - modeHeight;
+			break;
+		case ClientFeatures::VerticalAlign::TOP:
+			yMode = numberY;
+			break;
+		default:
+			yMode = numberY + gHUD.m_iFontHeight - modeHeight;
+			break;
 		}
 
-		// Draw the ammo Icon
-		if (m_pWeapon->hAmmo)
+		return yMode;
+	};
+
+	if (pw->iAmmoType > 0)
+	{
+		// Does weapon have any ammo at all?
+		const AmmoType* ammoType = g_AmmoRegistry.GetByIndex(m_pWeapon->iAmmoType);
+
+		int rightSideValue = 0;
+		int rightSideMaxValue = -1;
+		if (ammoType)
 		{
-			int iOffset = ( m_pWeapon->rcAmmo.bottom - m_pWeapon->rcAmmo.top ) / 8;
-			CHud::Renderer().SPR_DrawAdditive( m_pWeapon->hAmmo, r, g, b, x, y - iOffset, &m_pWeapon->rcAmmo );
+			rightSideValue = gWR.CountAmmo(pw->iAmmoType);
+			rightSideMaxValue = GetClientMaxAmmo(ammoType->id);
+		}
+		else if (pw->iMaxClip > 0)
+		{
+			rightSideMaxValue = rightSideValue = pw->iMaxClip;
+		}
+
+		if (rightSideMaxValue >= 0)
+		{
+			int ammoWidths = 8;
+			int drawNumberFlag = DHN_3DIGITS;
+
+			if (rightSideMaxValue >= 1000)
+			{
+				ammoWidths++;
+				drawNumberFlag |= DHN_4DIGITS;
+			}
+
+			const int iIconWidth = m_pWeapon->rcAmmo.right - m_pWeapon->rcAmmo.left;
+			int startX = 0;
+
+			if (pw->iClip >= 0)
+			{
+				int drawNumberClipFlag = DHN_3DIGITS;
+				if (m_pWeapon->iClip >= 1000) {
+					ammoWidths++;
+					drawNumberClipFlag |= DHN_4DIGITS;
+				}
+
+				// room for the number and the '|' and the current ammo
+				x = startX = CHud::Renderer().PerceviedScreenWidth() - ammoWidths * AmmoWidth - iIconWidth;
+				x = gHUD.DrawHudNumber( x, y, iFlags | drawNumberClipFlag, pw->iClip, scaledR, scaledG, scaledB );
+
+				x += AmmoWidth / 2;
+				DrawDividerBar(x, y, hudR, hudG, hudB, a);
+				x += iBarWidth + AmmoWidth / 2;
+
+				x = gHUD.DrawHudNumber( x, y, iFlags | drawNumberFlag, rightSideValue, scaledR, scaledG, scaledB );
+			}
+			else
+			{
+				ammoWidths = 4;
+				if (ammoType && rightSideMaxValue >= 1000) {
+					ammoWidths++;
+				}
+
+				// SPR_Draw a bullets only line
+				x = startX = CHud::Renderer().PerceviedScreenWidth() - ammoWidths * AmmoWidth - iIconWidth;
+				x = gHUD.DrawHudNumber( x, y, iFlags | drawNumberFlag, gWR.CountAmmo( pw->iAmmoType ), scaledR, scaledG, scaledB );
+			}
+
+			// Draw the ammo Icon
+			if (m_pWeapon->hAmmo)
+			{
+				int iOffset = ( m_pWeapon->rcAmmo.bottom - m_pWeapon->rcAmmo.top ) / 8;
+				CHud::Renderer().SPR_DrawAdditive( m_pWeapon->hAmmo, scaledR, scaledG, scaledB, x, y - iOffset, &m_pWeapon->rcAmmo );
+			}
+
+			if (modeSprite)
+			{
+				int xMode = startX - iBarWidth;
+				UnpackRGB(hudR,hudG,hudB, gHUD.HUDColor());
+				DrawDividerBar(xMode, y, hudR, hudG, hudB, a);
+				xMode -= AmmoWidth / 2 + (modeRect.right - modeRect.left);
+
+				DrawWeaponMode(xMode, GetWeaponModeY());
+			}
+		}
+	}
+	else
+	{
+		if (modeSprite)
+		{
+			int xMode = CHud::Renderer().PerceviedScreenWidth() - (modeRect.right - modeRect.left) - AmmoWidth / 2;
+
+			DrawWeaponMode(xMode, GetWeaponModeY());
 		}
 	}
 
 	// Does weapon have seconday ammo?
-	if( pw->iAmmo2Type > 0 )
+	if (pw->iAmmo2Type > 0)
 	{
-		int iIconWidth = m_pWeapon->rcAmmo2.right - m_pWeapon->rcAmmo2.left;
-
 		// Do we have secondary ammo?
 		const AmmoType* ammo2Type = g_AmmoRegistry.GetByIndex(m_pWeapon->iAmmo2Type);
-		if( ammo2Type && ( gWR.CountAmmo( pw->iAmmo2Type ) > 0 ) )
+		if (ammo2Type && ( gWR.CountAmmo( pw->iAmmo2Type ) > 0 ))
 		{
+			const int iIconWidth = m_pWeapon->rcAmmo2.right - m_pWeapon->rcAmmo2.left;
+
 			const int maxAmmo2 = GetClientMaxAmmo(ammo2Type->id);
 
 			int ammoWidths = 4;
@@ -1189,15 +1214,15 @@ int CHudAmmo::Draw( float flTime )
 				drawNumberFlag |= DHN_4DIGITS;
 			}
 
-			y -= gHUD.m_iFontHeight + gHUD.m_iFontHeight / 4;
+			const int ammo2Y = y - (gHUD.m_iFontHeight + gHUD.m_iFontHeight / 4);
 			x = CHud::Renderer().PerceviedScreenWidth() - ammoWidths * AmmoWidth - iIconWidth;
-			x = gHUD.DrawHudNumber( x, y, iFlags | drawNumberFlag, gWR.CountAmmo( pw->iAmmo2Type ), r, g, b );
+			x = gHUD.DrawHudNumber( x, ammo2Y, iFlags | drawNumberFlag, gWR.CountAmmo( pw->iAmmo2Type ), scaledR, scaledG, scaledB );
 
 			// Draw the ammo Icon
 			if (m_pWeapon->hAmmo2)
 			{
 				int iOffset = ( m_pWeapon->rcAmmo2.bottom - m_pWeapon->rcAmmo2.top) / 8;
-				CHud::Renderer().SPR_DrawAdditive( m_pWeapon->hAmmo2, r, g, b, x, y - iOffset, &m_pWeapon->rcAmmo2 );
+				CHud::Renderer().SPR_DrawAdditive( m_pWeapon->hAmmo2, scaledR, scaledG, scaledB, x, ammo2Y - iOffset, &m_pWeapon->rcAmmo2 );
 			}
 		}
 	}

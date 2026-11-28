@@ -39,13 +39,6 @@
 #define TLK_CFRIENDS		20
 #define NUM_MEDICS 5
 
-enum
-{
-	TALK_FRIEND_UNKNOWN = 0,
-	TALK_FRIEND_PERSONNEL = 1,
-	TALK_FRIEND_SOLDIER = 2,
-};
-
 typedef enum
 {
 	TLK_ANSWER = 0,
@@ -170,6 +163,8 @@ public:
 	void			PrescheduleThink() override;
 	void			ReactToPlayerHit(entvars_t* pevInflictor, entvars_t* pevAttacker, const DamageInfo& damageInfo);
 	void			TalkMonsterInit();
+	bool			IsAllyToPlayerClass() override;
+	bool DefaultInterestedInCoverFromDanger() override { return true; }
 
 	// Conversations / communication
 	int				GetVoicePitch();
@@ -194,17 +189,15 @@ public:
 	void			Talk( float flDuration );
 	virtual const char* DefaultSentenceGroup(int group) { return nullptr; }
 	virtual const char* SentenceGroup(int group);
-	bool EmitSoundScriptTalk(const char* name);
+	bool EmitSoundScriptTalk(const char* name) override;
 
 	// Following related
 	void			StartFollowing( CBaseEntity *pLeader, bool saySentence = true ) override;
 	void			StopFollowing( bool clearSchedule, bool saySentence = true ) override;
-	void			LimitFollowers( CBaseEntity *pPlayer, int maxFollowers ) override;
-	virtual int		TalkFriendCategory() { return TALK_FRIEND_PERSONNEL; }
 	bool	InScriptedSentence() override;
 	bool AllowUseDuringScriptedSentence() override;
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
 	void DeclineFollowing(CBaseEntity* pCaller) override;
 	CTalkMonster* MyTalkMonsterPointer() override { return this; }
 
@@ -234,7 +227,7 @@ public:
 	int MyToleranceLevel() { return m_iTolerance ? m_iTolerance : DefaultToleranceLevel(); }
 
 	virtual short AlertFriendsDefaultPolicy();
-	short AlertFriendsPolicy() { return m_alertFriendsPolicy ? m_alertFriendsPolicy : AlertFriendsDefaultPolicy(); }
+	short AlertFriendsPolicy();
 	bool ShouldAlertFriendsOnDeath();
 
 	virtual bool AlertableByFriendDeathDefault();
@@ -252,15 +245,13 @@ public:
 	{
 		char name[64];
 		bool canFollow;
-		short category;
+		bool attackAttackers;
 	};
 
 	static TalkFriend m_szFriends[TLK_CFRIENDS];		// array of friend names
 	static char m_szMedics[NUM_MEDICS][64];
-	static float g_talkWaitTime;
-	static bool SomeoneIsTalking();
-	static void RegisterTalkMonster(const char* className, bool canFollow, short followerCategory);
-	void RegisterTalkMonster(bool canFollow = true);
+	static void RegisterTalkMonster(const char* className, bool canFollow, bool attackAttackers);
+	void RegisterTalkMonster(bool canFollow = true, bool attackAttackers = false);
 	static void RegisterMedic(const char* className);
 	void RegisterMedic();
 

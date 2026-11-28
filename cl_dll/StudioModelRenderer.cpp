@@ -19,6 +19,7 @@
 #include "cl_entity.h"
 #include "dlight.h"
 #include "triangleapi.h"
+#include "byteswap.h"
 
 #include "studio_util.h"
 #include "r_studioint.h"
@@ -239,30 +240,30 @@ void CStudioModelRenderer::StudioCalcBoneQuaterion( int frame, float s, mstudiob
 			// Bah, missing blend!
 			if( panimvalue->num.valid > k )
 			{
-				angle1[j] = panimvalue[k + 1].value;
+				angle1[j] = Unaligned( panimvalue[k + 1].value );
 
 				if( panimvalue->num.valid > k + 1 )
 				{
-					angle2[j] = panimvalue[k + 2].value;
+					angle2[j] = Unaligned( panimvalue[k + 2].value );
 				}
 				else
 				{
 					if( panimvalue->num.total > k + 1 )
 						angle2[j] = angle1[j];
 					else
-						angle2[j] = panimvalue[panimvalue->num.valid + 2].value;
+						angle2[j] = Unaligned( panimvalue[panimvalue->num.valid + 2].value );
 				}
 			}
 			else
 			{
-				angle1[j] = panimvalue[panimvalue->num.valid].value;
+				angle1[j] = Unaligned( panimvalue[panimvalue->num.valid].value );
 				if( panimvalue->num.total > k + 1 )
 				{
 					angle2[j] = angle1[j];
 				}
 				else
 				{
-					angle2[j] = panimvalue[panimvalue->num.valid + 2].value;
+					angle2[j] = Unaligned( panimvalue[panimvalue->num.valid + 2].value );
 				}
 			}
 			angle1[j] = pbone->value[j+3] + angle1[j] * pbone->scale[j + 3];
@@ -329,11 +330,11 @@ void CStudioModelRenderer::StudioCalcBonePosition( int frame, float s, mstudiobo
 				// and there's more data in the span
 				if( panimvalue->num.valid > k + 1 )
 				{
-					pos[j] += ( panimvalue[k + 1].value * ( 1.0f - s ) + s * panimvalue[k + 2].value ) * pbone->scale[j];
+					pos[j] += ( Unaligned( panimvalue[k + 1].value ) * ( 1.0f - s ) + s * Unaligned( panimvalue[k + 2].value ) ) * pbone->scale[j];
 				}
 				else
 				{
-					pos[j] += panimvalue[k + 1].value * pbone->scale[j];
+					pos[j] += Unaligned( panimvalue[k + 1].value ) * pbone->scale[j];
 				}
 			}
 			else
@@ -341,11 +342,11 @@ void CStudioModelRenderer::StudioCalcBonePosition( int frame, float s, mstudiobo
 				// are we at the end of the repeating values section and there's another section with data?
 				if( panimvalue->num.total <= k + 1 )
 				{
-					pos[j] += ( panimvalue[panimvalue->num.valid].value * ( 1.0f - s ) + s * panimvalue[panimvalue->num.valid + 2].value ) * pbone->scale[j];
+					pos[j] += ( Unaligned( panimvalue[panimvalue->num.valid].value ) * ( 1.0f - s ) + s * Unaligned( panimvalue[panimvalue->num.valid + 2].value ) ) * pbone->scale[j];
 				}
 				else
 				{
-					pos[j] += panimvalue[panimvalue->num.valid].value * pbone->scale[j];
+					pos[j] += Unaligned( panimvalue[panimvalue->num.valid].value ) * pbone->scale[j];
 				}
 			}
 		}
@@ -433,6 +434,7 @@ mstudioanim_t *CStudioModelRenderer::StudioGetAnim( model_t *m_pSubModel, mstudi
 		gEngfuncs.Con_DPrintf("loading %s\n", pseqgroup->name );
 		IEngineStudio.LoadCacheFile( pseqgroup->name, (struct cache_user_s *)&paSequences[pseqdesc->seqgroup] );
 	}
+
 	return (mstudioanim_t *)( (byte *)paSequences[pseqdesc->seqgroup].data + pseqdesc->animindex );
 }
 
@@ -564,7 +566,9 @@ void CStudioModelRenderer::StudioSetUpTransform( int trivial_accept )
 	angles[PITCH] = -angles[PITCH];
 	AngleMatrix( angles, ( *m_protationmatrix ) );
 
-	if( !IEngineStudio.IsHardware() )
+	bool isHardware = IEngineStudio.IsHardware() != 0;
+
+	if (!isHardware)
 	{
 		static float viewmatrix[3][4];
 
@@ -576,6 +580,18 @@ void CStudioModelRenderer::StudioSetUpTransform( int trivial_accept )
 		(*m_protationmatrix)[0][3] = modelpos[0] - m_vRenderOrigin[0];
 		(*m_protationmatrix)[1][3] = modelpos[1] - m_vRenderOrigin[1];
 		(*m_protationmatrix)[2][3] = modelpos[2] - m_vRenderOrigin[2];
+
+		if (m_pCurrentEntity->curstate.scale != 0)
+		{
+			int j;
+			for (i = 0; i < 3; i++)
+			{
+				for (j = 0; j < 3; j++)
+				{
+					(*m_protationmatrix)[i][j] *= m_pCurrentEntity->curstate.scale;
+				}
+			}
+		}
 
 		ConcatTransforms( viewmatrix, (*m_protationmatrix), (*m_paliastransform) );
 
@@ -599,14 +615,17 @@ void CStudioModelRenderer::StudioSetUpTransform( int trivial_accept )
 	(*m_protationmatrix)[1][3] = modelpos[1];
 	(*m_protationmatrix)[2][3] = modelpos[2];
 
-	if (m_pCurrentEntity->curstate.scale != 0)
+	if (isHardware)
 	{
-		int j;
-		for (i = 0; i < 3; i++)
+		if (m_pCurrentEntity->curstate.scale != 0)
 		{
-			for (j = 0; j < 3; j++)
+			int j;
+			for (i = 0; i < 3; i++)
 			{
-				(*m_protationmatrix)[i][j] *= m_pCurrentEntity->curstate.scale;
+				for (j = 0; j < 3; j++)
+				{
+					(*m_protationmatrix)[i][j] *= m_pCurrentEntity->curstate.scale;
+				}
 			}
 		}
 	}
@@ -821,6 +840,20 @@ float CStudioModelRenderer::StudioEstimateFrame( mstudioseqdesc_t *pseqdesc )
 	return f;
 }
 
+void CStudioModelRenderer::StudioGetUnscaledRotationMatrix(float out[3][4])
+{
+	MatrixCopy( (*m_protationmatrix), out );
+
+	const float scale = m_pCurrentEntity->curstate.scale;
+	if (scale != 0.0f && scale != 1.0f)
+	{
+		const float invScale = 1.0f / scale;
+		for (int i = 0; i < 3; i++)
+			for (int j = 0; j < 3; j++)
+				out[i][j] *= invScale;
+	}
+}
+
 /*
 ====================
 StudioSetupBones
@@ -829,6 +862,9 @@ StudioSetupBones
 */
 void CStudioModelRenderer::StudioSetupBones()
 {
+	float lightRotationMatrix[3][4];
+	StudioGetUnscaledRotationMatrix(lightRotationMatrix);
+
 	int i, j;
 	double f;
 
@@ -992,15 +1028,14 @@ void CStudioModelRenderer::StudioSetupBones()
 				}
 
 				ConcatTransforms( (*m_protationmatrix), bonematrix, (*m_pbonetransform)[i] );
-
-				// MatrixCopy should be faster...
-				//ConcatTransforms( (*m_protationmatrix), bonematrix, (*m_plighttransform)[i] );
-				MatrixCopy( (*m_pbonetransform)[i], (*m_plighttransform)[i] );
+				MatrixCopy( (*m_pbonetransform)[i], m_rgAttachTransform[i] );
+				ConcatTransforms( lightRotationMatrix, bonematrix, (*m_plighttransform)[i] );
 			}
 			else
 			{
 				ConcatTransforms( (*m_paliastransform), bonematrix, (*m_pbonetransform)[i] );
-				ConcatTransforms( (*m_protationmatrix), bonematrix, (*m_plighttransform)[i] );
+				ConcatTransforms( (*m_protationmatrix), bonematrix, m_rgAttachTransform[i] );
+				ConcatTransforms( lightRotationMatrix, bonematrix, (*m_plighttransform)[i] );
 			}
 
 			// Apply client-side effects to the transformation matrix
@@ -1009,6 +1044,7 @@ void CStudioModelRenderer::StudioSetupBones()
 		else 
 		{
 			ConcatTransforms( (*m_pbonetransform)[pbones[i].parent], bonematrix, (*m_pbonetransform)[i] );
+			ConcatTransforms( m_rgAttachTransform[pbones[i].parent], bonematrix, m_rgAttachTransform[i] );
 			ConcatTransforms( (*m_plighttransform)[pbones[i].parent], bonematrix, (*m_plighttransform)[i] );
 		}
 	}
@@ -1034,6 +1070,7 @@ void CStudioModelRenderer::StudioSaveBones()
 		strcpy( m_nCachedBoneNames[i], pbones[i].name );
 		MatrixCopy( (*m_pbonetransform)[i], m_rgCachedBoneTransform[i] );
 		MatrixCopy( (*m_plighttransform)[i], m_rgCachedLightTransform[i] );
+		MatrixCopy( m_rgAttachTransform[i], m_rgCachedAttachTransform[i] );
 	}
 }
 
@@ -1055,6 +1092,8 @@ void CStudioModelRenderer::StudioMergeBones( model_t *m_pSubModel )
 	static float pos[MAXSTUDIOBONES][3];
 	float bonematrix[3][4];
 	static vec4_t q[MAXSTUDIOBONES];
+	float lightRotationMatrix[3][4];
+	StudioGetUnscaledRotationMatrix(lightRotationMatrix);
 
 	if( m_pCurrentEntity->curstate.sequence >=  m_pStudioHeader->numseq )
 	{
@@ -1083,6 +1122,7 @@ void CStudioModelRenderer::StudioMergeBones( model_t *m_pSubModel )
 			{
 				MatrixCopy( m_rgCachedBoneTransform[j], (*m_pbonetransform)[i] );
 				MatrixCopy( m_rgCachedLightTransform[j], (*m_plighttransform)[i] );
+				MatrixCopy( m_rgCachedAttachTransform[j], m_rgAttachTransform[i] );
 				break;
 			}
 		}
@@ -1099,15 +1139,14 @@ void CStudioModelRenderer::StudioMergeBones( model_t *m_pSubModel )
 				if( IEngineStudio.IsHardware() )
 				{
 					ConcatTransforms( (*m_protationmatrix), bonematrix, (*m_pbonetransform)[i] );
-
-					// MatrixCopy should be faster...
-					//ConcatTransforms( (*m_protationmatrix), bonematrix, (*m_plighttransform)[i] );
-					MatrixCopy( (*m_pbonetransform)[i], (*m_plighttransform)[i] );
+					MatrixCopy( (*m_pbonetransform)[i], m_rgAttachTransform[i] );
+					ConcatTransforms( lightRotationMatrix, bonematrix, (*m_plighttransform)[i] );
 				}
 				else
 				{
 					ConcatTransforms( (*m_paliastransform), bonematrix, (*m_pbonetransform)[i] );
-					ConcatTransforms( (*m_protationmatrix), bonematrix, (*m_plighttransform)[i] );
+					ConcatTransforms( (*m_protationmatrix), bonematrix, m_rgAttachTransform[i] );
+					ConcatTransforms( lightRotationMatrix, bonematrix, (*m_plighttransform)[i] );
 				}
 
 				// Apply client-side effects to the transformation matrix
@@ -1116,6 +1155,7 @@ void CStudioModelRenderer::StudioMergeBones( model_t *m_pSubModel )
 			else 
 			{
 				ConcatTransforms( (*m_pbonetransform)[pbones[i].parent], bonematrix, (*m_pbonetransform)[i] );
+				ConcatTransforms( m_rgAttachTransform[pbones[i].parent], bonematrix, m_rgAttachTransform[i] );
 				ConcatTransforms( (*m_plighttransform)[pbones[i].parent], bonematrix, (*m_plighttransform)[i] );
 			}
 		}
@@ -1154,7 +1194,7 @@ int CStudioModelRenderer::StudioDrawModel( int flags )
 		m_nCachedFrameCount = m_nFrameCount;
 	}
 
-	if (m_pCurrentEntity->curstate.renderfx == kRenderFxClampMinScale && strcmp(m_pCurrentEntity->model->name, "models/player.mdl") == 0)
+	if (m_pCurrentEntity->curstate.renderfx == kRenderFxClampMinScale && strcmp(m_pCurrentEntity->model->name, gHUD.PlayerModel()) == 0)
 	{
 		if (CanRenderReflections() && !b_PlayerMarkerParsed)
 		{
@@ -1422,7 +1462,7 @@ void CStudioModelRenderer::StudioEstimateGait( entity_state_t *pplayer )
 	}
 	else
 	{
-		m_pPlayerInfo->gaityaw = ( atan2( est_velocity[1], est_velocity[0] ) * 180.0f / M_PI_F );
+		m_pPlayerInfo->gaityaw = ( std::atan2( est_velocity[1], est_velocity[0] ) * 180.0f / M_PI_F );
 		if( m_pPlayerInfo->gaityaw > 180.0f )
 			m_pPlayerInfo->gaityaw = 180.0f;
 		if( m_pPlayerInfo->gaityaw < -180.0f )
@@ -1559,7 +1599,10 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 	if( m_nPlayerIndex < 0 || m_nPlayerIndex >= gEngfuncs.GetMaxClients() )
 		return 0;
 
+	const float devValue = m_pCvarDeveloper->value;
+	m_pCvarDeveloper->value = 0;
 	m_pRenderModel = IEngineStudio.SetupPlayerModel( m_nPlayerIndex );
+	m_pCvarDeveloper->value = devValue;
 	if( m_pRenderModel == NULL )
 		return 0;
 
@@ -1675,6 +1718,8 @@ int CStudioModelRenderer::StudioDrawPlayer( int flags, entity_state_t *pplayer )
 	return 1;
 }
 
+void SetBlowTorchAttachment(cl_entity_t* pEntity);
+
 /*
 ====================
 StudioCalcAttachments
@@ -1697,13 +1742,15 @@ void CStudioModelRenderer::StudioCalcAttachments()
 
 	for( i = 0; i < m_pStudioHeader->numattachments; i++ )
 	{
-		VectorTransform( pattachment[i].org, (*m_plighttransform)[pattachment[i].bone], m_pCurrentEntity->attachment[i] );
+		VectorTransform( pattachment[i].org, m_rgAttachTransform[pattachment[i].bone], m_pCurrentEntity->attachment[i] );
 
 		if(m_pCurrentEntity == gEngfuncs.GetViewModel() && NeedAdjustViewmodelAdjustments())
 		{
 			StudioAdjustViewmodelAttachments(m_pCurrentEntity->attachment[i]);
 		}
 	}
+
+	SetBlowTorchAttachment(m_pCurrentEntity);
 }
 
 bool CStudioModelRenderer::NeedAdjustViewmodelAdjustments()
@@ -1735,7 +1782,7 @@ float CStudioModelRenderer::EffectiveViewmodelFOV()
 void CStudioModelRenderer::StudioAdjustViewmodelAttachments(Vector &vOrigin)
 {
 	const float effectiveVMFOV = EffectiveViewmodelFOV();
-	const float factor = tanf(g_flRenderFOV * M_PI / 360.0f) / tanf(effectiveVMFOV * M_PI / 360.0f);
+	const float factor = tanf(g_flRenderFOV * M_PI_F / 360.0f) / tanf(effectiveVMFOV * M_PI_F / 360.0f);
 
 	Vector tmp = vOrigin - g_vViewOrigin;
 	Vector vTransformed(DotProduct(g_vViewRight, tmp),
@@ -2197,7 +2244,7 @@ void CStudioModelRenderer::HandlePlayerModel(entity_state_t *pplayer, alight_t& 
 		m_pCurrentEntity->curstate.body = 255;
 	}
 
-	if( !( m_pCvarDeveloper->value == 0 && gEngfuncs.GetMaxClients() == 1 ) && ( m_pRenderModel == m_pCurrentEntity->model ) )
+	if( gEngfuncs.GetMaxClients() != 1 && ( m_pRenderModel == m_pCurrentEntity->model ) )
 	{
 		m_pCurrentEntity->curstate.body = 1; // force helmet
 	}

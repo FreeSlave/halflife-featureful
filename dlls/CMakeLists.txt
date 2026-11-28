@@ -56,6 +56,7 @@ set (SVDLL_SOURCES
 	animating.cpp
 	animation.cpp
 	apache.cpp
+	archer.cpp
 	barnacle.cpp
 	barney.cpp
 	bigmomma.cpp
@@ -184,6 +185,7 @@ set (SVDLL_SOURCES
 	sporelauncher.cpp
 	squadmonster.cpp
 	squeakgrenade.cpp
+	stukabat.cpp
 	subs.cpp
 	talkmonster.cpp
 	teamplay_gamerules.cpp
@@ -198,10 +200,12 @@ set (SVDLL_SOURCES
 	vehicle.cpp
 	visuals.cpp
 	visuals_utils.cpp
+	voice_gamemgr.cpp
 	voltigore.cpp
 	warpball.cpp
 	weapons.cpp
 	weapons_shared.cpp
+	weapon_carry_categories.cpp
 	weapon_tools.cpp
 	world.cpp
 	xen.cpp
@@ -223,6 +227,7 @@ set (SVDLL_SOURCES
 	../game_shared/schema_weapons.cpp
 	../game_shared/sound_channel.cpp
 	../game_shared/soundscripts.cpp
+	../game_shared/string_set.cpp
 	../game_shared/studio_getters.cpp
 	../game_shared/visual_object.cpp
 	../game_shared/unicode.cpp
@@ -244,14 +249,6 @@ if(MSVC)
 		hl.def)
 endif()
 
-if(USE_VOICEMGR)
-	set(SVDLL_SOURCES
-		${SVDLL_SOURCES}
-		voice_gamemgr.cpp)
-else()
-	add_definitions(-DNO_VOICEGAMEMGR)
-endif()
-
 add_library (${SVDLL_LIBRARY} SHARED ${SVDLL_SOURCES})
 target_link_libraries(${SVDLL_LIBRARY} vcs_info)
 
@@ -270,8 +267,6 @@ endif()
 
 set_target_postfix_with_name(${SVDLL_LIBRARY} ${SVDLL_NAME})
 
-set_property(TARGET ${SVDLL_LIBRARY} PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-
 if(HAVE_LTO)
 	set_property(TARGET ${SVDLL_LIBRARY} PROPERTY INTERPROCEDURAL_OPTIMIZATION TRUE)
 endif()
@@ -284,7 +279,13 @@ install(TARGETS ${SVDLL_LIBRARY}
 		WORLD_READ WORLD_EXECUTE)
 
 if(CMAKE_BUILD_TYPE MATCHES "Release" AND NOT WIN32)
+	if(APPLE)
+		# Apple strip treats -s as a symbol list file, -x keeps exported symbols
+		set(STRIP_FLAGS -x)
+	else()
+		set(STRIP_FLAGS -s)
+	endif()
 	add_custom_command(TARGET ${SVDLL_LIBRARY}
 			POST_BUILD DEPENDS ${SVDLL_LIBRARY}
-			COMMAND ${CMAKE_STRIP} -s $<TARGET_FILE:${SVDLL_LIBRARY}>)
+			COMMAND ${CMAKE_STRIP} ${STRIP_FLAGS} $<TARGET_FILE:${SVDLL_LIBRARY}>)
 endif()

@@ -29,27 +29,6 @@ struct CheckMeleeAttackParams
 	float dot = 0.7f;
 };
 
-struct TraceHullAttackParams
-{
-	float distance = 70.0f;
-	optional<float> height;
-	Vector punchAngle{};
-	float knockForward = 0.0f;
-	float knockRight = 0.0f;
-	float knockUp = 0.0f;
-	bool knockPlayerOnly = false;
-	bool skipAllies = false;
-	bool useAimVectors = true;
-	bool allowRetry = true;
-	DamageInfo damageInfo{0.0f, DMG_SLASH};
-	bool spawnBlood = false;
-	optional<Vector> bloodOrigin;
-	float verticalDistance = 0.0f;
-
-	const char* hitSoundScript = nullptr;
-	const char* missSoundScript = nullptr;
-};
-
 struct LeapAttackStartParams
 {
 	int animationEvent{-1};
@@ -59,7 +38,7 @@ struct LeapAttackStartParams
 
 struct LeapAttackJumpParams
 {
-	float maxJumpDistance{650.0f};
+	float maxJumpSpeed{650.0f};
 	float maxJumpHeight{120.0f};
 	float delay{0.0f};
 };
@@ -72,6 +51,16 @@ struct LeapAttackImpactParams
 	bool allowHitOnGround{true};
 	bool slowAfter{false};
 };
+
+struct LaunchToHeightResult
+{
+	float height;
+	float gravity;
+	float time;
+	float speed;
+};
+
+LaunchToHeightResult CalcLaunchToHeight(float height);
 
 //
 // generic Monster
@@ -164,6 +153,7 @@ public:
 	
 	int m_iClass;
 	string_t m_gibModel;
+	int m_iBodyGibs; // gib model index
 
 	bool m_reverseRelationship;
 	bool m_leaping;
@@ -187,7 +177,6 @@ public:
 
 	// monster use function
 	void EXPORT MonsterUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
-	void EXPORT CorpseUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 
 	// overrideable Monster member functions
 	int BloodColor() override { return m_bloodColor; }
@@ -196,7 +185,10 @@ public:
 	virtual CFollowingMonster* MyFollowingMonsterPointer() { return NULL; }
 	virtual CTalkMonster* MyTalkMonsterPointer() { return NULL; }
 
+	virtual float CurrentLookDistance() { return m_flDistLook; }
+	virtual float CurrentFieldOfView() { return m_flFieldOfView; }
 	virtual void Look( int iDistance );// basic sight function for monsters
+	void MayPlayIdleSound();
 	virtual void RunAI();// core ai function!
 	void Listen();
 
@@ -231,7 +223,7 @@ public:
 	virtual void StartMonster();
 	virtual CBaseEntity *BestVisibleEnemy();// finds best visible enemy for attack
 	virtual bool FInViewCone( CBaseEntity *pEntity );// see if pEntity is in monster's view cone
-	virtual bool FInViewCone( Vector *pOrigin );// see if given location is in monster's view cone
+	virtual bool FInViewCone( const Vector& origin );// see if given location is in monster's view cone
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
 
 	virtual int CheckLocalMove ( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist );// check validity of a straight move through space
@@ -255,6 +247,7 @@ public:
 
 	bool FHaveSchedule();
 	bool FScheduleValid();
+	void DiscardScheduleState();
 	void ClearSchedule();
 	bool FScheduleDone();
 	void ChangeSchedule(Schedule_t *pNewSchedule , bool isSuggested = false);
@@ -398,6 +391,7 @@ public:
 	void SetLeapAttackStartFromTemplate(LeapAttackStartParams& params);
 
 	void SetLeapAttackJumpFromTemplate(LeapAttackJumpParams& params);
+	bool CanDoLeapForChase(const Vector& vecTarget);
 	void LaunchLeapAttack(const LeapAttackJumpParams& params);
 	void LaunchLeapAttack();
 
@@ -408,11 +402,11 @@ public:
 		LeapAttackTouch(pOther);
 	}
 	virtual void LeapAttackTouch(CBaseEntity* pOther);
+	virtual void RestoreTouchAfterLeapAttack();
 	//
 	// Leap attack related end
 	//
 
-	bool SetTraceHullAttackParamsFromTemplate(int eventIndex, TraceHullAttackParams& params);
 	std::pair<TraceResult, Vector> CheckTraceHullAttack(const TraceHullAttackParams& params, float height, const Vector& aimAngles);
 	CBaseEntity* PerformTraceHullAttack(const TraceHullAttackParams& params);
 	bool FacingIdeal();
@@ -457,7 +451,6 @@ public:
 	void PowerShieldTakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, DamageInfo& damageInfo);
 	TakeDamageResult TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo) override;
 	void ReactToDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo, TakeDamageResult& takeDamageResult);
-	void PainReaction(const DamageInfo& damageInfo);
 	TakeDamageResult DeadTakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo );
 
 	bool IsMoving() override { return m_movementGoal != MOVEGOAL_NONE; }
@@ -468,8 +461,6 @@ public:
 	virtual void DeathSound() { return; }
 	virtual void AlertSound() { return; }
 	virtual void IdleSound() { return; }
-	virtual PainSoundRule DefaultPainSoundRule() { return PainSoundRule{}; }
-	virtual void PainSound() { return; }
 
 	virtual void StopFollowing( bool clearSchedule, bool saySentence = true ) {}
 
@@ -499,8 +490,8 @@ public:
 	}
 
 	const char* MyNonDefaultGibModel();
-	const Visual* MyGibVisual();
-	int PrecacheMyGibModel( const char* model = nullptr );
+	Visual MyGibVisual();
+	int PrecacheMyGibModel();
 	void SetMyBloodColor( int defaultBloodColor );
 	void SetMyFieldOfView(const float defaultFieldOfView );
 
@@ -512,9 +503,13 @@ public:
 	virtual CDeadMonster* MyDeadMonsterPointer() {return nullptr;}
 
 	virtual const char* DefaultGibModel();
-	const char* GibModel();
 	virtual int DefaultGibCount();
 	int GibCount();
+	virtual const EntTemplate::GibDisposition& DefaultGibDisposition() {
+		static const EntTemplate::GibDisposition noDisposition;
+		return noDisposition;
+	}
+	const EntTemplate::GibDisposition& GibDisposition();
 
 	bool IsAlienMonster() override;
 
@@ -555,6 +550,40 @@ public:
 
 	void SendDeathNotice();
 
+	int MyJumpHull();
+	std::pair<Vector, int> CalcMonsterArchedJump(const Vector& vecTarget, float maximumHeight, float maximumDistance);
+	bool FindJumpToSpot(const Vector& vecTarget);
+	bool FindJumpToEntity(CBaseEntity* pEntity);
+	virtual bool CanJumpFreelyByDefault() { return false; }
+	bool CanJumpFreely();
+	virtual int DefaultJumpUpSequence() { return -1; }
+	virtual int DefaultJumpDownSequence() { return -1; }
+	virtual int DefaultAttackDuringJumpSequence() { return -1; }
+	virtual int DefaultJumpAnimationEvent() { return -1; }
+	int JumpAnimationEvent();
+	void SetArchedJump(const Vector& velocity);
+	void SetRightAngleJump(const Vector& velocity, const Vector& target);
+	void ResetCurrentJump();
+	void MakeCurrentJump();
+	void StartJumpFallTask();
+	void HandleJumpFallTask(const Vector* target, bool allowAttack);
+
+	virtual int DefaultChaseEnemyFailedPolicy() {
+		return CHASE_ENEMY_FAILED_FAIL;
+	}
+	int ChaseEnemyFailedPolicy();
+
+	virtual bool DefaultInterestedInCoverFromDanger() {
+		return false;
+	}
+	bool InterestedInCoverFromDanger();
+	bool ShouldCoverFromDanger();
+
+	virtual bool DefaultWantsInvestigateSounds() {
+		return false;
+	}
+	bool WantsInvestigateSounds();
+
 	float m_nextPatrolPathCheck;
 
 	// Custom hull sizes
@@ -582,7 +611,7 @@ public:
 
 	short m_gibPolicy;
 	bool m_bForceConditionsGather;
-	float m_flNextPainTime;
+	bool m_bForceTakeDamageTriggerCondition;
 	float m_equalDislikeTime;
 	string_t m_triggerOnDeath;
 
@@ -595,6 +624,16 @@ public:
 	float m_retreatSuggestionTime;
 
 	EHANDLE m_procreator;
+
+	float m_flNextJump;
+	Vector m_vecJumpVelocity;
+	Vector m_vecJumpTarget;
+	Vector m_vecFallPrevOrigin;
+	float m_fallStartTime;
+	bool m_doingRightAngleJump;
+	bool m_appliedJumpVelocity;
+
+	float m_flNextIdleTime;
 
 	const char* taskFailReason;
 };
@@ -613,20 +652,17 @@ class CDeadMonster : public CBaseMonster
 {
 public:
 	void Precache() override;
-	void SpawnHelper(int bloodColor = BLOOD_COLOR_RED, int health = 8);
+	void SpawnHelper(int bloodColor = BLOOD_COLOR_RED);
 	void MonsterInitDead() override;
 	void KeyValue( KeyValueData *pkvd ) override;
-	virtual const char* DefaultModel() {
-		return nullptr;
+	float DefaultHealth() override {
+		return 8.0f;
 	}
 	bool ShouldCollide(CBaseEntity* pOther) override;
 
 	CDeadMonster* MyDeadMonsterPointer() override {return this;}
 	virtual const char* getPos(int pose) const = 0;
 	int	m_iPose;// which sequence to display	-- temporary, don't need to save
-
-protected:
-	void SpawnHelper(const char* defaultModel, int bloodColor = BLOOD_COLOR_RED, int health = 8);
 };
 
 #endif // BASEMONSTER_H

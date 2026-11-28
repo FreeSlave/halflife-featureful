@@ -144,6 +144,8 @@ public:
 
 	short m_makeBlockerMoveAway;
 
+	bool m_changeRenderMode;
+
 	bool m_childIsValid;
 };
 
@@ -186,6 +188,7 @@ TYPEDESCRIPTION	CMonsterMaker::m_SaveData[] =
 	DEFINE_FIELD( CMonsterMaker, m_positionToFaceTo, FIELD_STRING ),
 	DEFINE_FIELD( CMonsterMaker, m_triggerOnDeathNotice, FIELD_STRING ),
 	DEFINE_FIELD( CMonsterMaker, m_makeBlockerMoveAway, FIELD_SHORT ),
+	DEFINE_FIELD( CMonsterMaker, m_changeRenderMode, FIELD_BOOLEAN ),
 };
 
 IMPLEMENT_SAVERESTORE( CMonsterMaker, CBaseMonster )
@@ -322,6 +325,11 @@ void CMonsterMaker::KeyValue( KeyValueData *pkvd )
 		m_makeBlockerMoveAway = (short)atoi( pkvd->szValue );
 		pkvd->fHandled = true;
 	}
+	else if( FStrEq( pkvd->szKeyName, "change_rendermode" ) )
+	{
+		m_changeRenderMode = atoi( pkvd->szValue ) != 0;
+		pkvd->fHandled = true;
+	}
 	else if ( pkvd->szKeyName[0] == '#' )
 	{
 		if (m_childKeyCount < MAX_CHILD_KEYS)
@@ -410,7 +418,13 @@ void CMonsterMaker::Activate()
 		g_errorCollector.AddFormattedDeprecation("%s: (at %g, %g, %g) has spawnflag %d. This will be removed/replaced in future. Use 'Face to' (face_position) parameter instead.",
 												 STRING(pev->classname), pev->origin.x, pev->origin.y, pev->origin.z, SF_MONSTERMAKER_ALIGN_TO_PLAYER);
 	}
-	CBaseMonster::Activate();
+	if (pev->impulse != 0)
+	{
+		g_errorCollector.AddFormattedDeprecation("%s: (at %g, %g, %g) has 'Warp at monster's...' parameter defined. This parameter will be removed in future. Use 'position' property of warpball template instead.",
+												 STRING(pev->classname), pev->origin.x, pev->origin.y, pev->origin.z);
+	}
+	// don't call base Activate as it will also precache some entity template resource that are intended for the monster and are already precached
+	//CBaseMonster::Activate();
 }
 
 bool CMonsterMaker::CheckMonsterClassname()
@@ -836,6 +850,14 @@ CBaseEntity* CMonsterMaker::SpawnMonster(const Vector &placePosition, const Vect
 		pevCreate->targetname = pev->netname;
 	}
 
+	if (m_changeRenderMode)
+	{
+		pevCreate->rendermode = pev->rendermode;
+		pevCreate->renderamt = pev->renderamt;
+		pevCreate->rendercolor = pev->rendercolor;
+		pevCreate->renderfx = pev->renderfx;
+	}
+
 	m_cLiveChildren++;// count this monster
 	if (m_cNumMonsters > 0)
 		m_cNumMonsters--;
@@ -971,7 +993,7 @@ std::pair<int, float> CMonsterMaker::MakeMonster()
 				}
 				else
 				{
-					vecWarpPosition = g_modFeatures.warpball_at_monster_center ? createdEntity->Center() : createdEntity->pev->origin;
+					vecWarpPosition = createdEntity->Center();
 				}
 			}
 			else if (pev->impulse < 0)
@@ -1005,7 +1027,7 @@ std::pair<int, float> CMonsterMaker::MakeMonster()
 				}
 				else
 				{
-					vecWarpPosition = g_modFeatures.warpball_at_monster_center ? placePosition + (realMinHullSize + realMaxHullSize) * 0.5f : placePosition;
+					vecWarpPosition = placePosition + (realMinHullSize + realMaxHullSize) * 0.5f;
 				}
 			}
 			else if (pev->impulse < 0)

@@ -3,7 +3,6 @@
 #include	"cbase.h"
 #include	"combat.h"
 #include	"global_models.h"
-#include	"talkmonster.h"
 #include	"soundent.h"
 #include	"decals.h"
 #include	"hgrunt.h"
@@ -27,7 +26,8 @@ class CRGrunt : public CHGrunt
 public:
 	void Spawn() override;
 	void Precache() override;
-	bool IsEnabledInMod() override { return g_modFeatures.IsMonsterEnabled("robogrunt"); }
+	const char* DefaultModel() override { return "models/rgrunt.mdl"; }
+	float DefaultHealth() override { return GetSkillValue("hgrunt_health"); }
 	int DefaultClassify() override { return CLASS_MACHINE; }
 	const char* DefaultDisplayName() override { return "Robo Grunt"; }
 	const char* ReverseRelationshipModel() override { return "models/rgruntf.mdl"; }
@@ -37,8 +37,9 @@ public:
 	void EXPORT Spark();
 	void EXPORT Explode();
 
-	void PlayUseSentence() override;
-	void PlayUnUseSentence() override;
+	bool PlayUseSentence() override;
+	bool PlayUnUseSentence() override;
+	bool PlayFriendlyFireComplaint() override;
 
 	void DeathSound() override;
 	void PainSound() override;
@@ -69,6 +70,7 @@ public:
 
 	static const NamedSoundScript useSoundScript;
 	static const NamedSoundScript unuseSoundScript;
+	static const NamedSoundScript friendlyFireComplaintSoundScript;
 
 protected:
 	static const char *pRoboSentences[HGRUNT_SENT_COUNT];
@@ -143,6 +145,12 @@ const NamedSoundScript CRGrunt::unuseSoundScript = {
 	"RGrunt.UnUse"
 };
 
+const NamedSoundScript CRGrunt::friendlyFireComplaintSoundScript = {
+	CHAN_VOICE,
+	{},
+	"RGrunt.FriendlyFireComplaint"
+};
+
 const char* CRGrunt::SentenceByNumber(int sentence)
 {
 	return pRoboSentences[sentence];
@@ -150,7 +158,7 @@ const char* CRGrunt::SentenceByNumber(int sentence)
 
 void CRGrunt::Spawn()
 {
-	SpawnHelper("models/rgrunt.mdl", GetSkillValue("hgrunt_health"), DONT_BLEED);
+	SpawnHelper(DONT_BLEED);
 	if( pev->weapons == 0 )
 	{
 		pev->weapons = HGRUNT_9MMAR | HGRUNT_HANDGRENADE;
@@ -168,15 +176,14 @@ void CRGrunt::Spawn()
 	UpdateClipSizeForWeapon(m_cClipSize);
 	m_cAmmoLoaded = m_cClipSize;
 
-	CTalkMonster::g_talkWaitTime = 0;
-
+	ResetTalkWaitTime();
 	FollowingMonsterInit();
 }
 
 void CRGrunt::Precache()
 {
-	PrecacheMyModel("models/rgrunt.mdl");
-	PrecacheMyGibModel(DefaultGibModel());
+	PrecacheEntityResources();
+
 	RegisterAndPrecacheSoundScript(NPC::swishSoundScript);
 
 	PrecacheEquipmentDrop();
@@ -195,6 +202,7 @@ void CRGrunt::Precache()
 
 	RegisterAndPrecacheSoundScript(useSoundScript);
 	RegisterAndPrecacheSoundScript(unuseSoundScript);
+	RegisterAndPrecacheSoundScript(friendlyFireComplaintSoundScript);
 
 	m_voicePitch = 115;
 
@@ -202,16 +210,19 @@ void CRGrunt::Precache()
 	m_iShotgunShell = PRECACHE_MODEL( "models/shotgunshell.mdl" );
 }
 
-void CRGrunt::PlayUseSentence()
+bool CRGrunt::PlayUseSentence()
 {
-	if (EmitSoundScript(useSoundScript))
-		JustSpoke();
+	return PlaySpokenSoundScript(useSoundScript);
 }
 
-void CRGrunt::PlayUnUseSentence()
+bool CRGrunt::PlayUnUseSentence()
 {
-	if (EmitSoundScript(unuseSoundScript))
-		JustSpoke();
+	return PlaySpokenSoundScript(unuseSoundScript);
+}
+
+bool CRGrunt::PlayFriendlyFireComplaint()
+{
+	return PlaySpokenSoundScript(friendlyFireComplaintSoundScript);
 }
 
 void CRGrunt::DeathSound()
@@ -350,7 +361,15 @@ void CRGrunt::Explode()
 		UTIL_DecalTrace( &tr, DECAL_SCORCH2 );
 	}
 
-	CGib::SpawnRandomGibs( pev, GibCount(), GibModel(), MyGibVisual() );
+	const EntTemplate::GibDisposition& gibDisposition = GibDisposition();
+	if (gibDisposition.empty())
+	{
+		CGib::SpawnRandomGibs( pev, GibCount(), MyGibVisual() );
+	}
+	else
+	{
+		CGib::SpawnGibsByDisposition(pev, MyGibVisual(), gibDisposition);
+	}
 
 	SetThink( &CBaseEntity::SUB_Remove );
 	pev->nextthink = gpGlobals->time;
