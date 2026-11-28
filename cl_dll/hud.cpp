@@ -144,6 +144,7 @@ ClientFeatures::ClientFeatures()
 	nvgstyle.configurable = true;
 	weapon_sparks.enabled_by_default = true;
 	weapon_wallpuff.enabled_by_default = true;
+	weapon_watersplash.enabled_by_default = true;
 }
 
 static cvar_t* CVAR_CREATE_INTVALUE(const char* name, int value, int flags)
