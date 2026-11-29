@@ -4582,10 +4582,13 @@ void CBasePlayer::SelectItem( const char *pstr )
 
 	for( int i = 0; i < MAX_WEAPONS; i++ )
 	{
-		pItem = m_rgpPlayerWeapons[i];
+		CBasePlayerWeapon *pCandidate = m_rgpPlayerWeapons[i];
 
-		if( pItem && FClassnameIs( pItem->pev, pstr ) )
+		if( pCandidate && FClassnameIs( pCandidate->pev, pstr ) )
+		{
+			pItem = pCandidate;
 			break;
+		}
 	}
 
 	if( !pItem || !pItem->CanDeploy() )
