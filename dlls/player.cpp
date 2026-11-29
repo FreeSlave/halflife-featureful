@@ -2594,23 +2594,28 @@ void CBasePlayer::UpdateStatusBar()
 				}
 			}
 		}
+	}
 
-		if (!showMonsterInfo)
+	if (showMonsterInfo)
+	{
+		return;
+	}
+
+	if (pEntity)
+	{
+		if (pEntity->IsPlayer())
 		{
-			if( pEntity->IsPlayer() )
+			newSBarState[SBAR_ID_TARGETNAME] = ENTINDEX( pEntity->edict() );
+			strcpy( sbuf1, "1 %p1\n2 Health: %i2%%\n3 Armor: %i3%%" );
+
+			// allies and medics get to see the targets health
+			if( g_pGameRules->PlayerRelationship( this, pEntity ) == GR_TEAMMATE )
 			{
-				newSBarState[SBAR_ID_TARGETNAME] = ENTINDEX( pEntity->edict() );
-				strcpy( sbuf1, "1 %p1\n2 Health: %i2%%\n3 Armor: %i3%%" );
-
-				// allies and medics get to see the targets health
-				if( g_pGameRules->PlayerRelationship( this, pEntity ) == GR_TEAMMATE )
-				{
-					newSBarState[SBAR_ID_TARGETHEALTH] = (int)( 100 * ( pEntity->pev->health / pEntity->pev->max_health ) );
-					newSBarState[SBAR_ID_TARGETARMOR] = (int)pEntity->pev->armorvalue; //No need to get it % based since 100 it's the max.
-				}
-
-				m_flStatusBarDisappearDelay = gpGlobals->time + 1.0f;
+				newSBarState[SBAR_ID_TARGETHEALTH] = (int)( 100 * ( pEntity->pev->health / pEntity->pev->max_health ) );
+				newSBarState[SBAR_ID_TARGETARMOR] = (int)pEntity->pev->armorvalue; //No need to get it % based since 100 it's the max.
 			}
+
+			m_flStatusBarDisappearDelay = gpGlobals->time + 1.0f;
 		}
 	}
 	else
@@ -2624,11 +2629,7 @@ void CBasePlayer::UpdateStatusBar()
 		}
 	}
 
-	if (showMonsterInfo)
-	{
-		return;
-	}
-	else if (m_lastSeenEntityIndex >= 0)
+	if (m_lastSeenEntityIndex >= 0)
 	{
 		if (m_lastSeenTime + MONSTERINFO_LINGER_TIME <= gpGlobals->time)
 		{
