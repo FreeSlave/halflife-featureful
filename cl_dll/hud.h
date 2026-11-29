@@ -469,6 +469,8 @@ protected:
 
 	// an array of colors...one color for each line
 	float *m_pflNameColors[MAX_STATUSBAR_LINES];
+
+	cvar_t* hudcenter_id;
 };
 
 struct extra_player_info_t
