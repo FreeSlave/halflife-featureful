@@ -6764,9 +6764,10 @@ void CBasePlayer::DropPlayerItem( const char* pszItemName )
 	for( int i = 0; i < MAX_WEAPONS; i++ )
 	{
 		CBasePlayerWeapon *pWeapon = m_rgpPlayerWeapons[i];
-		// if we land here with a valid pWeapon pointer, that's because we found the
-		// item we want to drop and hit a BREAK;  pWeapon is the item.
-		if( pWeapon && ((pszItemName && !strcmp( pszItemName, STRING( pWeapon->pev->classname ) )) || pWeapon == m_pActiveItem) )
+		if (!pWeapon)
+			continue;
+
+		if (pszItemName ? FClassnameIs(pWeapon->pev, pszItemName) : pWeapon == m_pActiveItem)
 		{
 			DropPlayerItemImpl(pWeapon);
 			return;// we're done, so stop searching with the FOR loop.
