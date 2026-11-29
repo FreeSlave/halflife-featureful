@@ -76,6 +76,9 @@ IMPLEMENT_SAVERESTORE( CGenericMonster, CBaseMonster )
 //=========================================================
 int CGenericMonster::DefaultClassify()
 {
+	if (!FStringNull(pev->model) && FStrEq(STRING(pev->model), "models/med_crategibs.mdl"))
+		return CLASS_NONE;
+
 	return CLASS_PLAYER_ALLY;
 }
 
