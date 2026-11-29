@@ -21,8 +21,11 @@
 
 WeaponInfo& AccessWeaponInfo(int id)
 {
-	// TODO: protect against out of bounds access?
 	static WeaponInfo arr[MAX_WEAPONS] = {};
+	static WeaponInfo invalidInfo = {};
+
+	if (id < 0 || id >= MAX_WEAPONS)
+		return invalidInfo;
 	return arr[id];
 }
 

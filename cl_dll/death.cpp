@@ -180,6 +180,11 @@ int CHudDeathNotice::MsgFunc_DeathMsg( const char *pszName, int iSize, void *pbu
 	int killer = READ_BYTE();
 	int victim = READ_BYTE();
 
+	if (killer < 0 || killer > MAX_PLAYERS)
+		return 0;
+	if ((signed char)victim != -1 && ( victim < 0 || victim > MAX_PLAYERS ))
+		return 0;
+
 	char killedwith[32];
 	strcpy( killedwith, "d_" );
 	strcatEnsureTermination( killedwith, READ_STRING() );

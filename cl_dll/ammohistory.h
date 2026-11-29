@@ -47,7 +47,7 @@ public:
 ///// WEAPON /////
 	std::uint64_t iOldWeaponBits;
 
-	WEAPON *GetWeapon( int iId ) { return &rgWeapons[iId]; }
+	WEAPON *GetWeapon( int iId ) { return (iId >= 0 && iId < MAX_WEAPONS) ? &rgWeapons[iId] : nullptr; }
 	void AddWeapon( WEAPON *wp );
 
 	void PickupWeapon( WEAPON *wp )
@@ -69,7 +69,14 @@ public:
 		}
 	}
 
-	WEAPON* GetWeaponSlot( int slot, int pos ) { return rgSlots[slot][pos]; }
+	WEAPON* GetWeaponSlot( int slot, int pos )
+	{
+		if (slot >= WEAPON_SLOTS_HARDLIMIT || slot < 0)
+			return nullptr;
+		if (pos > MAX_WEAPON_POSITIONS || pos < 0)
+			return nullptr;
+		return rgSlots[slot][pos];
+	}
 
 	void LoadWeaponSprites( WEAPON* wp );
 	void LoadAllWeaponSprites();
@@ -82,7 +89,11 @@ public:
 ///// AMMO /////
 	AMMO GetAmmo( int iId ) { return iId; }
 
-	void SetAmmo( int iId, int iCount ) { riAmmo[ iId ] = iCount;	}
+	void SetAmmo( int iId, int iCount )
+	{
+		if (iId >= 0 && iId < MAX_AMMO_TYPES)
+			riAmmo[iId] = iCount;
+	}
 
 	int CountAmmo( int iId );
 

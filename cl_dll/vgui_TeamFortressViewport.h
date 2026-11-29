@@ -516,7 +516,6 @@ private:
 
 	//  Command Menu Team buttons
 	CommandButton *m_pTeamButtons[6];
-	CommandButton *m_pDisguiseButtons[5];
 	BuildButton   *m_pBuildButtons[3];
 	BuildButton   *m_pBuildActiveButtons[3];
 

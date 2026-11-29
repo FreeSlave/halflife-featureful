@@ -45,6 +45,8 @@
 
 #include "input_mouse.h"
 
+#include "clamp.h"
+
 void IgnoreNextMouseDelta();
 
 class CCommandMenu;
@@ -1887,6 +1889,8 @@ int TeamFortressViewport::MsgFunc_TeamNames( const char *pszName, int iSize, voi
 
 	m_iNumberOfTeams = READ_BYTE();
 
+	m_iNumberOfTeams = clamp(m_iNumberOfTeams, 0, 4);
+
 	for( int i = 0; i < m_iNumberOfTeams; i++ )
 	{
 		int teamNum = i + 1;
@@ -1896,14 +1900,6 @@ int TeamFortressViewport::MsgFunc_TeamNames( const char *pszName, int iSize, voi
 		// Set the team name buttons
 		if( m_pTeamButtons[i] )
 			m_pTeamButtons[i]->setText( m_sTeamNames[teamNum] );
-
-		// range check this value...m_pDisguiseButtons[5];
-		if( teamNum < 5 )
-		{
-			// Set the disguise buttons
-			if( m_pDisguiseButtons[teamNum] )
-				m_pDisguiseButtons[teamNum]->setText( m_sTeamNames[teamNum] );
-		}
 	}
 
 	// Update the Team Menu
