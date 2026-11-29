@@ -7,10 +7,6 @@ bookToC: false
 
 Allows to request a monster to play a schedule from a limited set of schedules. The schedule is a list of tasks the monster performs as part of its AI.
 
-{{% hint warning %}}
-Currently monsters don't keep their schedules between save-loads. So the monster will forget the schedule set via `scripted_schedule` on the reload.
-{{% /hint %}}
-
 {{% hint info %}}
 `scripted_schedule` is just a suggestion. The monster might delay playing the schedule and it can be interrupted by the monster's AI conditions.
 {{% /hint %}}
