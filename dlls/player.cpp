@@ -5607,7 +5607,7 @@ static void SendDataInChunksToClient(edict_t* client, const std::string& str, in
 	char chunk[121];
 	const char* cstr = str.c_str();
 	size_t offset = 0;
-	while (offset <= str.size())
+	do
 	{
 		strncpy(chunk, cstr + offset, sizeof(chunk)-1);
 		chunk[sizeof(chunk)-1] = '\0';
@@ -5618,6 +5618,7 @@ static void SendDataInChunksToClient(edict_t* client, const std::string& str, in
 			WRITE_STRING( chunk );
 		MESSAGE_END();
 	}
+	while (offset < str.size());
 }
 
 static void SendParseErrorsToClient(edict_t* client, const std::string& str)
