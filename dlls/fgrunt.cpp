@@ -1990,6 +1990,7 @@ const char* CHFGrunt::DefaultSentenceGroup(int group)
 	 * Disabling for now.
 	*/
 	//case TLK_NOSHOOT: return "FG_SCARED";
+	case TLK_NOSHOOT: return "FG_NOSHOOT";
 	case TLK_HELLO: return "FG_HELLO";
 
 	/* Note: cure sentences are different from other talk monsters.
