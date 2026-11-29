@@ -112,6 +112,12 @@ float READ_FLOAT()
 		int l;
 	} dat;
 
+	if( giRead + 4 > giSize )
+	{
+		giBadRead = 1;
+		return -1;
+	}
+
 	dat.b[0] = gpBuf[giRead];
 	dat.b[1] = gpBuf[giRead + 1];
 	dat.b[2] = gpBuf[giRead + 2];
