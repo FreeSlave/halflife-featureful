@@ -150,6 +150,38 @@ char* ConvertCRtoNL( char *str )
 	return str;
 }
 
+static void FormatTextMessage( char* dst, int dstSize, const char* fmt, const char* const args[4] )
+{
+	if( dstSize <= 0 )
+		return;
+
+	int out = 0;
+	int argIndex = 0;
+	const int last = dstSize - 1;
+
+	for( const char* p = fmt; *p && out < last; ++p )
+	{
+		if( *p == '%' && p[1] == 's' )
+		{
+			const char* arg = argIndex < 4 ? args[argIndex] : "";
+			++argIndex;
+			++p;
+			while( *arg && out < last )
+				dst[out++] = *arg++;
+		}
+		else if( *p == '%' && p[1] == '%' )
+		{
+			dst[out++] = '%';
+			++p;
+			}
+		else
+		{
+			dst[out++] = *p;
+		}
+	}
+	dst[out] = '\0';
+}
+
 // Message handler for text messages
 // displays a string, looking them up from the titles.txt file, which can be localised
 // parameters:
@@ -181,6 +213,7 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 	}
 
 	char *psz = szBuf[5];
+	const char* const textArgs[4] = { szBuf[1], szBuf[2], szBuf[3], szBuf[4] };
 
 	if( gViewPort && !gViewPort->AllowedToPrintText() )
 		return 1;
@@ -188,20 +221,20 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 	switch( msg_dest )
 	{
 	case HUD_PRINTCENTER:
-		safe_snprintf( psz, MSG_BUF_SIZE, szBuf[0], szBuf[1], szBuf[2], szBuf[3], szBuf[4] );
+		FormatTextMessage( psz, MSG_BUF_SIZE, szBuf[0], textArgs );
 		CenterPrint( ConvertCRtoNL( psz ) );
 		break;
 	case HUD_PRINTNOTIFY:
 		psz[0] = 1;  // mark this message to go into the notify buffer
-		safe_snprintf( psz + 1, MSG_BUF_SIZE - 1, szBuf[0], szBuf[1], szBuf[2], szBuf[3], szBuf[4] );
+		FormatTextMessage( psz + 1, MSG_BUF_SIZE - 1, szBuf[0], textArgs );
 		ConsolePrint( ConvertCRtoNL( psz ) );
 		break;
 	case HUD_PRINTTALK:
-		safe_snprintf( psz, MSG_BUF_SIZE, szBuf[0], szBuf[1], szBuf[2], szBuf[3], szBuf[4] );
+		FormatTextMessage( psz, MSG_BUF_SIZE, szBuf[0], textArgs );
 		gHUD.m_SayText.SayTextPrint( ConvertCRtoNL( psz ), MSG_BUF_SIZE );
 		break;
 	case HUD_PRINTCONSOLE:
-		safe_snprintf( psz, MSG_BUF_SIZE, szBuf[0], szBuf[1], szBuf[2], szBuf[3], szBuf[4] );
+		FormatTextMessage( psz, MSG_BUF_SIZE, szBuf[0], textArgs );
 		ConsolePrint( ConvertCRtoNL( psz ) );
 		break;
 	}
