@@ -1594,7 +1594,7 @@ void CTalkMonster::TrySmellTalk()
 
 int CTalkMonster::IRelationship( CBaseEntity *pTarget )
 {
-	if( pTarget->IsPlayer() )
+	if( pTarget && pTarget->IsPlayer() )
 	{
 		if (m_fStartSuspicious)
 			return R_DL;

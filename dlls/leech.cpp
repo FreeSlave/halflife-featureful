@@ -276,7 +276,7 @@ void CLeech::SwitchLeechState()
 
 int CLeech::IRelationship( CBaseEntity *pTarget )
 {
-	if( pTarget->IsPlayer() && Classify() == DefaultClassify() )
+	if( pTarget && pTarget->IsPlayer() && Classify() == DefaultClassify() )
 		return R_DL;
 	return CBaseMonster::IRelationship( pTarget );
 }

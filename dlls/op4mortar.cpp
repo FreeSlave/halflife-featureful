@@ -469,7 +469,7 @@ int	COp4Mortar::IRelationship( CBaseEntity* pTarget )
 {
 	if (m_iClass == 0)
 	{
-		if (pTarget->IsPlayer())
+		if (pTarget && pTarget->IsPlayer())
 			return R_HT;
 		else
 			return R_NO;

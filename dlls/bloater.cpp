@@ -383,7 +383,7 @@ int CFloater::DefaultClassify()
 
 int CFloater::IRelationship( CBaseEntity *pTarget )
 {
-	if( !IsProvoked() && pTarget->IsPlayer() )
+	if( !IsProvoked() && pTarget && pTarget->IsPlayer() )
 		return R_NO;
 	return CBaseMonster::IRelationship( pTarget );
 }
