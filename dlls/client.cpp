@@ -788,7 +788,7 @@ void ClientCommand( edict_t *pEntity )
 				}
 				else
 				{
-					ClientPrint(&pEntity->v, HUD_PRINTCONSOLE, "\"teleport_to\": couldn't find entity \"%s\" to teleport to\n", targetname);
+					ClientPrint(&pEntity->v, HUD_PRINTCONSOLE, UTIL_VarArgs("\"teleport_to\": couldn't find entity \"%s\" to teleport to\n", targetname));
 					return;
 				}
 			}
