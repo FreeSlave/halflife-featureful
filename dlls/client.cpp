@@ -784,7 +784,10 @@ void ClientCommand( edict_t *pEntity )
 				CBaseEntity* pFound = UTIL_FindEntityByTargetname(nullptr, targetname);
 				if (pFound)
 				{
-					pos = pFound->pev->origin;
+					if (pFound->IsBrushModel())
+						pos = pFound->Center();
+					else
+						pos = pFound->pev->origin;
 				}
 				else
 				{
