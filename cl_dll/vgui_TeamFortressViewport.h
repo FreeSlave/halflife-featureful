@@ -577,14 +577,14 @@ public:
 	CCommandMenu *CreateSubMenu( CommandButton *pButton, CCommandMenu *pParentMenu, int iYOffset, int iXOffset = 0 );
 
 	// Data Handlers
-	int GetValidClasses(int iTeam) { return m_iValidClasses[iTeam]; };
-	int GetNumberOfTeams() { return m_iNumberOfTeams; };
-	int GetIsFeigning() { return m_iIsFeigning; };
-	int GetIsSettingDetpack() { return m_iIsSettingDetpack; };
-	int GetBuildState() { return m_iBuildState; };
-	int IsRandomPC() { return m_iRandomPC; };
-	char *GetTeamName( int iTeam ) { return m_sTeamNames[iTeam]; };
-	int GetAllowSpectators() { return m_iAllowSpectators; };
+	int GetValidClasses(int iTeam) { return m_iValidClasses[iTeam]; }
+	int GetNumberOfTeams() { return m_iNumberOfTeams; }
+	int GetIsFeigning() { return m_iIsFeigning; }
+	int GetIsSettingDetpack() { return m_iIsSettingDetpack; }
+	int GetBuildState() { return m_iBuildState; }
+	int IsRandomPC() { return m_iRandomPC; }
+	const char *GetTeamName( int iTeam ) { return m_sTeamNames[iTeam]; }
+	int GetAllowSpectators() { return m_iAllowSpectators; }
 
 	// Message Handlers
 	int MsgFunc_ValClass(const char *pszName, int iSize, void *pbuf );

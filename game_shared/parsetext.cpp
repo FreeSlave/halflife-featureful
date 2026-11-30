@@ -49,7 +49,7 @@ void ConsumeLineSignificantOnly(const char *text, int& i, const int length)
 	if (origi != i)
 	{
 		int newi = i;
-		while(text[newi-1] == ' ' && newi-1 >= origi)
+		while(newi-1 >= origi && text[newi-1] == ' ')
 		{
 			newi--;
 		}
