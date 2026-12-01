@@ -1367,8 +1367,9 @@ public:
 	void UpdateOnRemove() override;
 
 private:
-	CLaser *m_pLaser;
+	EHANDLE m_hLaser;
 	float m_laserTime;
+	bool m_checkedLaser;
 };
 
 LINK_ENTITY_TO_CLASS( func_tanklaser, CFuncTankLaser )
@@ -1376,8 +1377,9 @@ LINK_ENTITY_TO_CLASS( func_tanklaser_of, CFuncTankLaser )
 
 TYPEDESCRIPTION	CFuncTankLaser::m_SaveData[] =
 {
-	DEFINE_FIELD( CFuncTankLaser, m_pLaser, FIELD_CLASSPTR ),
+	DEFINE_FIELD( CFuncTankLaser, m_hLaser, FIELD_EHANDLE ),
 	DEFINE_FIELD( CFuncTankLaser, m_laserTime, FIELD_TIME ),
+	DEFINE_FIELD( CFuncTankLaser, m_checkedLaser, FIELD_BOOLEAN ),
 };
 
 IMPLEMENT_SAVERESTORE( CFuncTankLaser, CFuncTank )
@@ -1386,15 +1388,20 @@ void CFuncTankLaser::Activate()
 {
 	CFuncTank::Activate();
 
-	if( !GetLaser() )
+	bool checkedLaserBefore = m_checkedLaser;
+	CLaser* pLaser = GetLaser();
+	if (!pLaser)
 	{
-		UTIL_Remove( this );
-		ALERT( at_error, "Laser tank with no env_laser!\n" );
+		if (!checkedLaserBefore)
+		{
+			UTIL_Remove( this );
+			ALERT( at_error, "Laser tank with no env_laser!\n" );
+		}
 	}
 	else
 	{
 		ClearBits(pev->flags, FL_ALWAYSTHINK);
-		m_pLaser->TurnOff();
+		pLaser->TurnOff();
 	}
 }
 
@@ -1414,32 +1421,38 @@ CLaser *CFuncTankLaser::GetLaser()
 	if (FBitSet(pev->flags, FL_KILLME))
 		return NULL;
 
-	if( m_pLaser )
-		return m_pLaser;
+	if (m_checkedLaser)
+	{
+		CLaser* pLaser = m_hLaser.Entity<CLaser>();
+		if (pLaser)
+			return pLaser;
+	}
 
-	edict_t	*pentLaser;
+	// don't try finding the laser again if it was deleted
+	m_checkedLaser = true;
 
-	pentLaser = FIND_ENTITY_BY_TARGETNAME( NULL, STRING( pev->message ) );
+	edict_t	*pentLaser = FIND_ENTITY_BY_TARGETNAME( NULL, STRING( pev->message ) );
 	while( !FNullEnt( pentLaser ) )
 	{
 		// Found the landmark
 		if( FClassnameIs( pentLaser, "env_laser" ) )
 		{
-			m_pLaser = (CLaser *)CBaseEntity::Instance( pentLaser );
-			break;
+			m_hLaser = CBaseEntity::Instance( pentLaser );
+			return m_hLaser.Entity<CLaser>();
 		}
 		else
 			pentLaser = FIND_ENTITY_BY_TARGETNAME( pentLaser, STRING( pev->message ) );
 	}
 
-	return m_pLaser;
+	return nullptr;
 }
 
 void CFuncTankLaser::TankSpecialThink()
 {
-	if( m_pLaser && (gpGlobals->time > m_laserTime) && m_pLaser->IsOn() ) {
+	CLaser* pLaser = m_hLaser.Entity<CLaser>();
+	if (pLaser && (gpGlobals->time > m_laserTime) && pLaser->IsOn()) {
 		ClearBits(pev->flags, FL_ALWAYSTHINK);
-		m_pLaser->TurnOff();
+		pLaser->TurnOff();
 	}
 }
 
@@ -1447,7 +1460,8 @@ void CFuncTankLaser::Fire( const Vector &barrelEnd, const Vector &forward, CBase
 {
 	TraceResult tr;
 
-	if( m_fireLast != 0 && GetLaser() )
+	CLaser* pLaser = GetLaser();
+	if( m_fireLast != 0 && pLaser )
 	{
 		// TankTrace needs gpGlobals->v_up, etc.
 		UTIL_MakeAimVectors( pev->angles );
@@ -1457,16 +1471,16 @@ void CFuncTankLaser::Fire( const Vector &barrelEnd, const Vector &forward, CBase
 		{
 			for( int i = 0; i < bulletCount && HaveBullets(); i++ )
 			{
-				m_pLaser->pev->origin = barrelEnd;
+				pLaser->pev->origin = barrelEnd;
 				TankTrace( barrelEnd, forward, gTankSpread[m_spread], tr );
 
 				m_laserTime = gpGlobals->time;
-				m_pLaser->TurnOn();
+				pLaser->TurnOn();
 				if (pev->solid != SOLID_NOT)
 					SetBits(pev->flags, FL_ALWAYSTHINK);
-				m_pLaser->pev->dmgtime = gpGlobals->time - 1.0f;
-				m_pLaser->FireAtPoint( tr, pAttacker->pev );
-				m_pLaser->pev->nextthink = 0;
+				pLaser->pev->dmgtime = gpGlobals->time - 1.0f;
+				pLaser->FireAtPoint( tr, pAttacker->pev );
+				pLaser->pev->nextthink = 0;
 				RemoveBullet();
 			}
 			CFuncTank::Fire( barrelEnd, forward, pAttacker );
@@ -1480,14 +1494,15 @@ void CFuncTankLaser::Fire( const Vector &barrelEnd, const Vector &forward, CBase
 
 void CFuncTankLaser::StopFire()
 {
-	if( m_pLaser )
-		m_pLaser->TurnOff();
+	CLaser* pLaser = m_hLaser.Entity<CLaser>();
+	if (pLaser)
+		pLaser->TurnOff();
 }
 
 void CFuncTankLaser::UpdateOnRemove()
 {
 	CFuncTank::UpdateOnRemove();
-	m_pLaser = NULL;
+	m_hLaser = 0;
 }
 
 class CFuncTankRocket : public CFuncTank
