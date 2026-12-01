@@ -659,6 +659,11 @@ Run Weapon firing code on client
 */
 void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cmd, double time, unsigned int random_seed )
 {
+	auto isValidAmmoType = [](int ammoType)
+	{
+		return ammoType >= 0 && ammoType < MAX_AMMO_TYPES;
+	};
+
 	int i;
 	int buttonsChanged;
 	CBasePlayerWeapon *pCurrent;
@@ -719,8 +724,11 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		pCurrent->m_iSecondaryAmmoType = (int)from->client.vuser3[2];
 		pCurrent->m_iPrimaryAmmoType = (int)from->client.vuser4[0];
-		player.m_rgAmmo[pCurrent->m_iPrimaryAmmoType] = (int)from->client.vuser4[1];
-		player.m_rgAmmo[pCurrent->m_iSecondaryAmmoType] = (int)from->client.vuser4[2];
+
+		if (isValidAmmoType(pCurrent->m_iPrimaryAmmoType))
+			player.m_rgAmmo[pCurrent->m_iPrimaryAmmoType] = (int)from->client.vuser4[1];
+		if (isValidAmmoType(pCurrent->m_iSecondaryAmmoType))
+			player.m_rgAmmo[pCurrent->m_iSecondaryAmmoType] = (int)from->client.vuser4[2];
 
 		pCurrent->SetWeaponData(*pfrom);
 	}
@@ -871,8 +879,10 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		to->client.vuser3[2] = pCurrent->m_iSecondaryAmmoType;
 		to->client.vuser4[0] = pCurrent->m_iPrimaryAmmoType;
-		to->client.vuser4[1] = player.m_rgAmmo[pCurrent->m_iPrimaryAmmoType];
-		to->client.vuser4[2] = player.m_rgAmmo[pCurrent->m_iSecondaryAmmoType];
+		if (isValidAmmoType(pCurrent->m_iPrimaryAmmoType))
+			to->client.vuser4[1] = player.m_rgAmmo[pCurrent->m_iPrimaryAmmoType];
+		if (isValidAmmoType(pCurrent->m_iSecondaryAmmoType))
+			to->client.vuser4[2] = player.m_rgAmmo[pCurrent->m_iSecondaryAmmoType];
 
 		pCurrent->GetWeaponData(*pto);
 
