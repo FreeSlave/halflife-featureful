@@ -1291,7 +1291,7 @@ void CConfigurableWeapon::PerformWeaponFire(bool altMode)
 
 	const auto fireType = fire.fireType.Get(altMode);
 	int ammoPerFire = fire.ammoPerFire.Get(altMode);
-	if (!params.toolIcon.empty())
+	if (!params.toolIcon.empty() && params.toolIndex >= 0 && params.toolIndex < MAX_TOOL_WEAPONS)
 	{
 		if (m_pPlayer->m_UseToolAmmoCosts[params.toolIndex] > 0)
 		{

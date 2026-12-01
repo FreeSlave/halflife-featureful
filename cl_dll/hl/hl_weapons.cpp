@@ -155,6 +155,10 @@ int __MsgFunc_WeaponTool(const char* pszName, int iSize, void* pbuf)
 	BEGIN_READ( pbuf, iSize );
 	int id = READ_BYTE();
 	int toolIndex = READ_BYTE();
+
+	if (toolIndex >= MAX_TOOL_WEAPONS)
+		return 1;
+
 	AccessWeaponInfo(id).params.toolIndex = toolIndex;
 	InitToolWeaponSprite(id);
 	return 1;
