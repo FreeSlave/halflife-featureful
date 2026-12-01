@@ -141,6 +141,10 @@
 [
 	globalname(string) : "Global Entity Name"
 ]
+@BaseClass = MoveWith
+[
+	movewith(target_destination) : "Moves with" 
+]
 
 @BaseClass = CustomObjectHint
 [
@@ -779,7 +783,7 @@
 	]
 ]
 
-@BaseClass base(Targetname, Angles) size(-8 -8 -8, 8 8 8) = gibshooterbase
+@BaseClass base(Targetname, Angles, MoveWith) size(-8 -8 -8, 8 8 8) = gibshooterbase
 [
 	m_iGibs(integer) : "Number of Gibs" : 3
 
@@ -823,7 +827,7 @@
 	pattern(string) : "Custom Appearance" : : "Use a string of letters to provide a custom light style. The property allows you to enter a string of letters from a to z, representing brightness. If you entered 'abcdefghihgfedcba' then the light would go from bright to dim and back again and then repeat. Complicating things, to use this feature, you must name the light. However, if you then use a trigger to activate it, then it will behave as a normal light."
 ]
 
-@BaseClass base(Targetname, Global) = Breakable
+@BaseClass base(Targetname, Global, MoveWith) = Breakable
 [
 	target(target_destination) : "Target on break"
 	whenhit(string) : "Trigger when hit (locus = position)"
@@ -1127,7 +1131,7 @@
 	]
 ]
 
-@BaseClass base(Appearflags, Targetname, Global, RenderFields, DoorBase, Angles, SoundRadius, BaseLockable, StartStopable, OpenClosable, CustomObjectHint, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling) = Door
+@BaseClass base(Appearflags, Targetname, Global, RenderFields, DoorBase, Angles, MoveWith, SoundRadius, BaseLockable, StartStopable, OpenClosable, CustomObjectHint, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling) = Door
 [
 	netname(string) : "Fire on Close" : : "Fire when door has been closed"
 	message(string) : "Fire on Open" : : "Fire when door has been opened. SoHL compatible"
@@ -1170,7 +1174,7 @@
 	]
 ]
 
-@BaseClass base(Targetname, Global, Target, RenderFields, Angles) = BaseTank
+@BaseClass base(Targetname, Global, Target, RenderFields, Angles, MoveWith) = BaseTank
 [
 	spawnflags(flags) =
 	[
@@ -1292,7 +1296,7 @@
 	speed(integer) : "Move/Rotate speed" : 0
 ]
 
-@BaseClass base(Target, Targetname) = Trigger
+@BaseClass base(Target, Targetname, MoveWith) = Trigger
 [
 	killtarget(target_destination) : "Kill target"
 	master(string) : "Master"
@@ -1555,7 +1559,7 @@
 	]
 ]
 
-@PointClass iconsprite("sprites/ambient_generic.spr") base(AmbientBase, AmbientPlayFrom, AmbientDetails) = ambient_generic : "Universal Ambient" []
+@PointClass iconsprite("sprites/ambient_generic.spr") base(AmbientBase, AmbientPlayFrom, AmbientDetails, MoveWith) = ambient_generic : "Universal Ambient" []
 
 @BaseClass = AmbientRandomWavs
 [
@@ -1565,7 +1569,7 @@
 	noise3(sound) : "WAV Name 4"
 ]
 
-@PointClass iconsprite("sprites/ambient_generic.spr") base(AmbientBase, AmbientRandomWavs, AmbientPlayFrom, AmbientDetails) = ambient_random : "Universal Ambient playing a random sound" []
+@PointClass iconsprite("sprites/ambient_generic.spr") base(AmbientBase, AmbientRandomWavs, AmbientPlayFrom, AmbientDetails, MoveWith) = ambient_random : "Universal Ambient playing a random sound" []
 
 //
 // ammo
@@ -2791,7 +2795,7 @@
 	rendercolor(color255) : "FX Color (R G B)" : "255 220 15"
 ]
 
-@PointClass sprite() base(Targetname, RenderFields, Angles) size(-4 -4 -4, 4 4 4) = env_sprite : "Sprite Effect"
+@PointClass sprite() base(Targetname, RenderFields, Angles, MoveWith) size(-4 -4 -4, 4 4 4) = env_sprite : "Sprite Effect"
 [
 	framerate(string) : "Framerate" : "10.0"
 	model(sprite) : "Sprite Name" : "sprites/glow01.spr"
@@ -3184,7 +3188,7 @@
 	target_on_locked(target_destination) : "Target on locked" : : "Trigger if used when locked"
 ]
 
-@SolidClass base(Targetname, Global, Targetx, RenderFields, Angles, ButtonBase, FuncButtonBase, EntityTemplate, ZHLT) = func_button : "Button" []
+@SolidClass base(Targetname, Global, Targetx, MoveWith, RenderFields, Angles, ButtonBase, FuncButtonBase, EntityTemplate, ZHLT) = func_button : "Button" []
 
 @BaseClass = FuncConveyorBase
 [
@@ -3245,9 +3249,9 @@
 	]
 ]
 
-@SolidClass base(Recharger, EntityTemplate, RenderFields, CustomObjectHint, ZHLT) = func_healthcharger: "Wall health recharger" []
+@SolidClass base(Recharger, EntityTemplate, MoveWith, RenderFields, CustomObjectHint, ZHLT) = func_healthcharger: "Wall health recharger" []
 
-@SolidClass base(Targetname, RenderFields, ZHLT) = func_illusionary : "Fake Wall/Light"
+@SolidClass base(Targetname, MoveWith, RenderFields, ZHLT) = func_illusionary : "Fake Wall/Light"
 [
 	spawnflags(flags) =
 	[
@@ -3268,7 +3272,7 @@
 	]
 ]
 
-@SolidClass base(Targetname) = func_ladder : "Ladder"
+@SolidClass base(Targetname, MoveWith) = func_ladder : "Ladder"
 [
 	spawnflags(flags) =
 	[
@@ -3305,7 +3309,7 @@
 	dmg(integer) : "Damage inflicted when blocked" : 0
 ]
 
-@SolidClass base(Appearflags, Targetname, Global, RenderFields, Angles, FuncPendulumBase, ZHLT) = func_pendulum : "Swings back and forth"
+@SolidClass base(Appearflags, Targetname, MoveWith, Global, RenderFields, Angles, FuncPendulumBase, ZHLT) = func_pendulum : "Swings back and forth"
 [
 	spawnflags(flags) =
 	[
@@ -3324,7 +3328,7 @@
 	speed(integer) : "Speed" : 50
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, FuncPlatBase, PlatSounds, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_plat : "Elevator"
+@SolidClass base(Targetname, MoveWith, Global, RenderFields, FuncPlatBase, PlatSounds, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_plat : "Elevator"
 [
 	spawnflags(Flags) =
 	[
@@ -3339,7 +3343,7 @@
 	rotation(integer) : "Spin amount" : 0
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, FuncPlatRotBase, PlatSounds, Angles, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_platrot : "Moving Rotating platform"
+@SolidClass base(Targetname, MoveWith, Global, RenderFields, FuncPlatRotBase, PlatSounds, Angles, StartStopable, OpenClosable, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_platrot : "Moving Rotating platform"
 [
 	spawnflags(Flags) =
 	[
@@ -3373,7 +3377,7 @@
 	]
 ]
 
-@SolidClass base(Recharger, EntityTemplate, RenderFields, CustomObjectHint, ZHLT) = func_recharge: "Battery recharger" []
+@SolidClass base(Recharger, MoveWith, EntityTemplate, RenderFields, CustomObjectHint, ZHLT) = func_recharge: "Battery recharger" []
 
 @BaseClass = FuncRotButtonBase
 [
@@ -3401,7 +3405,7 @@
 	distance(integer) : "Distance (deg)" : 90
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, Angles, ButtonBase, FuncRotButtonBase, ZHLT) = func_rot_button : "RotatingButton"
+@SolidClass base(Targetname, Global, RenderFields, Angles, ButtonBase, FuncRotButtonBase, MoveWith, ZHLT) = func_rot_button : "RotatingButton"
 [
 	spawnflags(flags) =
 	[
@@ -3455,7 +3459,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, Angles, FuncRotatingBase, ZHLT) = func_rotating : "Rotating Object" []
+@SolidClass base(Targetname, MoveWith, Global, RenderFields, Angles, FuncRotatingBase, ZHLT) = func_rotating : "Rotating Object" []
 
 @SolidClass base(BaseTank, ZHLT) = func_tank : "Brush Gun Turret"
 [
@@ -3564,7 +3568,7 @@
 	touch_proxy_name(string) : "Touch proxy targetname" : : "The name of the proxy entity at the train's origin to touch triggers"
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, FuncTrackTrainBase, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_tracktrain : "Track Train"
+@SolidClass base(Targetname, MoveWith, Global, RenderFields, FuncTrackTrainBase, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_tracktrain : "Track Train"
 [
 	_minlight(string) : "Minimum light level"
 ]
@@ -3618,7 +3622,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Global, RenderFields, BaseTrain, FuncTrainBase, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_train : "Moving platform" []
+@SolidClass base(Targetname, MoveWith, Global, RenderFields, BaseTrain, FuncTrainBase, SoundRadius, CollisionWithCorpses, InstantGibCorpses, TinyCreaturesHandling, ZHLT) = func_train : "Moving platform" []
 
 @BaseClass = FuncVehicleBase
 [
@@ -3673,7 +3677,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Global, Appearflags, RenderFields, ZHLT) = func_wall : "Wall"
+@SolidClass base(Targetname, MoveWith, Global, Appearflags, RenderFields, ZHLT) = func_wall : "Wall"
 [
 	spawnflags(flags) =
 	[
@@ -4724,7 +4728,7 @@
 	returnspeed(integer) : "Auto-return speed" : 0
 ]
 
-@SolidClass base(Targetname, Global, Target, Angles, RenderFields, MomentaryRotButtonBase, CustomObjectHint, ZHLT) = momentary_rot_button : "Direct wheel control"
+@SolidClass base(Targetname, Global, Target, MoveWith, Angles, RenderFields, MomentaryRotButtonBase, CustomObjectHint, ZHLT) = momentary_rot_button : "Direct wheel control"
 [
 	spawnflags(flags) =
 	[
@@ -9672,7 +9676,7 @@
 	]
 ]
 
-@SolidClass base(Targetname, Target, DamageType, GibbingPolicy) = trigger_hurt : "Trigger player hurt"
+@SolidClass base(Targetname, MoveWith, Target, DamageType, GibbingPolicy) = trigger_hurt : "Trigger player hurt"
 [
 	spawnflags(flags) =
 	[

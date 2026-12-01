@@ -805,6 +805,17 @@ public:
 
 	float m_flTouchedByJumpPad;
 	float m_flNextPainTime;
+
+	Vector ChildOffsetOrigin; //offset between child and parent origins
+	Vector ChildOffsetAngles; //offset between child and parent angles
+	Vector ChildOldAngles; //old child angles
+	Vector pParentAngles;	//temp container for save parent angles
+	Vector pParentOrigin;	//temp container for save parent origin
+	EHANDLE m_ParentHandle;
+	string_t m_ParentName;
+	void SetParent(string_t newParent);
+	void SetParent() { SetParent(m_ParentName); }
+	void ProcessChild();
 };
 
 // Ugly technique to override base member functions

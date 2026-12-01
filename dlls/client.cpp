@@ -1041,6 +1041,23 @@ void ServerActivate( edict_t *pEdictList, int edictCount, int clientMax )
 	// Every call to ServerActivate should be matched by a call to ServerDeactivate
 	g_serveractive = 1;
 
+	// Activate can change the entity's position (e.g. func_train), which is important for parenting system, so do a separate loop before Activate loop
+	for( i = 0; i < edictCount; i++ )
+	{
+		if (pEdictList[i].free)
+			continue;
+
+		if ((i > 0 && i <= clientMax) || !pEdictList[i].pvPrivateData)
+			continue;
+
+		pClass = CBaseEntity::Instance( &pEdictList[i] );
+		if (pClass && !FBitSet(pClass->pev->flags, FL_DORMANT))
+		{
+			if (pClass->m_ParentHandle == 0)
+				pClass->SetParent();
+		}
+	}
+
 	// Clients have not been initialized yet
 	for( i = 0; i < edictCount; i++ )
 	{
@@ -1145,6 +1162,28 @@ void StartFrame()
 
 	if( g_fGameOver )
 		return;
+
+	{
+		edict_t *pEdict = g_engfuncs.pfnPEntityOfEntIndex(1);
+
+		if (pEdict)
+		{
+			for (int i = 1; i < gpGlobals->maxEntities; i++, pEdict++)
+			{
+				if (pEdict->free)
+					continue;
+
+				CBaseEntity *pEntity = CBaseEntity::OwnInstance(pEdict);
+				if (!pEntity)
+					continue;
+
+				if (pEntity->m_ParentHandle == 0)
+					continue;
+
+				pEntity->ProcessChild();
+			}
+		}
+	}
 
 	gpGlobals->teamplay = teamplay.value;
 	g_ulFrameCount++;

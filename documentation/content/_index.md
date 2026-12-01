@@ -12,6 +12,7 @@ Read how to [base the mod on Featureful SDK]({{< ref "getting-started" >}}).
 
 * All Opposing Force monsters and weapons are implemented, as well as other opfor-specific entities (excluding CTF-related). Some Sven Co-op monsters are included as well.
 * Some of Spirit of Half-Life features merged into the codebase, e.g. the [locus system]({{< ref locus-system >}}).
+* [Move with]({{< ref movewith >}}) system.
 * Model-based [health]({{< ref item_healthcharger >}}) and [HEV]({{< ref item_recharge >}}) chargers and [eye scanner]({{< ref item_eyescanner >}}) from PS2 version of Half-Life are implemented.
 * Introduced many new entities and additional parameters for standard Half-Life entities. Timers, trigger randomizers. Alternatives to `multisource` that can be used as [master entities]({{< ref master-entities >}}). Useful properties for [monstermaker]({{< ref monstermaker >}}), [scripted_sequence]({{< ref scripted_sequence >}}) and [scripted_sentence]({{< ref scripted_sentence >}}).
 * Precise configuration of some [behavior aspects and properties of monsters]({{< ref "monsters#new-common-features" >}}).

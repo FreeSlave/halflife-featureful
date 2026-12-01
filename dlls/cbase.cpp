@@ -807,6 +807,12 @@ TYPEDESCRIPTION	CBaseEntity::m_SaveData[] =
 
 	DEFINE_FIELD( CBaseEntity, m_flTouchedByJumpPad, FIELD_TIME ),
 	DEFINE_FIELD( CBaseEntity, m_flNextPainTime, FIELD_TIME ),
+
+	DEFINE_FIELD(CBaseEntity, ChildOffsetOrigin, FIELD_VECTOR),
+	DEFINE_FIELD(CBaseEntity, ChildOldAngles, FIELD_VECTOR),
+	DEFINE_FIELD(CBaseEntity, ChildOffsetAngles, FIELD_VECTOR),
+	DEFINE_FIELD(CBaseEntity, m_ParentHandle, FIELD_EHANDLE),
+	DEFINE_FIELD(CBaseEntity, m_ParentName, FIELD_STRING),
 };
 
 void CBaseEntity::KeyValue(KeyValueData* pkvd)
@@ -819,6 +825,9 @@ void CBaseEntity::KeyValue(KeyValueData* pkvd)
 		pkvd->fHandled = true;
 	} else if (FStrEq(pkvd->szKeyName, "displayname")) {
 		m_displayName = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = true;
+	} if (FStrEq(pkvd->szKeyName, "parent") || FStrEq(pkvd->szKeyName, "movewith")) {
+		m_ParentName = ALLOC_STRING(pkvd->szValue);
 		pkvd->fHandled = true;
 	} else {
 		pkvd->fHandled = false;
@@ -3054,6 +3063,77 @@ void CBaseEntity::CheckDetonationOnTouch(bool& shouldDetonate, CBaseEntity* pOth
 			break;
 		}
 	}
+}
+
+void CBaseEntity::SetParent(string_t newParent)
+{
+	if (FStringNull(newParent)) return;
+
+	CBaseEntity* pParent = UTIL_FindEntityByTargetname(NULL, STRING(newParent));
+
+	if (pParent == 0)
+	{
+		if (!FStringNull(pev->targetname))
+			ALERT(at_warning, "Not found parent for %s with name %s\n", STRING(pev->classname), STRING(pev->targetname));
+		else
+			ALERT(at_warning, "Not found parent for %s\n", STRING(pev->classname));
+		return;
+	}
+
+	if (pParent == this)
+	{
+		if (pev->targetname)
+			ALERT(at_error, "%s with name %s is parent to itself\n", STRING(pev->classname), STRING(pev->targetname));
+		else
+			ALERT(at_error, "%s is parent to itself\n", STRING(pev->classname));
+		return;
+	}
+
+	m_ParentHandle = pParent;
+
+	//calculate offeset between child and parent coordinates
+	pParentOrigin = pParent->pev->origin;
+	ChildOffsetOrigin = pev->origin - pParentOrigin;
+
+	//calculate offset between child and parent angles
+	pParentAngles = pParent->pev->angles;
+	ChildOffsetAngles = pev->angles - pParentAngles;
+	ChildOldAngles = pev->angles;
+}
+
+void CBaseEntity::ProcessChild()
+{
+	CBaseEntity* pParent = m_ParentHandle;
+
+	if (!pParent)
+		return;
+
+	pParentOrigin = pParent->pev->origin;
+	pParentAngles = pParent->pev->angles;
+
+	Vector forward, right, up;
+	UTIL_MakeVectorsPrivate(pParentAngles, forward, right, up);
+
+	if (pParent->pev->flags & FL_MONSTER)
+		pev->origin = pParentOrigin + (forward * ChildOffsetOrigin.x) + (right * ChildOffsetOrigin.y) + (up * ChildOffsetOrigin.z);
+	else
+		pev->origin = pParentOrigin + (forward * ChildOffsetOrigin.x) + (-right * ChildOffsetOrigin.y) + (up * ChildOffsetOrigin.z);
+
+	float movetime = gpGlobals->frametime;
+	const float thinktime = pParent->pev->nextthink;
+	if (thinktime < pParent->pev->ltime + movetime)
+		movetime = Q_max(thinktime - pParent->pev->ltime, 0.0f);
+
+	pev->origin += pParent->pev->velocity * movetime;
+	//ALERT(at_console, "%s: %g, %g, %g\n", STRING(pev->classname), pev->origin.x, pev->origin.y, pev->origin.z);
+
+	UTIL_SetOrigin(pev, pev->origin);
+	if (ChildOldAngles != pev->angles)
+	{
+		ChildOffsetAngles = pev->angles - pParentAngles;
+	}
+	pev->angles = (pParentAngles + ChildOffsetAngles);
+	ChildOldAngles = pev->angles;
 }
 
 bool FilterEntity(CBaseEntity* pEntity, const EntityFilter& filter, CBaseEntity* pInitiator)
