@@ -3425,7 +3425,7 @@
 @BaseClass = FuncRotatingBase
 [
 	speed(integer)	: "Rotation Speed" : 0
-	volume(integer) : "Volume (10 = loudest)" : 10
+	Volume(integer) : "Volume (10 = loudest)" : 10
 	fanfriction(integer) : "Friction (0 - 100%)" : 20
 	sounds(choices) : "Fan Sounds" : 0 =
 	[
