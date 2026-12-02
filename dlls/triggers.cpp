@@ -1178,7 +1178,7 @@ void PlayCDTrack( int iTrack )
 {
 	if( iTrack < -1 || iTrack > 30 )
 	{
-		ALERT( at_console, "TriggerCDAudio - Track %d out of range\n" );
+		ALERT( at_console, "TriggerCDAudio - Track %d out of range\n", iTrack );
 		return;
 	}
 
@@ -6501,8 +6501,11 @@ void CTriggerCommand::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 
 	if (pev->netname)
 	{
-		sprintf( szCommand, "%s\n", STRING(pev->netname) );
-		SERVER_COMMAND( szCommand );
+		int result = safe_snprintf( szCommand, sizeof(szCommand), "%s\n", STRING(pev->netname) );
+		if (result < sizeof(szCommand))
+			SERVER_COMMAND(szCommand);
+		else
+			ALERT(at_error, "%s: command length overflow\n", STRING(pev->classname));
 	}
 }
 #endif
