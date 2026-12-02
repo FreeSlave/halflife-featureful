@@ -3713,7 +3713,7 @@ float CTriggerChangeValue::OperateFloat(int operation, float oldFloat, float sou
 		break;
 	case ACTION_MOD:
 		if ((int)sourceFloat != 0)
-			return (int)oldFloat / (int)sourceFloat;
+			return (int)oldFloat % (int)sourceFloat;
 		else
 			error = TCV_ERROR_DIV_BY_ZERO;
 		break;
