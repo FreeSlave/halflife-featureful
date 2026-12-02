@@ -1796,14 +1796,17 @@ int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, 
 
 		//UTIL_ParticleEffect( pev->origin, g_vecZero, 255, 25 );
 
-		if( !WALK_MOVE( ENT( pev ), flYaw, stepSize, WALKMOVE_CHECKONLY ) )
+		TraceResult trm;
+		TRACE_MONSTER_HULL(edict(), vecStart, vecEnd, true, edict(), &trm);
+
+		if (trm.fStartSolid || trm.flFraction < 1.0f)
 		{
 			// can't take the next step, fail!
 			if( pflDist != NULL )
 			{
 				*pflDist = flStep;
 			}
-			if( pTarget && pTarget->edict() == gpGlobals->trace_ent )
+			if( pTarget && pTarget->edict() == trm.pHit )
 			{
 				// if this step hits target ent, the move is legal.
 				iReturn = LOCALMOVE_VALID;
@@ -2762,7 +2765,15 @@ void CBaseMonster::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, f
 
 	float flTotal = m_flGroundSpeed * pev->framerate * flInterval;
 	float flStep;
-	while( flTotal > 0.001f )
+
+	Vector velocity = m_Route[m_iRouteIndex].vecLocation - pev->origin;
+	velocity.z = 0.0f;
+	velocity.NormalizeInPlace();
+	velocity *= m_flGroundSpeed;
+
+	pev->velocity = velocity;
+
+	/*while( flTotal > 0.001f )
 	{
 		// don't walk more than 16 units or stairs stop working
 		flStep = Q_min( 16.0f, flTotal );
@@ -2781,7 +2792,7 @@ void CBaseMonster::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, f
 		pev->velocity += velocity;
 
 		//TaskFail("didn't move after move execute");
-	}
+	}*/
 
 	// ALERT( at_console, "dist %f\n", m_flGroundSpeed * pev->framerate * flInterval );
 }
