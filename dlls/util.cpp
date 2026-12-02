@@ -1089,37 +1089,24 @@ void UTIL_ShowCaption(const char *messageId, int holdTime, bool radio)
 }
 				 
 extern int gmsgTextMsg, gmsgSayText;
-void UTIL_ClientPrintAll( int msg_dest, const char *msg_name, const char *param1, const char *param2, const char *param3, const char *param4 )
+void UTIL_ClientPrintAll( int msg_dest, const char *msg_name )
 {
 	MESSAGE_BEGIN( MSG_ALL, gmsgTextMsg );
 		WRITE_BYTE( msg_dest );
 		WRITE_STRING( msg_name );
-
-		if( param1 )
-			WRITE_STRING( param1 );
-		if( param2 )
-			WRITE_STRING( param2 );
-		if( param3 )
-			WRITE_STRING( param3 );
-		if( param4 )
-			WRITE_STRING( param4 );
 	MESSAGE_END();
 }
 
-void ClientPrint( entvars_t *client, int msg_dest, const char *msg_name, const char *param1, const char *param2, const char *param3, const char *param4 )
+void UTIL_CenterPrintAll( const char *msg_name )
+{
+	UTIL_ClientPrintAll( HUD_PRINTCENTER, msg_name );
+}
+
+void ClientPrint( entvars_t *client, int msg_dest, const char *msg_name )
 {
 	MESSAGE_BEGIN( MSG_ONE, gmsgTextMsg, NULL, client );
 		WRITE_BYTE( msg_dest );
 		WRITE_STRING( msg_name );
-
-		if( param1 )
-			WRITE_STRING( param1 );
-		if( param2 )
-			WRITE_STRING( param2 );
-		if( param3 )
-			WRITE_STRING( param3 );
-		if( param4 )
-			WRITE_STRING( param4 );
 	MESSAGE_END();
 }
 

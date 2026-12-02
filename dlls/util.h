@@ -377,18 +377,15 @@ extern bool			UTIL_PrecacheAmmoEntity(const char *szClassname, int& amount, Enti
 extern bool			UTIL_PrecacheMonster(const char *szClassname, bool reverseRelationship , Vector *vecMin = NULL, Vector *vecMax = NULL, EntityOverrides entityOverrides = EntityOverrides(), string_t* keys = nullptr, string_t* values = nullptr, int keyValueCount = 0);
 
 // prints a message to each client
-extern void			UTIL_ClientPrintAll( int msg_dest, const char *msg_name, const char *param1 = NULL, const char *param2 = NULL, const char *param3 = NULL, const char *param4 = NULL );
+extern void			UTIL_ClientPrintAll( int msg_dest, const char *msg_name );
 
-inline void			UTIL_CenterPrintAll( const char *msg_name, const char *param1 = NULL, const char *param2 = NULL, const char *param3 = NULL, const char *param4 = NULL ) 
-{
-	UTIL_ClientPrintAll( HUD_PRINTCENTER, msg_name, param1, param2, param3, param4 );
-}
+extern void			UTIL_CenterPrintAll( const char *msg_name );
 
 class CBasePlayerWeapon;
 class CBasePlayer;
 
 // prints messages through the HUD
-extern void ClientPrint( entvars_t *client, int msg_dest, const char *msg_name, const char *param1 = NULL, const char *param2 = NULL, const char *param3 = NULL, const char *param4 = NULL );
+extern void ClientPrint( entvars_t *client, int msg_dest, const char *msg_name );
 
 // prints a message to the HUD say (chat)
 extern void			UTIL_SayText( const char *pText, CBaseEntity *pEntity );

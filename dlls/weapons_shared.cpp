@@ -2133,7 +2133,9 @@ void CConfigurableWeapon::PrintSwitchMessage(bool prevMode)
 		const auto& str = params.altMode.printMessage.Get(prevMode);
 		if (!str.empty())
 		{
+#if !CLIENT_DLL
 			ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, str.c_str());
+#endif
 		}
 	}
 }
@@ -3581,7 +3583,9 @@ void CConfigurableWeapon::PrintToolDenyMessage()
 	if (!params.toolDenyMessage.empty() && m_toolDenyMessageTime <= gpGlobals->time)
 	{
 		m_toolDenyMessageTime = gpGlobals->time + 1.0f;
+#if !CLIENT_DLL
 		ClientPrint(m_pPlayer->pev, HUD_PRINTCENTER, params.toolDenyMessage.c_str());
+#endif
 	}
 }
 

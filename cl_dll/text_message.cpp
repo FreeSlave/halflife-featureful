@@ -133,16 +133,6 @@ const char *CHudTextMessage::LookupString( const char *msg, int *msg_dest )
 	}
 }
 
-void StripEndNewlineFromString( char *str )
-{
-	size_t s = strlen(str);
-	if (s == 0)
-		return;
-	s -= 1;
-	if( str[s] == '\n' || str[s] == '\r' )
-		str[s] = 0;
-}
-
 // converts all '\r' characters to '\n', so that the engine can deal with the properly
 // returns a pointer to str
 char* ConvertCRtoNL( char *str )
@@ -153,38 +143,6 @@ char* ConvertCRtoNL( char *str )
 	return str;
 }
 
-static void FormatTextMessage( char* dst, int dstSize, const char* fmt, const char* const args[4] )
-{
-	if( dstSize <= 0 )
-		return;
-
-	int out = 0;
-	int argIndex = 0;
-	const int last = dstSize - 1;
-
-	for( const char* p = fmt; *p && out < last; ++p )
-	{
-		if( *p == '%' && p[1] == 's' )
-		{
-			const char* arg = argIndex < 4 ? args[argIndex] : "";
-			++argIndex;
-			++p;
-			while( *arg && out < last )
-				dst[out++] = *arg++;
-		}
-		else if( *p == '%' && p[1] == '%' )
-		{
-			dst[out++] = '%';
-			++p;
-			}
-		else
-		{
-			dst[out++] = *p;
-		}
-	}
-	dst[out] = '\0';
-}
-
 #define MSG_BUF_SIZE 128
 
 // Message handler for text messages
@@ -192,32 +150,17 @@ static void FormatTextMessage( char* dst, int dstSize, const char* fmt, const ch
 // parameters:
 //   byte:   message direction  ( HUD_PRINTCONSOLE, HUD_PRINTNOTIFY, HUD_PRINTCENTER, HUD_PRINTTALK )
 //   string: message
-// optional parameters:
-//   string: message parameter 1
-//   string: message parameter 2
-//   string: message parameter 3
-//   string: message parameter 4
 // any string that starts with the character '#' is a message name, and is used to look up the real message in titles.txt
-// the next (optional) one to four strings are parameters for that string (which can also be message names if they begin with '#')
 int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
 
 	int msg_dest = READ_BYTE();
 
-	char szBuf[6][MSG_BUF_SIZE];
+	char szBuf[MSG_BUF_SIZE];
+	strncpyEnsureTermination( szBuf, LookupString( READ_STRING(), &msg_dest ) );
 
-	strncpyEnsureTermination( szBuf[0], LookupString( READ_STRING(), &msg_dest ) );
-
-	for( int i = 1; i <= 4; i++ )
-	{
-		// keep reading strings and using C format strings for subsituting the strings into the localised text string
-		strncpyEnsureTermination( szBuf[i], LookupString( READ_STRING() ) );
-		StripEndNewlineFromString( szBuf[i] ); // these strings are meant for subsitution into the main strings, so cull the automatic end newlines
-	}
-
-	char *psz = szBuf[5];
-	const char* const textArgs[4] = { szBuf[1], szBuf[2], szBuf[3], szBuf[4] };
+	char *psz = szBuf;
 
 	if( gViewPort && !gViewPort->AllowedToPrintText() )
 		return 1;
@@ -225,20 +168,20 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 	switch( msg_dest )
 	{
 	case HUD_PRINTCENTER:
-		FormatTextMessage( psz, MSG_BUF_SIZE, szBuf[0], textArgs );
 		CenterPrint( ConvertCRtoNL( psz ) );
 		break;
 	case HUD_PRINTNOTIFY:
-		psz[0] = 1;  // mark this message to go into the notify buffer
-		FormatTextMessage( psz + 1, MSG_BUF_SIZE - 1, szBuf[0], textArgs );
-		ConsolePrint( ConvertCRtoNL( psz ) );
+	{
+		char notifyBuf[MSG_BUF_SIZE + 1];
+		notifyBuf[0] = 1;  // mark this message to go into the notify buffer
+		strncpy(notifyBuf + 1, szBuf, MSG_BUF_SIZE);
+		ConsolePrint( ConvertCRtoNL( notifyBuf ) );
+	}
 		break;
 	case HUD_PRINTTALK:
-		FormatTextMessage( psz, MSG_BUF_SIZE, szBuf[0], textArgs );
 		gHUD.m_SayText.SayTextPrint( ConvertCRtoNL( psz ), MSG_BUF_SIZE );
 		break;
 	case HUD_PRINTCONSOLE:
-		FormatTextMessage( psz, MSG_BUF_SIZE, szBuf[0], textArgs );
 		ConsolePrint( ConvertCRtoNL( psz ) );
 		break;
 	}
