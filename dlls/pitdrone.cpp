@@ -262,7 +262,7 @@ public:
 	float	m_flNextSpitTime;// last time the PitDrone used the spit attack.
 	float	m_flNextHopTime;
 	int m_iInitialAmmo;
-	bool shouldAttackWithLeftClaw;
+	bool m_shouldAttackWithLeftClaw;
 
 	static const NamedSoundScript idleSoundScript;
 	static const NamedSoundScript alertSoundScript;
@@ -287,6 +287,7 @@ TYPEDESCRIPTION	CPitdrone::m_SaveData[] =
 	DEFINE_FIELD(CPitdrone, m_iInitialAmmo, FIELD_INTEGER),
 	DEFINE_FIELD(CPitdrone, m_flNextSpitTime, FIELD_TIME),
 	DEFINE_FIELD(CPitdrone, m_flNextHopTime, FIELD_TIME),
+	DEFINE_FIELD(CPitdrone, m_shouldAttackWithLeftClaw, FIELD_BOOLEAN),
 };
 
 IMPLEMENT_SAVERESTORE(CPitdrone, CFollowingMonster)
@@ -488,7 +489,7 @@ void CPitdrone::HandleAnimEvent(MonsterEvent_t *pEvent)
 		params.damageInfo.damage = GetSkillValue("pitdrone_dmg_whip");
 		params.missSoundScript = attackMissSoundScript;
 		SetTraceHullAttackParamsFromTemplate(pEvent->event, params);
-		if (shouldAttackWithLeftClaw)
+		if (m_shouldAttackWithLeftClaw)
 		{
 			params.punchAngle.z = params.punchAngle.z * -1.0f;
 			params.knockRight = params.knockRight * -1.0f;
@@ -496,7 +497,7 @@ void CPitdrone::HandleAnimEvent(MonsterEvent_t *pEvent)
 
 		PerformTraceHullAttack(params);
 
-		shouldAttackWithLeftClaw = !shouldAttackWithLeftClaw;
+		m_shouldAttackWithLeftClaw = !m_shouldAttackWithLeftClaw;
 	}
 	break;
 

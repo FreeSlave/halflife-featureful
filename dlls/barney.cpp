@@ -1166,6 +1166,10 @@ public:
 	DamageInfo DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr) override;
 	void OnDying(bool gibbed, CBaseEntity* pKiller) override;
 
+	int Save( CSave &save ) override;
+	int Restore( CRestore &restore ) override;
+	static TYPEDESCRIPTION m_SaveData[];
+
 	static const NamedSoundScript painSoundScript;
 	static const NamedSoundScript dieSoundScript;
 	static const NamedSoundScript firePistolSoundScript;
@@ -1179,6 +1183,13 @@ protected:
 };
 
 LINK_ENTITY_TO_CLASS( monster_kate, CKate )
+
+TYPEDESCRIPTION	CKate::m_SaveData[] =
+{
+	DEFINE_FIELD( CKate, m_iCombatState, FIELD_INTEGER ),
+};
+
+IMPLEMENT_SAVERESTORE( CKate, CBarney )
 
 const NamedSoundScript CKate::painSoundScript = {
 	CHAN_VOICE,

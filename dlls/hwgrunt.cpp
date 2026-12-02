@@ -120,6 +120,7 @@ LINK_ENTITY_TO_CLASS( monster_hwgrunt, CHWGrunt )
 TYPEDESCRIPTION	CHWGrunt::m_SaveData[] =
 {
 	DEFINE_FIELD( CHWGrunt, m_lastOccluder, FIELD_EHANDLE ),
+	DEFINE_FIELD( CHWGrunt, m_firing, FIELD_BOOLEAN ),
 };
 
 IMPLEMENT_SAVERESTORE( CHWGrunt, CFollowingMonster )
