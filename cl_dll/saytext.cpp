@@ -150,7 +150,9 @@ int CHudSayText::MsgFunc_SayText( const char *pszName, int iSize, void *pbuf )
 	BEGIN_READ( pbuf, iSize );
 
 	int client_index = READ_BYTE();		// the client who spoke the message
-	SayTextPrint( READ_STRING(), iSize - 1,  client_index );
+
+	if (client_index > 0 && client_index <= MAX_PLAYERS)
+		SayTextPrint( READ_STRING(), iSize - 1,  client_index );
 
 	return 1;
 }
@@ -199,7 +201,7 @@ void CHudSayText::SayTextPrint( const char *pszBuf, int iBufSize, int clientInde
 		}
 	}
 
-	strncpyEnsureTermination( g_szLineBuffer[i], pszBuf, Q_max( iBufSize, MAX_CHARS_PER_LINE ) );
+	strncpyEnsureTermination( g_szLineBuffer[i], pszBuf, Q_min( iBufSize, sizeof(g_szLineBuffer[i]) ) );
 
 	// make sure the text fits in one line
 	EnsureTextFitsInOneLineAndWrapIfHaveTo( i );

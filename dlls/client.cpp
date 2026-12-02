@@ -601,9 +601,13 @@ void ClientCommand( edict_t *pEntity )
 				const char* removeTarget = CMD_ARGV(1);
 
 				int index  = atoi(removeTarget);
+
 				if (index > 0)
 				{
-					removeEntity(CBaseEntity::OwnInstance(INDEXENT(index)));
+					if (index < gpGlobals->maxEntities)
+						removeEntity(CBaseEntity::OwnInstance(INDEXENT(index)));
+					else
+						ClientPrint(pev, HUD_PRINTCONSOLE, UTIL_VarArgs("Can't remove entity by index %d: the index is out of bounds\n", index));
 				}
 				else
 				{
@@ -627,7 +631,7 @@ void ClientCommand( edict_t *pEntity )
 		{
 			if (CMD_ARGC() < 2)
 			{
-				ClientPrint(&pEntity->v, HUD_PRINTCONSOLE, UTIL_VarArgs("usage: %s <targetname>/<classname>\n", CMD_ARGV(1)));
+				ClientPrint(&pEntity->v, HUD_PRINTCONSOLE, UTIL_VarArgs("usage: %s <targetname>/<classname>\n", CMD_ARGV(0)));
 			}
 			else
 			{
@@ -735,7 +739,7 @@ void ClientCommand( edict_t *pEntity )
 			if( ( pev->flags & FL_PROXY ) || allow_spectators.value )
 			{
 				edict_t *pentSpawnSpot = g_pGameRules->GetPlayerSpawnSpot( pPlayer );
-				pPlayer->StartObserver( pev->origin, VARS( pentSpawnSpot )->angles );
+				pPlayer->StartObserver( pev->origin, pentSpawnSpot ? VARS( pentSpawnSpot )->angles : Vector() );
 
 				// notify other clients of player switching to spectator mode
 				UTIL_ClientPrintAll( HUD_PRINTNOTIFY, UTIL_VarArgs( "%s switched to spectator mode\n",

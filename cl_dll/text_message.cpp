@@ -135,7 +135,10 @@ const char *CHudTextMessage::LookupString( const char *msg, int *msg_dest )
 
 void StripEndNewlineFromString( char *str )
 {
-	int s = strlen( str ) - 1;
+	size_t s = strlen(str);
+	if (s == 0)
+		return;
+	s -= 1;
 	if( str[s] == '\n' || str[s] == '\r' )
 		str[s] = 0;
 }
