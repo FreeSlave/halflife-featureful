@@ -1188,7 +1188,6 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 	{
 		char bottomText[128];
 		char helpString2[128];
-		char tempString[128];
 		char *name;
 		char *pBottomText = NULL;
 		int player = 0;
@@ -1200,10 +1199,7 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 		{
 			m_pSpectatorPanel->setVisible( true );	// show spectator panel, but
 			m_pSpectatorPanel->ShowMenu( false );	// dsiable all menus/buttons
-			
-			safe_snprintf( tempString, sizeof( tempString ), "%c%s", HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString( "#Spec_Duck" ) );
-
-			gHUD.m_TextMessage.MsgFunc_TextMsg( NULL, strlen( tempString ) + 1, tempString );
+			gHUD.m_TextMessage.LocalPrint(HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString( "#Spec_Duck" ));
 		}
 		
 		sprintf(bottomText,"#Spec_Mode%d", g_iUser1 );

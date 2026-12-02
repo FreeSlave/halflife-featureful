@@ -272,11 +272,7 @@ void SpectatorPanel::ShowMenu( bool isVisible )
 		// if switching from visible menu to invisible menu, show help text
 		if( m_menuVisible && this->isVisible() )
 		{
-			char string[64];
-
-			safe_snprintf( string, sizeof( string ), "%c%s", HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString( "#Spec_Duck" ) );
-
-			gHUD.m_TextMessage.MsgFunc_TextMsg( NULL, strlen( string ) + 1, string );
+			gHUD.m_TextMessage.LocalPrint(HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString("#Spec_Duck"));
 		}
 	}
 

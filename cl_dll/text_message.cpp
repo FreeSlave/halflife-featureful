@@ -185,6 +185,8 @@ static void FormatTextMessage( char* dst, int dstSize, const char* fmt, const ch
 	dst[out] = '\0';
 }
 
+#define MSG_BUF_SIZE 128
+
 // Message handler for text messages
 // displays a string, looking them up from the titles.txt file, which can be localised
 // parameters:
@@ -203,7 +205,6 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 
 	int msg_dest = READ_BYTE();
 
-#define MSG_BUF_SIZE 128
 	char szBuf[6][MSG_BUF_SIZE];
 
 	strncpyEnsureTermination( szBuf[0], LookupString( READ_STRING(), &msg_dest ) );
@@ -243,4 +244,36 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 	}
 
 	return 1;
+}
+
+void CHudTextMessage::LocalPrint(int msg_dest, const char *text)
+{
+	if (!text)
+		return;
+
+	if (gViewPort && !gViewPort->AllowedToPrintText())
+		return;
+
+	char szBuf[MSG_BUF_SIZE];
+
+	switch(msg_dest)
+	{
+	case HUD_PRINTCENTER:
+		strncpyEnsureTermination(szBuf, text);
+		CenterPrint(ConvertCRtoNL(szBuf));
+		break;
+	case HUD_PRINTNOTIFY:
+		szBuf[0] = 1;
+		strncpyEnsureTermination(szBuf + 1, text, sizeof(szBuf - 1));
+		ConsolePrint(ConvertCRtoNL(szBuf));
+		break;
+	case HUD_PRINTTALK:
+		strncpyEnsureTermination(szBuf, text);
+		gHUD.m_SayText.SayTextPrint(ConvertCRtoNL(szBuf), MSG_BUF_SIZE);
+		break;
+	case HUD_PRINTCONSOLE:
+		strncpyEnsureTermination(szBuf, text);
+		ConsolePrint(ConvertCRtoNL(szBuf));
+		break;
+	}
 }

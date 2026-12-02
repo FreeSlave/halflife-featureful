@@ -697,6 +697,7 @@ public:
 	static char *BufferedLocaliseTextString( const char *msg );
 	const char *LookupString( const char *msg_name, int *msg_dest = NULL );
 	int MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf );
+	void LocalPrint(int msg_dest, const char* text);
 };
 
 //

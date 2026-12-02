@@ -739,7 +739,7 @@ void ScorePanel::mousePressed(MouseCode code, Panel* panel)
 					GetClientVoiceMgr()->SetPlayerBlockedState( iPlayer, false );
 
 					safe_snprintf( string1, sizeof( string1 ), CHudTextMessage::BufferedLocaliseTextString( "#Unmuted" ), pl_info->name );
-					len = safe_snprintf( string, sizeof( string ), "%c** %s\n", HUD_PRINTTALK, string1 );
+					len = safe_snprintf( string, sizeof( string ), "** %s\n", string1 );
 				}
 				else
 				{
@@ -747,14 +747,14 @@ void ScorePanel::mousePressed(MouseCode code, Panel* panel)
 					GetClientVoiceMgr()->SetPlayerBlockedState( iPlayer, true );
 
 					safe_snprintf( string1, sizeof( string1 ), CHudTextMessage::BufferedLocaliseTextString( "#Muted" ), pl_info->name );
-					len = safe_snprintf( string, sizeof( string ), "%c** %s %s\n", HUD_PRINTTALK, string1, CHudTextMessage::BufferedLocaliseTextString( "#No_longer_hear_that_player" ) );
+					len = safe_snprintf( string, sizeof( string ), "** %s %s\n", string1, CHudTextMessage::BufferedLocaliseTextString( "#No_longer_hear_that_player" ) );
 				}
 				if( len < 0 )
 				{
 					len = sizeof( string ) - 1;
 					strcpy( &string[sizeof( string ) - 2], "\n" );
 				}
-				gHUD.m_TextMessage.MsgFunc_TextMsg(NULL, len + 1, string );
+				gHUD.m_TextMessage.LocalPrint(HUD_PRINTTALK, string);
 			}
 		}
 	}
