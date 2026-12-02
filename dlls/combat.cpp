@@ -1703,6 +1703,8 @@ void CBaseMonster::SetLeapAttackJumpFromTemplate(LeapAttackJumpParams& params)
 			params.maxJumpSpeed = attack.maxJumpSpeed;
 		if (attack.maxJumpHeight > 0.0f)
 			params.maxJumpHeight = attack.maxJumpHeight;
+		if (attack.jumpCombatVolume)
+			params.combatVolume = *attack.jumpCombatVolume;
 	}
 }
 
@@ -1779,6 +1781,8 @@ void CBaseMonster::LaunchLeapAttack(const LeapAttackJumpParams& params)
 
 	m_flNextLeapAttack = gpGlobals->time + params.delay;
 	PlayLeapAttackSound();
+
+	InsertExtraCombatSound(params.combatVolume, 200);
 }
 
 void CBaseMonster::LaunchLeapAttack()
@@ -1803,6 +1807,10 @@ void CBaseMonster::SetLeapAttackImpactFromTemplate(LeapAttackImpactParams& param
 		if (!indeterminate(attack.allowHitOnGround))
 		{
 			params.allowHitOnGround = (bool)attack.allowHitOnGround;
+		}
+		if (attack.hitCombatVolume)
+		{
+			params.combatVolume = *attack.hitCombatVolume;
 		}
 	}
 }
@@ -1844,6 +1852,8 @@ void CBaseMonster::ApplyLeapAttackImpact(const LeapAttackImpactParams& params, C
 		if (params.punchAngle.z)
 			pOther->pev->punchangle.z =  RANDOM_LONG(0, 1) ? params.punchAngle.z : -params.punchAngle.z;
 	}
+
+	InsertExtraCombatSound(params.combatVolume);
 }
 
 void CBaseMonster::LeapAttackTouch(CBaseEntity* pOther)
@@ -2041,6 +2051,8 @@ CBaseEntity* CBaseMonster::PerformTraceHullAttack(const TraceHullAttackParams& p
 		if (params.missSoundScript)
 			EmitSoundScript(params.missSoundScript);
 	}
+
+	InsertExtraCombatSound(params.combatVolume);
 
 	return pHurt;
 }

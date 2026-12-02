@@ -1255,6 +1255,7 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 			setSoundScript("miss_soundscript", traceHullAttack.missSoundScript, CHAN_WEAPON);
 			setSoundScript("soundscript", traceHullAttack.soundScript, CHAN_VOICE);
 			UpdatePropertyFromJson(traceHullAttack.soundScriptChance, attackValue, "soundscript_chance");
+			UpdatePropertyFromJson(traceHullAttack.combatVolume, attackValue, "combat_volume");
 
 			entTemplate.SetTraceHullAttackForEvent(eventIndex, traceHullAttack);
 		}
@@ -1280,6 +1281,8 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 		UpdatePropertyFromJson(leapAttack.startFrameFraction, value, "start_frame_fraction");
 		UpdatePropertyFromJson(leapAttack.setTouchEarly, value, "set_touch_early");
 		UpdatePropertyFromJson(leapAttack.allowHitOnGround, value, "allow_hit_on_ground");
+		UpdatePropertyFromJson(leapAttack.jumpCombatVolume, value, "jump_combat_volume");
+		UpdatePropertyFromJson(leapAttack.hitCombatVolume, value, "hit_combat_volume");
 
 		entTemplate.SetLeapAttack(leapAttack);
 	};

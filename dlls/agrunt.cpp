@@ -511,6 +511,7 @@ void CAGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )
 			CBaseEntity* pHornet = CreateAndLaunchAsProjectile(projectileParams);
 
 			EmitSoundScript(fireSoundScript);
+			InsertExtraCombatSound();
 
 			CBaseMonster *pHornetMonster = pHornet->MyMonsterPointer();
 

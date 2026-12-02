@@ -41,6 +41,7 @@ struct LeapAttackJumpParams
 	float maxJumpSpeed{650.0f};
 	float maxJumpHeight{120.0f};
 	float delay{0.0f};
+	optional<int> combatVolume;
 };
 
 struct LeapAttackImpactParams
@@ -50,6 +51,7 @@ struct LeapAttackImpactParams
 	bool spawnBlood{false};
 	bool allowHitOnGround{true};
 	bool slowAfter{false};
+	optional<int> combatVolume;
 };
 
 struct LaunchToHeightResult

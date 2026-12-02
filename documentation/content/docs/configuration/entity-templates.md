@@ -818,6 +818,7 @@ The property keys must be stringified numbers equal to the animation event indic
 * `"miss_soundscript"` - a soundscript to play if trace hull attack didn't hit anything. Must be either the name of the soundscript from **sound/soundscripts.json** or the object defining the soundscript. You should prefer replacing the monster's soundscript via [soundscripts](#soundscripts) when possible.
 * `"soundscript"` - a soundscript to play independent of whether the attack hit something or not. This should be played on a different channel than the `"hit_soundscript"` and `"miss_soundscript"`.
 * `"soundscript_chance"` - the chance of playing the `"soundscript"`, the value in range `[0.0, 1.0]` where 1.0 means play always. This is 1.0 by default for most attacks, with the exception for zombies and panthereyes who have it set to 0.5 for their attacks by default.
+* `"combat_volume"` - the volume (radius) of the AI combat sound produced by the attack, independently of whether it hit something or missed. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
 
 {{% hint warning %}}
 The distance must be large enough for the checking hull to leave the monster's geometry.
@@ -954,6 +955,8 @@ Properties:
 * `"start_frame_fraction"` - a fraction of animation where to actually start the jump. This must be the value between 0 and 1. This is an alternative to `"animation_event"` (these properties can't be defined together), for cases when editing the model events is not an option. E.g. the [panthereye]({{< ref monster_panthereye >}}) sets it to 0.47 by default.
 * `"set_touch_early"` - a boolen: whether the touch function is set at the start of the attack animation, rather than at the moment of actual jump start. This is rather technical and you probably don't need to worry about this option. This is `true` for headcrabs, babycrabs and shockroaches, and `false` for panthereyes.
 * `"allow_hit_on_ground"` - a boolean: whether the leap attach still can do damage when the monster is already on ground. This is rather technical and you probably don't need to worry about this options. This is `false` for headcrabs, babycrabs and shockroaches, and `true` for panthereyes.
+* `"jump_combat_volume"` - the volume (radius) of the AI combat sound produced when monster starts its jump. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
+* `"hit_combat_volume"` - the volume (radius) of the AI combat sound produced when monster hits something with a leap attack. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
 
 ### take_damage
 

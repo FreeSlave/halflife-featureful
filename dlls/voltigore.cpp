@@ -707,6 +707,8 @@ void CVoltigore::HandleAnimEvent(MonsterEvent_t *pEvent)
 			params.direction = direction;
 			pChargedBolt->LaunchAsProjectile(params);
 
+			InsertExtraCombatSound();
+
 			//We no longer have to manage the bolt now
 			m_pChargedBolt = 0;
 

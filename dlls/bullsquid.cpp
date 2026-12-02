@@ -773,6 +773,7 @@ void CBullsquid::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 				ProjectileParameters params(toxicSpit ? "squidtoxicspit" : "squidspit", vecSpitOrigin, UTIL_VecToAngles(vecSpitDir), vecSpitDir, this, GetProjectileOverrides());
 				CreateAndLaunchAsProjectile(params);
+				InsertExtraCombatSound();
 			}
 			break;
 		case BSQUID_AE_BITE:

@@ -544,6 +544,7 @@ void CPitdrone::HandleAnimEvent(MonsterEvent_t *pEvent)
 
 		ProjectileParameters params("pitdronespike", vecSpitOrigin, UTIL_VecToAngles(vecSpitDir), vecSpitDir, this, GetProjectileOverrides());
 		CreateAndLaunchAsProjectile(params);
+		InsertExtraCombatSound();
 
 		SendSpray(vecSpitOrigin, vecSpitDir, GetVisual(tinySpitVisual), 15, 210, 25);
 	}

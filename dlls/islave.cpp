@@ -1040,6 +1040,8 @@ void CISlave::HandleAnimEvent( MonsterEvent_t *pEvent )
 			SoundScriptParamOverride params;
 			params.OverridePitchShifted(m_iBeams * 10);
 			EmitSoundScript(zapPowerupSoundScript, params);
+
+			InsertExtraCombatSound();
 		}
 			break;
 		case ISLAVE_AE_ZAP_SHOOT:

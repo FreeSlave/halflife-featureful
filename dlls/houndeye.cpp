@@ -516,6 +516,7 @@ void CHoundeye::IdleSound()
 void CHoundeye::WarmUpSound()
 {
 	EmitSoundScript(warmupSoundScript);
+	InsertExtraCombatSound();
 }
 
 //=========================================================

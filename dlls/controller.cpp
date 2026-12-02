@@ -276,6 +276,7 @@ void CController::IdleSound()
 void CController::AttackSound()
 {
 	EmitSoundScript(attackSoundScript);
+	InsertExtraCombatSound();
 }
 
 void CController::DeathSound()

@@ -130,6 +130,12 @@ Changes to the server cvars values are not saved between game launches, unlike f
     - 1 - allow kicking anything (vanilla behavior).
     - 2 - allow kicking anything but only in scripted sequences.
 * `npc_idlesound_requires_pvs`. Whether monsters play idle sounds only when they're in player's potentially visible set. By default monsters play idle sounds independently of PVS.
+* `npc_extra_combat_sounds`. Whether the extra combat AI sounds are enabled. In base Half-Life some monster's attacks don't produce AI sounds for other monsters. That's why, e.g., barney won't hear a zombie attacking the player behind his back, etc. Setting this cvar to 1 will make the following attacks make AI sounds:
+    - [Melee attacks]({{< ref "entity-templates/#trace_hull_attacks" >}}).
+    - [Leap attacks]({{< ref "entity-templates/#leap_attack" >}}) - for headcrabs and panthereyes, both on jump start and on hit.
+    - Alien grunts, bullsquids, pitdrones and voltigores firing projectiles.
+    - Alien controllers throwing energy balls.
+    - Houndeyes and alien slaves starting their attacks.
 * `sp_allowmonsterinfo` - show monsters' display names and current health in singleplayer when player looks at the monster. Default value is 0.
     - 0 - don't show monster info.
     - 1 - show info for all monsters.

@@ -2362,6 +2362,11 @@ bool CBaseEntity::SetTraceHullAttackParamsFromTemplate(int eventIndex, TraceHull
 			}
 			params.soundScriptChance = attack->soundScriptChance;
 
+			if (attack->combatVolume)
+			{
+				params.combatVolume = *attack->combatVolume;
+			}
+
 			return true;
 		}
 	}
@@ -2410,6 +2415,31 @@ void CBaseEntity::InsertAISound(int iType, const Vector &vecOrigin, int iVolume,
 void CBaseEntity::InsertAISound(int iType, int iVolume, float flDuration)
 {
 	InsertAISound(iType, pev->origin, iVolume, flDuration);
+}
+
+extern cvar_t npc_extra_combat_sounds;
+
+void CBaseEntity::InsertExtraCombatSound(optional<int> assignedVolume, int defaultVolume)
+{
+	int volume = 0;
+	if (assignedVolume)
+	{
+		volume = *assignedVolume;
+	}
+	else
+	{
+		if (npc_extra_combat_sounds.value)
+			volume = defaultVolume;
+	}
+	if (volume > 0)
+	{
+		InsertAISound(bits_SOUND_COMBAT, Center(), volume, 0.3f);
+	}
+}
+
+void CBaseEntity::InsertExtraCombatSound()
+{
+	InsertExtraCombatSound(optional<int>());
 }
 
 void CBaseEntity::MarkAsNonBlockerForPlayer()

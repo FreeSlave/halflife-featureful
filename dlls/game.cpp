@@ -745,6 +745,7 @@ cvar_t npc_vanilla_kick_behavior = { "npc_vanilla_kick_behavior", "0", FCVAR_SER
 cvar_t npc_report_fire_animevents = { "npc_report_fire_animevents", "0", FCVAR_SERVER };
 cvar_t npc_idlesound_requires_pvs = { "npc_idlesound_requires_pvs", "0", FCVAR_SERVER };
 cvar_t npc_checklocalmove_tracehull = {"npc_checklocalmove_tracehull", "0", FCVAR_SERVER};
+cvar_t npc_extra_combat_sounds = {"npc_extra_combat_sounds", "0", FCVAR_SERVER};
 
 cvar_t mp_chattime	= { "mp_chattime","10", FCVAR_SERVER };
 
@@ -1669,6 +1670,7 @@ void GameDLLInit()
 	CVAR_REGISTER( &npc_report_fire_animevents );
 	CVAR_REGISTER( &npc_idlesound_requires_pvs );
 	CVAR_REGISTER( &npc_checklocalmove_tracehull );
+	CVAR_REGISTER( &npc_extra_combat_sounds );
 
 	CVAR_REGISTER( &teamplay );
 	CVAR_REGISTER( &fraglimit );

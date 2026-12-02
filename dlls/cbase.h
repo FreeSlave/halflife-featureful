@@ -276,6 +276,8 @@ struct TraceHullAttackParams
 	const char* missSoundScript = nullptr;
 	const char* soundScript = nullptr;
 	float soundScriptChance = 1.0f;
+
+	optional<int> combatVolume;
 };
 
 #define SF_ITEM_TOUCH_ONLY 128
@@ -736,6 +738,8 @@ public:
 
 	void InsertAISound(int iType, const Vector &vecOrigin, int iVolume, float flDuration);
 	void InsertAISound(int iType, int iVolume, float flDuration);
+	void InsertExtraCombatSound(optional<int> assignedVolume, int defaultVolume = 384);
+	void InsertExtraCombatSound();
 
 	void MarkAsNonBlockerForPlayer();
 

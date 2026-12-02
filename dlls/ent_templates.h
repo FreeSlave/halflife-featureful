@@ -262,6 +262,8 @@ public:
 		std::string missSoundScript;
 		std::string soundScript;
 		float soundScriptChance{1.0f};
+
+		optional<int> combatVolume;
 	};
 
 	struct LeapAttack
@@ -275,6 +277,8 @@ public:
 		optional<float> startFrameFraction;
 		tribool setTouchEarly;
 		tribool allowHitOnGround;
+		optional<int> jumpCombatVolume;
+		optional<int> hitCombatVolume;
 	};
 
 	struct TraceAttackRule
