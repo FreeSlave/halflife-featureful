@@ -2542,6 +2542,17 @@ void CBaseEntity::DropLoot(bool gibbed)
 	}
 }
 
+bool CBaseEntity::CustomEquipmentDropIsEmpty()
+{
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		auto& equipmentDrop = entTemplate->GetEquipmentDrop();
+		return equipmentDrop.has_value() && equipmentDrop->empty();
+	}
+	return false;
+}
+
 bool CBaseEntity::DropEquipment(const Vector& gunPos, const Vector& angles, bool extraVelocity)
 {
 	const EntTemplate* entTemplate = GetMyEntTemplate();

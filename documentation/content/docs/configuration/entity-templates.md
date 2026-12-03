@@ -1305,10 +1305,9 @@ Currently this property affects only the following monsters:
 
 Behavior details:
 
-* Each check is independent of others.
+* If the monster's *weapons* value matches several entries, the items will be spawned for each match.
 * Defining the `equipment_drop` completely replaces the item drop rules for the monster. I.e. you can't just replace one weapon drop with another - you must define the full list.
-* Even if the list doesn't contain a weapon, the monster will still change the model to non-weapon body on death.
-* Setting an *empty* array (`[]`) removes the item drop, but the change to non-weapon body is still applied on monster's death.
+* Setting an *empty* array (`[]`) removes the item drop and the monster won't change its model to non-weapon body on death.
 
 Each array item can have the following properties:
 

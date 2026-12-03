@@ -206,7 +206,7 @@ void CMassn::GibMonster()
 
 void CMassn::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;

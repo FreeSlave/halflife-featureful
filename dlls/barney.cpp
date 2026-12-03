@@ -610,7 +610,7 @@ DamageInfo CBarney::DefaultHandleTraceAttackImpl(entvars_t *pevInflictor, entvar
 
 void CBarney::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
-	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && HasGun() )
+	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty() && HasGun() )
 	{
 		// drop the gun!
 		Vector vecGunPos;
@@ -924,7 +924,7 @@ void COtis::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 void COtis::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
-	if ( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !HasMemory(bits_OTIS_DROPPED_GUN) )
+	if ( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty() && !HasMemory(bits_OTIS_DROPPED_GUN) )
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;
@@ -1103,7 +1103,7 @@ void CBarniel::PainSound()
 
 void CBarniel::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
-	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && HasGun() )
+	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty() && HasGun() )
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;
@@ -1384,7 +1384,7 @@ void CKate::PainSound()
 
 void CKate::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
-	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && HasGun() )
+	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty() && HasGun() )
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;

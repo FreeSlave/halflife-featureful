@@ -1171,7 +1171,7 @@ CBaseEntity* CHFGrunt::DropMyItem(const char* entityName, const Vector& vecGunPo
 
 void CHFGrunt::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;
@@ -3140,7 +3140,7 @@ void CTorch::UpdateOnRemove()
 
 void CTorch::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		if (!isGibbed) {
 			pev->body = TORCH_GUN_NONE;
@@ -3862,7 +3862,7 @@ void CMedic::GibMonster()
 
 void CMedic::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		if (!isGibbed) {
 			SetBodygroup( gunGroup, MEDIC_GUN_NONE );

@@ -262,7 +262,7 @@ CBaseEntity *CHGrunt::DropMyItem(const char* entityName, const Vector& vecGunPos
 
 void CHGrunt::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;
