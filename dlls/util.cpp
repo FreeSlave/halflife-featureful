@@ -1888,7 +1888,7 @@ bool UTIL_PrecacheAmmoEntity( const char *szClassname, int& amount, EntityOverri
 	return false;
 }
 
-bool UTIL_PrecacheMonster(const char *szClassname, bool reverseRelationship, Vector* vecMin, Vector* vecMax, EntityOverrides entityOverrides, string_t* keys, string_t* values, int keyValueCount)
+bool UTIL_PrecacheMonster(const char *szClassname, bool reverseRelationship, Vector* vecMin, Vector* vecMax, EntityOverrides entityOverrides, string_t* keys, string_t* values, int keyValueCount, int weapons)
 {
 	CBaseEntity *pEntity = UTIL_CreateInstanceForPrecache(szClassname, "UTIL_PrecacheMonster");
 	if (pEntity)
@@ -1897,6 +1897,7 @@ bool UTIL_PrecacheMonster(const char *szClassname, bool reverseRelationship, Vec
 		if (enabled)
 		{
 			pEntity->AssignEntityOverrides(entityOverrides);
+			pEntity->pev->weapons = weapons;
 			pEntity->FillKeyValues(keys, values, keyValueCount);
 
 			CBaseMonster *pMonster = pEntity->MyMonsterPointer();

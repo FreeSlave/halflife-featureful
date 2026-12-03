@@ -449,7 +449,7 @@ void CMonsterMaker::Precache()
 	entityOverrides.entTemplate = m_entTemplate;
 
 	if (CheckMonsterClassname())
-		m_childIsValid = UTIL_PrecacheMonster( STRING(m_iszMonsterClassname), m_reverseRelationship, &m_defaultMinHullSize, &m_defaultMaxHullSize, entityOverrides, m_childKeys, m_childValues, m_childKeyCount );
+		m_childIsValid = UTIL_PrecacheMonster( STRING(m_iszMonsterClassname), m_reverseRelationship, &m_defaultMinHullSize, &m_defaultMaxHullSize, entityOverrides, m_childKeys, m_childValues, m_childKeyCount, pev->weapons );
 
 	if (!FStringNull(WarpballName()))
 		g_WarpballCatalog.PrecacheWarpballTemplate(STRING(WarpballName()), STRING(m_iszMonsterClassname));
