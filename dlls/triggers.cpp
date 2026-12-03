@@ -6876,7 +6876,7 @@ void CTriggerEntityIterator::KeyValue(KeyValueData *pkvd)
 		m_nameFilter = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = true;
 	}
-	if (FStrEq(pkvd->szKeyName, "classname_filter"))
+	else if (FStrEq(pkvd->szKeyName, "classname_filter"))
 	{
 		m_classnameFilter = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = true;
