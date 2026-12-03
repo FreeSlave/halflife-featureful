@@ -8094,17 +8094,20 @@ public:
 			return;
 		}
 
-		TraceResult tr;
+		Vector vecTargetOrg;
+		if (!TryCalcLocus_Position(this, pOther, STRING(pev->target), vecTargetOrg))
+			return;
+
 		float flGravity = g_psv_gravity->value;
 
 		if (pOther->pev->gravity > 0.0f)
 		{
 			flGravity *= pOther->pev->gravity;
 		}
-
-		Vector vecTargetOrg;
-		if (!TryCalcLocus_Position(this, pOther, STRING(pev->target), vecTargetOrg))
-			return;
+		if (flGravity < 1)
+		{
+			flGravity = 1; // avoid division by zero or by very small number
+		}
 
 		float height = m_flHeight;
 		if (height <= 0.0f)
@@ -8125,10 +8128,6 @@ public:
 		vecMidPoint.z = pOther->pev->origin.z + height;
 
 		//DrawBeamLine(vecMidPoint, vecMidPoint + Vector(0,0,16), Color3(255, 255, 0), 20);
-
-		//UTIL_TraceLine(vecMidPoint, vecMidPoint + Vector(0,0,height), ignore_monsters, ENT(pev), &tr);
-		//vecMidPoint = tr.vecEndPos;
-		//vecMidPoint.z -= 15; (subtract so we don't hit the ceiling)
 
 		// How high should we travel to reach the apex
 		float distance1 = (vecMidPoint.z - pOther->pev->origin.z);
