@@ -736,14 +736,19 @@ void CMultiSource::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 			break;
 
 	// if we didn't find it, report error and leave
-	if( i > m_iTotal )
+	if( i >= m_iTotal )
 	{
-		ALERT( at_console, "MultiSrc:Used by non member %s.\n", STRING( pCaller->pev->classname ) );
-		return;	
+		ALERT( at_warning, "MultiSrc:Used by non member %s.\n", STRING( pCaller->pev->classname ) );
+
+		// The original Half-Life behavior: it checked for strictly greater (which probably never happens)
+		// This means the code proceeds without return
+		if (i > m_iTotal)
+			return;
 	}
 
 	// CONSIDER: a Use input to the multisource always toggles.  Could check useType for ON/OFF/TOGGLE
-	m_rgTriggered[i - 1] ^= 1;
+	if (i > 0) // prevent underflow
+		m_rgTriggered[i - 1] ^= 1;
 
 	// 
 	if( IsTriggered( pActivator ) )
