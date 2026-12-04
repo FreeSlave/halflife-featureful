@@ -1804,6 +1804,7 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 		UpdatePropertyFromJson(npcBehavior.playerCanInteract, value, "player_can_interact");
 		UpdatePropertyFromJson(npcBehavior.investigateSounds, value, "investigate_sounds");
 		UpdatePropertyFromJson(npcBehavior.coverFromDanger, value, "cover_from_danger");
+		UpdatePropertyFromJson(npcBehavior.fallOffLedges, value, "fall_off_ledges");
 
 		entTemplate.SetNPCBehavior(std::move(npcBehavior));
 	});

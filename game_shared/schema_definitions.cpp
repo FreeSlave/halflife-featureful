@@ -1713,6 +1713,9 @@ R"(
 					},
 					"cover_from_danger": {
 						"type": "boolean"
+					},
+					"fall_off_ledges": {
+						"type": "boolean"
 					}
 				},
 				"additionalProperties": false

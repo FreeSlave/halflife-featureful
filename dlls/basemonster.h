@@ -228,7 +228,8 @@ public:
 	virtual bool FInViewCone( const Vector& origin );// see if given location is in monster's view cone
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
 
-	virtual int CheckLocalMove ( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist );// check validity of a straight move through space
+	bool CanFallOffLedges();
+	virtual int CheckLocalMove ( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags = 0 );// check validity of a straight move through space
 	virtual void Move( float flInterval = 0.1 );
 	virtual void MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval );
 	virtual bool ShouldAdvanceRoute( float flWaypointDist );

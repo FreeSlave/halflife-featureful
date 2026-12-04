@@ -136,6 +136,7 @@ Changes to the server cvars values are not saved between game launches, unlike f
     - Alien grunts, bullsquids, pitdrones and voltigores firing projectiles.
     - Alien controllers throwing energy balls.
     - Houndeyes and alien slaves starting their attacks.
+* `npc_fall_off_ledges`. Whether monsters can fall off ledges. This affects all ground monsters, so be careful: the npc required for progression may end up in the place he can't escape from if he falls somewhere deep. Instead of setting the behavior globally you can use [entity templates]({{< ref "entity-templates/#fall_off_ledges" >}}).
 * `sp_allowmonsterinfo` - show monsters' display names and current health in singleplayer when player looks at the monster. Default value is 0.
     - 0 - don't show monster info.
     - 1 - show info for all monsters.

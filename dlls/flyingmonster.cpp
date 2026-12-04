@@ -26,7 +26,7 @@
 
 extern DLL_GLOBAL edict_t *g_pBodyQueueHead;
 
-int CFlyingMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist )
+int CFlyingMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags )
 {
 	// UNDONE: need to check more than the endpoint
 	if( FBitSet( pev->flags, FL_SWIM ) && ( UTIL_PointContents( vecEnd ) != CONTENTS_WATER ) )

@@ -151,7 +151,7 @@ public:
 	void Move( float interval = 0.1f ) override;
 	void MoveExecute( CBaseEntity *target, const Vector &direction, float interval ) override;
 	bool ShouldAdvanceRoute( float waypointDistance ) override;
-	int CheckLocalMove( const Vector &start, const Vector &end, CBaseEntity *pTarget, float *pflDist ) override;
+	int CheckLocalMove( const Vector &start, const Vector &end, CBaseEntity *pTarget, float *pflDist, int flags = 0 ) override;
 	void StartTask(Task_t *pTask ) override;
 	void RunTask( Task_t *pTask ) override;
 	Schedule_t *GetSchedule() override;
@@ -750,10 +750,10 @@ bool CStukabat::ShouldAdvanceRoute( float waypointDistance )
 	return FBitSet( pev->flags, FL_ONGROUND ) ? delta.Length2D() <= 8 : delta.Length() <= 8;
 }
 
-int CStukabat::CheckLocalMove( const Vector &start, const Vector &end, CBaseEntity *pTarget, float *pflDist )
+int CStukabat::CheckLocalMove( const Vector &start, const Vector &end, CBaseEntity *pTarget, float *pflDist, int flags )
 {
 	if ( pev->movetype == MOVETYPE_STEP )
-		return CBaseMonster::CheckLocalMove( start, end, pTarget, pflDist );
+		return CBaseMonster::CheckLocalMove( start, end, pTarget, pflDist, flags );
 
 	TraceResult tr;
 	TRACE_MONSTER_HULL( edict(), start, end, dont_ignore_monsters, edict(), &tr );

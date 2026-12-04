@@ -451,6 +451,7 @@ public:
 		bool playerCanInteract{true};
 		tribool investigateSounds;
 		tribool coverFromDanger;
+		tribool fallOffLedges;
 	};
 
 	struct GibInfo

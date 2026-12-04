@@ -185,7 +185,7 @@ public:
 	CUSTOM_SCHEDULES
 
 	void Move( float flInterval ) override;
-	int CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist ) override;
+	int CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags = 0 ) override;
 	void MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval ) override;
 	void SetActivity( Activity NewActivity ) override;
 	int LookupActivity(int activity) override;
@@ -831,7 +831,7 @@ bool CFloater::ShouldAdvanceRoute( float flWaypointDist )
 	return flWaypointDist <= 32;
 }
 
-int CFloater::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist )
+int CFloater::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags )
 {
 	TraceResult tr;
 

@@ -74,7 +74,7 @@ public:
 
 	void Stop() override;
 	void Move( float flInterval ) override;
-	int CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist ) override;
+	int CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags = 0 ) override;
 	void MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval ) override;
 	void SetActivity( Activity NewActivity ) override;
 	bool ShouldAdvanceRoute( float flWaypointDist ) override;
@@ -1081,7 +1081,7 @@ bool CController::ShouldAdvanceRoute( float flWaypointDist )
 	return flWaypointDist <= 32.0f;
 }
 
-int CController::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist )
+int CController::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags )
 {
 	TraceResult tr;
 

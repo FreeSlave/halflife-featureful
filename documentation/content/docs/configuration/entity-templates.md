@@ -2121,6 +2121,29 @@ Note that this won't work if the monster doesn't regard the danger sounds at all
 In this example we let zombies flee from danger sounds. We add the danger sound to the list of sounds the monster can regard. Note that in practice it doesn't make sense for zombies to flee from danger as they're not fast enough anyway.
 {{% /details %}}
 
+#### fall_off_ledges
+
+A boolean - whether the monster can fall off the ledges. If not defined, the behavior depends on the `npc_fall_off_ledges` cvar value.
+
+{{% details title="Example" %}}
+```json
+{
+    "monster_zombie": {
+        "npc_behavior": {
+            "fall_off_ledges": true
+        }
+    },
+    "monster_scientist": {
+        "npc_behavior": {
+            "fall_off_ledges": false
+        }
+    }
+}
+```
+
+Here we explicitly define that `monster_zombie` can fall off ledges while `monster_scientist` can't - independent of the `npc_fall_off_ledges` cvar value.
+{{% /details %}}
+
 ### soundmask
 
 Configuring the monster's soundmask - the set of sounds the monster can hear (and react to). See [AI sounds]({{< ref "ai-sound" >}}) for more information.

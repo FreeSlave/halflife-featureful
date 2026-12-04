@@ -123,7 +123,7 @@ bool CBaseMonster::WantsToGetCloseToEnemy() { return false; }
 bool CBaseMonster::FCanCheckAttacks() { return false; }
 bool CBaseMonster::CheckEnemy( CBaseEntity *pEnemy ) { return false; }
 void CBaseMonster::SetActivity( Activity NewActivity ) { }
-int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist ) { return 0; }
+int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags ) { return 0; }
 void CBaseMonster::Move( float flInterval ) { }
 bool CBaseMonster::ShouldAdvanceRoute( float flWaypointDist ) { return false; }
 void CBaseMonster::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval ) { }

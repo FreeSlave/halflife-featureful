@@ -22,7 +22,7 @@
 class CFlyingMonster : public CBaseMonster
 {
 public:
-	int 		CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist ) override;// check validity of a straight move through space
+	int 		CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags = 0 ) override;// check validity of a straight move through space
 	Activity	GetStoppedActivity() override;
 	KilledResult	Killed( entvars_t *pevInflictor, entvars_t *pevAttacker, int iGib ) override;
 	void		Stop() override;
