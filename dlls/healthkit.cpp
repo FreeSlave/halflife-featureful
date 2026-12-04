@@ -895,7 +895,7 @@ void CWallHealthDecay::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 		return;
 	}
 
-	if (m_iState != Idle && m_iState != GiveShot && m_iState != Healing && m_iState != Inactive)
+	if (m_iState != Deploy && m_iState != Idle && m_iState != GiveShot && m_iState != Healing && m_iState != Inactive)
 		return;
 
 	m_goingToOff = true;
@@ -918,7 +918,8 @@ void CWallHealthDecay::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 	TurnNeedleToPlayer(pPlayer->pev->origin);
 	switch (m_iState) {
 	case Idle:
-		m_flSoundTime = 0.56 + gpGlobals->time;
+	case Deploy:
+		m_flSoundTime = 0.56f + gpGlobals->time;
 		SetNeedleState(GiveShot);
 		soundType = 1;
 		break;
