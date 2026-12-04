@@ -1862,7 +1862,7 @@ void CConfigurableWeapon::ProjectileAttack(bool altMode)
 	if (!grenadePhys && fire.projectileAdjustToCross.Get(altMode))
 	{
 		TraceResult tr;
-		UTIL_TraceLine(vecHead, vecHead + vecDir * 4096, dont_ignore_monsters, edict(), &tr);
+		UTIL_TraceLine(vecHead, vecHead + vecDir * 4096, dont_ignore_monsters, m_pPlayer->edict(), &tr);
 		vecDir = (tr.vecEndPos - vecSrc).Normalize();
 	}
 
