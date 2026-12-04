@@ -3910,7 +3910,7 @@ void CTriggerChangeValue::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, US
 #define SF_TRIGGER_CONDITION_IGNORE_FIRST_RESULT (1 << 7)
 #define SF_TRIGGER_CONDITION_DONT_DELAY_FIRST_CHECK (1 << 9)
 
-constexpr float VEC_EQ_EPSILON = 0.03125f;
+constexpr float VEC_EQ_EPSILON = MOVE_EPSILON;
 
 class CTriggerCondition : public CBaseLogic
 {
