@@ -1399,19 +1399,6 @@ Schedule_t* CKingpin::GetScheduleOfType(int Type)
 {
 	switch (Type)
 	{
-	case SCHED_ALERT_SMALL_FLINCH:
-	case SCHED_ALERT_BIG_FLINCH:
-	case SCHED_SMALL_FLINCH:
-	{
-		if( HasConditions ( bits_COND_HEAR_SOUND ) )
-		{
-			return GetScheduleOfType( SCHED_ALERT_FACE );
-		}
-		else
-		{
-			return GetScheduleOfType( SCHED_ALERT_STAND );
-		}
-	}
 	case SCHED_TAKE_COVER_FROM_ORIGIN:
 		return GetScheduleOfType(SCHED_TAKE_COVER_FROM_SPOT);
 	case SCHED_FAIL:

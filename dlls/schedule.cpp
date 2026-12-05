@@ -1775,7 +1775,15 @@ void CBaseMonster::StartTask( Task_t *pTask )
 		}
 	case TASK_SMALL_FLINCH:
 		{
-			m_IdealActivity = GetSmallFlinchActivity();
+			Activity newActivity = GetSmallFlinchActivity();
+			if (LookupActivity(newActivity) != ACTIVITY_NOT_AVAILABLE)
+			{
+				m_IdealActivity = newActivity;
+			}
+			else
+			{
+				TaskComplete();
+			}
 			break;
 		}
 	case TASK_DIE:

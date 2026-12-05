@@ -840,7 +840,7 @@ Activity CBaseMonster::GetSmallFlinchActivity()
 	}
 
 	// do we have a sequence for the ideal activity?
-	if( LookupActivity( flinchActivity ) == ACTIVITY_NOT_AVAILABLE )
+	if( flinchActivity != ACT_SMALL_FLINCH && LookupActivity( flinchActivity ) == ACTIVITY_NOT_AVAILABLE )
 	{
 		flinchActivity = ACT_SMALL_FLINCH;
 	}
