@@ -6230,19 +6230,23 @@ void CParticleShooter::ShootParticle()
 
 	const Vector velocity = vecShootDir * pev->speed;
 
+	auto clampToByteRange = [](int x) {
+		return clamp(x, 0, 255);
+	};
+
 	if (gmsgParticleShooter)
 	{
 		MESSAGE_BEGIN( MSG_PVS, gmsgParticleShooter, position );
 			WRITE_VECTOR(position);
 			WRITE_VECTOR(velocity);
 			WRITE_BYTE(pev->rendermode);
-			WRITE_BYTE(m_particleLife * 10);
+			WRITE_BYTE(clampToByteRange(m_particleLife * 10));
 			WRITE_SHORT(pev->scale * 10);
 			WRITE_COLOR(pev->rendercolor);
 			WRITE_BYTE(pev->renderamt);
-			WRITE_BYTE(pev->gravity * 100);
-			WRITE_BYTE(m_fadeSpeed * 10);
-			WRITE_BYTE(m_scaleSpeed * 10);
+			WRITE_BYTE(clampToByteRange(pev->gravity * 100));
+			WRITE_BYTE(clampToByteRange(m_fadeSpeed * 10));
+			WRITE_BYTE(clampToByteRange(m_scaleSpeed * 10));
 			WRITE_BYTE(pev->framerate);
 			WRITE_BYTE(pev->spawnflags);
 			WRITE_SHORT(m_iSprite);
