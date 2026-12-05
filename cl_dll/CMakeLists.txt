@@ -109,6 +109,7 @@ set (CLDLL_SOURCES
 	ev_common.cpp
 	events.cpp
 	flashlight.cpp
+	followers_hud.cpp
 	GameStudioModelRenderer.cpp
 	geiger.cpp
 	health.cpp

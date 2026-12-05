@@ -41,6 +41,7 @@ WEAPON *gpLastSel;		// Last weapon menu selection
 client_sprite_t *GetSpriteList(client_sprite_t *pList, const char *psz, int iRes, int iCount);
 
 WeaponsResource gWR;
+FollowerResource gFR;
 
 int g_weaponselect = 0;
 
@@ -290,6 +291,10 @@ DECLARE_MESSAGE( m_Ammo, WeapPickup )    // flashes a weapon pickup record
 DECLARE_MESSAGE( m_Ammo, HideWeapon )	// hides the weapon, ammo, and crosshair displays temporarily
 DECLARE_MESSAGE( m_Ammo, ItemPickup )
 
+DECLARE_MESSAGE( m_Ammo, AddFollower )
+DECLARE_MESSAGE( m_Ammo, UpdFollower )
+DECLARE_MESSAGE( m_Ammo, DelFollower )
+
 DECLARE_COMMAND( m_Ammo, Slot1 )
 DECLARE_COMMAND( m_Ammo, Slot2 )
 DECLARE_COMMAND( m_Ammo, Slot3 )
@@ -323,6 +328,10 @@ int CHudAmmo::Init()
 	HOOK_MESSAGE( HideWeapon );
 	HOOK_MESSAGE( AmmoX );
 
+	HOOK_MESSAGE( AddFollower );
+	HOOK_MESSAGE( UpdFollower );
+	HOOK_MESSAGE( DelFollower );
+
 	HOOK_COMMAND( "slot1", Slot1 );
 	HOOK_COMMAND( "slot2", Slot2 );
 	HOOK_COMMAND( "slot3", Slot3 );
@@ -346,6 +355,7 @@ int CHudAmmo::Init()
 
 	gWR.Init();
 	gHR.Init();
+	gFR.Init();
 
 	m_pWeapon = nullptr;
 
@@ -362,6 +372,7 @@ void CHudAmmo::Reset()
 
 	gWR.Reset();
 	gHR.Reset();
+	gFR.Reset();
 
 	//VidInit();
 	wrect_t nullrc = {0,};
@@ -637,6 +648,35 @@ int CHudAmmo::MsgFunc_HideWeapon( const char *pszName, int iSize, void *pbuf )
 		}
 	}
 
+	return 1;
+}
+
+int CHudAmmo::MsgFunc_AddFollower(const char *pszName, int iSize, void *pbuf)
+{
+	BEGIN_READ( pbuf, iSize );
+	std::string className = READ_STRING();
+	const char* entTemplateName = READ_STRING();
+	int entIndex = READ_SHORT();
+	int health = READ_SHORT();
+	int maxHealth = READ_SHORT();
+	gFR.AddFollower(className.c_str(), entTemplateName, entIndex, health, maxHealth);
+	return 1;
+}
+
+int CHudAmmo::MsgFunc_UpdFollower(const char *pszName, int iSize, void *pbuf)
+{
+	BEGIN_READ( pbuf, iSize );
+	int entIndex = READ_SHORT();
+	int health = READ_SHORT();
+	gFR.UpdateFollower(entIndex, health);
+	return 1;
+}
+
+int CHudAmmo::MsgFunc_DelFollower(const char *pszName, int iSize, void *pbuf)
+{
+	BEGIN_READ( pbuf, iSize );
+	int entIndex = READ_SHORT();
+	gFR.RemoveFollower(entIndex);
 	return 1;
 }
 
@@ -963,6 +1003,8 @@ int CHudAmmo::Draw( float flTime )
 {
 	if( !gHUD.HasSuit() && !gHUD.DrawHUDNoSuit() )
 		return 1;
+
+	gFR.DrawFollowers( flTime );
 
 	if( ( gHUD.m_iHideHUDDisplay & ( HIDEHUD_WEAPONS | HIDEHUD_ALL ) ) )
 		return 1;
@@ -1482,4 +1524,198 @@ client_sprite_t *GetSpriteList( client_sprite_t *pList, const char *psz, int iRe
 	}
 
 	return NULL;
+}
+
+void FollowerResource::AddFollower(const char* className, const char* entTemplateName, int entIndex, int health, int maxHealth)
+{
+	if (!*className)
+		return;
+
+	const FollowerHudSpec* spec = nullptr;
+	if (*entTemplateName)
+		spec = gHUD.m_followersSpec.GetFollowerSpec(entTemplateName);
+	if (!spec)
+		spec = gHUD.m_followersSpec.GetFollowerSpec(className);
+
+	const FollowerHudSpec* defaultSpec = gHUD.m_followersSpec.GetDefaultFollowerSpec();
+
+	int spriteFull = -1;
+	int spriteEmpty = -1;
+	int color = 0;
+
+	if (spec && !spec->spriteFull.empty() && !spec->spriteEmpty.empty())
+	{
+		spriteFull = gHUD.GetSpriteIndex(spec->spriteFull.c_str());
+		spriteEmpty = gHUD.GetSpriteIndex(spec->spriteEmpty.c_str());
+	}
+	else if (!defaultSpec->spriteFull.empty() && !defaultSpec->spriteEmpty.empty())
+	{
+		spriteFull = gHUD.GetSpriteIndex(defaultSpec->spriteFull.c_str());
+		spriteEmpty = gHUD.GetSpriteIndex(defaultSpec->spriteEmpty.c_str());
+	}
+
+	if (spec && spec->packedColor)
+		color = *spec->packedColor;
+	else if (defaultSpec->packedColor)
+		color = *defaultSpec->packedColor;
+
+	if (spriteFull == -1 || spriteEmpty == -1)
+		return;
+
+	gEngfuncs.Con_Printf("Found follower spec and sprites for %s\n", className);
+
+	int i;
+	bool found = false;
+	for (i=0; i<MAX_FOLLOWERS; ++i)
+	{
+		if (followers[i].entIndex == entIndex)
+		{
+			found = true;
+			break;
+		}
+	}
+	if (!found)
+	{
+		for (i=0; i<MAX_FOLLOWERS; ++i)
+		{
+			if (followers[i].entIndex == 0)
+				break;
+		}
+	}
+	if (i < MAX_FOLLOWERS)
+	{
+		Follower follower;
+
+		follower.entIndex = entIndex;
+		follower.health = health;
+		follower.maxHealth = maxHealth;
+		follower.color = color;
+		follower.spriteFull = spriteFull;
+		follower.spriteEmpty = spriteEmpty;
+
+		followers[i] = follower;
+	}
+}
+
+void FollowerResource::UpdateFollower(int entIndex, int health)
+{
+	int i;
+	for (i=0; i<MAX_FOLLOWERS; ++i)
+	{
+		if (followers[i].entIndex == entIndex)
+		{
+			followers[i].health = health;
+			break;
+		}
+	}
+}
+
+void FollowerResource::RemoveFollower(int entIndex)
+{
+	int i;
+	if (entIndex == 0)
+	{
+		// Clear all followers
+		for (i=0; i<MAX_FOLLOWERS; ++i)
+		{
+			followers[i] = Follower{};
+		}
+	}
+	else
+	{
+		for (i=0; i<MAX_FOLLOWERS; ++i)
+		{
+			if (followers[i].entIndex == entIndex)
+			{
+				followers[i] = Follower{};
+				break;
+			}
+		}
+	}
+}
+
+// remove follower upon death after this amount of time
+#define REMOVE_FOLLOWER_TIME 4.0f
+
+void FollowerResource::DrawFollowers( float flTime )
+{
+	int i;
+	int followerCount = 0;
+	for (i=0; i<MAX_FOLLOWERS; ++i)
+	{
+		if (followers[i].entIndex)
+		{
+			followerCount++;
+		}
+	}
+
+	int xpos = 0;
+	for (i=0; i<MAX_FOLLOWERS; ++i)
+	{
+		if (followers[i].entIndex && followers[i].maxHealth)
+		{
+			int r, g, b;
+			if (followers[i].color == 0)
+			{
+				UnpackRGB(r, g, b, gHUD.HUDColor());
+			}
+			else
+			{
+				UnpackRGB(r, g, b, followers[i].color);
+			}
+
+			int sprite_full = followers[i].spriteFull;
+			int sprite_empty = followers[i].spriteEmpty;
+
+			if (sprite_empty < 0 || sprite_full < 0)
+				continue;
+
+			HSPRITE hsprite1 = gHUD.GetSprite( sprite_empty );
+			HSPRITE hsprite2 = gHUD.GetSprite( sprite_full );
+			wrect_t rect = gHUD.GetSpriteRect( sprite_empty );
+			wrect_t rect2 = gHUD.GetSpriteRect( sprite_full );
+			int height = (rect2.bottom - rect2.top);
+			int top = rect2.top;
+
+			int width = (rect.right - rect.left) + 6;
+			if (!xpos)
+				xpos = CHud::Renderer().PerceviedScreenWidth() - width * followerCount;
+			int ypos = CHud::Renderer().PerceviedScreenHeight() - (32 + gHR.iHistoryGap * 2);
+
+			if (followers[i].health <= 0 && !followers[i].removeTime)
+				followers[i].removeTime = flTime + REMOVE_FOLLOWER_TIME;
+
+			float healthFraction = (float)followers[i].health/(float)followers[i].maxHealth;
+			if (healthFraction < 0.4f)
+			{
+				r = 255;
+				g = 0;
+				b = 0;
+			}
+
+			if (followers[i].removeTime)
+			{
+				if (followers[i].removeTime <= flTime)
+				{
+					followers[i].removeTime = 0;
+					followers[i].entIndex = 0;
+					continue;
+				}
+				float a = (followers[i].removeTime - flTime) / REMOVE_FOLLOWER_TIME * 254;
+				ScaleColors(r,g,b,a);
+			}
+
+			CHud::Renderer().SPR_Set( hsprite1, r, g, b );
+			CHud::Renderer().SPR_DrawAdditive( 0, xpos, ypos, &rect );
+
+			rect2.top = top + (1.0 - healthFraction) * height;
+			if( rect2.bottom > rect2.top )
+			{
+				CHud::Renderer().SPR_Set( hsprite2, r, g, b );
+				CHud::Renderer().SPR_DrawAdditive( 0, xpos, ypos + (rect2.top - top), &rect2 );
+			}
+
+			xpos += width;
+		}
+	}
 }

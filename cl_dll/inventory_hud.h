@@ -6,6 +6,7 @@
 #include <vector>
 #include "json_config.h"
 #include "fixed_string.h"
+#include "common_limits.h"
 
 #define INVENTORY_PLACE_HIDE -1
 #define INVENTORY_PLACE_DEFAULT 0
@@ -16,7 +17,7 @@
 struct InventoryItemHudSpec
 {
 	std::string itemName;
-	fixed_string<24> spriteName;
+	fixed_string<MAX_SPRITE_NAME_LENGTH> spriteName;
 	int packedColor{0};
 	int alpha{0};
 	int position{INVENTORY_PLACE_DEFAULT};

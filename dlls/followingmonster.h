@@ -72,6 +72,7 @@ public:
 	// Base Monster functions
 	void EXPORT FollowerTouch(CBaseEntity *pOther);
 	void OnDying(bool gibbed, CBaseEntity* pKiller) override;
+	void UpdateOnRemove() override;
 	int ObjectCaps() override;
 	void KeyValue( KeyValueData *pkvd ) override;
 
@@ -81,8 +82,10 @@ public:
 	void StartTask( Task_t *pTask ) override;
 	void RunTask( Task_t *pTask ) override;
 	void PrescheduleThink() override;
+	void SendMessages(CBaseEntity* pClient) override;
 	void RestoreTouchAfterLeapAttack() override;
 	TakeDamageResult TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo) override;
+	int TakeHealth(CBaseEntity* pHealer, float flHealth, int healType) override;
 
 	void FollowingMonsterInit();
 	void IdleHeadTurn( Vector &vecFriend );
@@ -149,6 +152,11 @@ public:
 	bool IsUsefulToDisplayHint(CBaseEntity* pPlayer) override;
 
 	bool FindFollowJump();
+
+	void AddMySelfAsFollower();
+	void RemoveMySelfAsFollower();
+	void SendFollowerUpdate();
+	void PossessedByScript() override;
 
 	int		Save( CSave &save ) override;
 	int		Restore( CRestore &restore ) override;

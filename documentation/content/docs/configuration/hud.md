@@ -87,6 +87,10 @@ By default tool icons are drawn on the left side of the screen, replicating Cond
 {{< figure src="/images/tools-on-left.png" caption="Tool icons render on left side" >}}
 {{< figure src="/images/tools-below-cross.png" caption="Tool icons render below the crosshair" >}}
 
+### Followers
+
+Displaying [followers]({{< ref followers >}}) in HUD is possible via the **sprites/hud_followers.json** configuration.
+
 ### Combat text
 
 Combat text is damage numbers that appear when the player deals damage to something, similar to how it's implemented in some other games. This can be used for debugging.

@@ -11,6 +11,10 @@
 #include "gamerules.h"
 #include "player.h"
 
+extern int gmsgAddFollower;
+extern int gmsgUpdateFollower;
+extern int gmsgRemoveFollower;
+
 float CFollowingMonster::g_talkWaitTime = 0;		// time delay until it's ok to speak: used so that two NPCs don't talk at once
 
 TYPEDESCRIPTION	CFollowingMonster::m_SaveData[] =
@@ -276,9 +280,16 @@ void CFollowingMonster::FollowerTouch( CBaseEntity *pOther )
 
 void CFollowingMonster::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
+	SendFollowerUpdate();
 	ClearFollowedPlayer();
 	SetUse( NULL );
 	CSquadMonster::OnDying(gibbed, pKiller);
+}
+
+void CFollowingMonster::UpdateOnRemove()
+{
+	RemoveMySelfAsFollower();
+	CSquadMonster::UpdateOnRemove();
 }
 
 int CFollowingMonster::ObjectCaps()
@@ -651,6 +662,11 @@ void CFollowingMonster::PrescheduleThink()
 	CSquadMonster::PrescheduleThink();
 }
 
+void CFollowingMonster::SendMessages(CBaseEntity* pClient)
+{
+	AddMySelfAsFollower();
+}
+
 void CFollowingMonster::RestoreTouchAfterLeapAttack()
 {
 	if (IDefaultRelationship(CLASS_PLAYER) == R_AL) {
@@ -663,12 +679,20 @@ void CFollowingMonster::RestoreTouchAfterLeapAttack()
 TakeDamageResult CFollowingMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo )
 {
 	TakeDamageResult ret = CSquadMonster::TakeDamage(pevInflictor, pevAttacker, damageInfo);
+	SendFollowerUpdate();
 	if (ret.TookDamageToHealth() && IsFullyAlive() && pevAttacker && m_MonsterState != MONSTERSTATE_PRONE && FBitSet(pevAttacker->flags, FL_CLIENT)
 		&& IDefaultRelationship(CLASS_PLAYER) == R_AL)
 	{
 		if (PlayFriendlyFireComplaint())
 			m_flNextIdleTime = gpGlobals->time + 2.8f;
 	}
+	return ret;
+}
+
+int CFollowingMonster::TakeHealth(CBaseEntity* pHealer, float flHealth, int healType)
+{
+	int ret = CSquadMonster::TakeHealth(pHealer, flHealth, healType);
+	SendFollowerUpdate();
 	return ret;
 }
 
@@ -703,7 +727,7 @@ void CFollowingMonster::IdleHeadTurn( Vector &vecFriend )
 	}
 }
 
-void CFollowingMonster::StopFollowing(bool clearSchedule , bool saySentence)
+void CFollowingMonster::StopFollowing(bool clearSchedule, bool saySentence)
 {
 	if( IsFollowingPlayer() )
 	{
@@ -713,8 +737,12 @@ void CFollowingMonster::StopFollowing(bool clearSchedule , bool saySentence)
 				m_flNextIdleTime = gpGlobals->time + 2.8f;
 		}
 
-		if( (m_movementGoal & MOVEGOAL_TARGETENT) && m_hTargetEnt == FollowedPlayer() )
+		CBaseEntity* pLeader = FollowedPlayer();
+		if( (m_movementGoal & MOVEGOAL_TARGETENT) && m_hTargetEnt == pLeader )
 			RouteClear(); // Stop him from walking toward the player
+
+		RemoveMySelfAsFollower();
+
 		ClearFollowedPlayer();
 		if( clearSchedule )
 			ClearSchedule();
@@ -723,7 +751,7 @@ void CFollowingMonster::StopFollowing(bool clearSchedule , bool saySentence)
 	}
 }
 
-void CFollowingMonster::StartFollowing(CBaseEntity *pLeader , bool saySentence)
+void CFollowingMonster::StartFollowing(CBaseEntity *pLeader, bool saySentence)
 {
 	StopScript();
 
@@ -737,6 +765,8 @@ void CFollowingMonster::StartFollowing(CBaseEntity *pLeader , bool saySentence)
 	ClearConditions( bits_COND_CLIENT_PUSH );
 	if (!HasConditions(bits_COND_SEE_ENEMY))
 		ClearSchedule();
+
+	AddMySelfAsFollower();
 }
 
 bool CFollowingMonster::IsAllyToPlayerClass()
@@ -1046,6 +1076,52 @@ bool CFollowingMonster::IsUsefulToDisplayHint(CBaseEntity* pPlayer)
 bool CFollowingMonster::FindFollowJump()
 {
 	return FindJumpToEntity(FollowedPlayer());
+}
+
+void CFollowingMonster::AddMySelfAsFollower()
+{
+	CBaseEntity* pLeader = FollowedPlayer();
+	if (pLeader)
+	{
+		MESSAGE_BEGIN(MSG_ONE, gmsgAddFollower, nullptr, pLeader->pev);
+			WRITE_STRING(STRING(pev->classname));
+			WRITE_STRING(FStringNull(m_entTemplate) ? "" : STRING(m_entTemplate));
+			WRITE_SHORT(entindex());
+			WRITE_SHORT((int)ceil(pev->health));
+			WRITE_SHORT((int)ceil(pev->max_health));
+		MESSAGE_END();
+	}
+}
+
+void CFollowingMonster::RemoveMySelfAsFollower()
+{
+	CBaseEntity* pLeader = FollowedPlayer();
+	if (pLeader)
+	{
+		MESSAGE_BEGIN(MSG_ONE, gmsgRemoveFollower, nullptr, pLeader->pev);
+			WRITE_SHORT(entindex());
+		MESSAGE_END();
+	}
+}
+
+void CFollowingMonster::SendFollowerUpdate()
+{
+	CBaseEntity* pLeader = FollowedPlayer();
+	if (pLeader)
+	{
+		int health = ceil(pev->health);
+		if (health < 0 || !IsAlive())
+			health = 0;
+		MESSAGE_BEGIN(MSG_ONE, gmsgUpdateFollower, nullptr, pLeader->pev);
+			WRITE_SHORT(entindex());
+			WRITE_SHORT(health);
+		MESSAGE_END();
+	}
+}
+
+void CFollowingMonster::PossessedByScript()
+{
+	RemoveMySelfAsFollower();
 }
 
 bool CFollowingMonster::SomeoneIsTalking()

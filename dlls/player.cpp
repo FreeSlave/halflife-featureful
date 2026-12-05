@@ -263,6 +263,10 @@ int gmsgAntidotes = 0;
 int gmsgRadcans = 0;
 int gmsgAdrenalines = 0;
 
+int gmsgAddFollower = 0;
+int gmsgUpdateFollower = 0;
+int gmsgRemoveFollower = 0;
+
 int gmsgStatusText = 0;
 int gmsgStatusValue = 0;
 int gmsgStatusIcon = 0;
@@ -394,6 +398,10 @@ void LinkUserMessages()
 	gmsgAntidotes = REG_USER_MSG( "Antidotes", 2 );
 	gmsgRadcans = REG_USER_MSG( "Radcans", 2 );
 	gmsgAdrenalines = REG_USER_MSG( "Adrenalines", 2 );
+
+	gmsgAddFollower = REG_USER_MSG("AddFollower", -1);
+	gmsgUpdateFollower = REG_USER_MSG("UpdFollower", 4);
+	gmsgRemoveFollower = REG_USER_MSG("DelFollower", 2);
 
 	gmsgStatusText = REG_USER_MSG( "StatusText", -1 );
 	gmsgStatusValue = REG_USER_MSG( "StatusValue", 3 );
@@ -6126,6 +6134,14 @@ void CBasePlayer::UpdateClientData()
 		}
 
 		m_bSentVisibilityMessages = true;
+
+		if (gmsgRemoveFollower)
+		{
+			// Clear followers
+			MESSAGE_BEGIN(MSG_ONE, gmsgRemoveFollower, nullptr, pev);
+				WRITE_SHORT(0);
+			MESSAGE_END();
+		}
 
 		const int startingIndex = 1;
 		edict_t *pEdict = g_engfuncs.pfnPEntityOfEntOffset( 0 ) + startingIndex;

@@ -1,4 +1,4 @@
-/***
+﻿/***
 *
 *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
 *	
@@ -23,6 +23,7 @@
 #include "bucket_preferences.h"
 
 #include <cstdint>
+#include <string>
 
 // this is the max number of items in each bucket
 #define MAX_WEAPON_POSITIONS		10
@@ -151,4 +152,45 @@ public:
 };
 
 extern HistoryResource gHR;
+
+#define MAX_FOLLOWERS 16
+
+class FollowerResource
+{
+public:
+	void Init()
+	{
+		Reset();
+	}
+
+	void Reset()
+	{
+		for (auto& follower: followers)
+		{
+			follower = Follower{};
+		}
+	}
+
+	void AddFollower(const char* className, const char* entTemplateName, int entIndex, int health, int maxHealth);
+	void UpdateFollower(int entIndex, int health);
+	void RemoveFollower(int entIndex);
+	void DrawFollowers(float flTime);
+
+	struct Follower
+	{
+		int entIndex{0};
+		int health{0};
+		int maxHealth{0};
+		int color{0};
+		float removeTime{0.0f};
+
+		int spriteFull{-1};
+		int spriteEmpty{-1};
+	};
+
+	Follower followers[MAX_FOLLOWERS];
+};
+
+extern FollowerResource gFR;
+
 #endif // AMMOHISTORY_H

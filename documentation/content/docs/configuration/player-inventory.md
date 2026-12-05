@@ -17,7 +17,7 @@ To define and use an inventory item, do the following:
 * Use [player_hasinventory]({{< ref player_hasinventory >}}) as a master to lock door/button/trigger until the player obtains the item.
 * Use [player_inventory]({{< ref player_inventory >}}) to remove the item from player once it's not needed anymore.
 
-![Inventory HUD](/images/player-inventory-hud.png)
+{{< figure src="/images/player-inventory-hud.png" caption="Inventory HUD" >}}
 
 {{% hint warning %}}
 The current system is designed with only singleplayer in mind. There's no way for a player to drop an item, there's no way to check if the player who carries the item has left the game (disconnected), etc.
@@ -205,6 +205,10 @@ A dictionary of inventory item HUD definitions. Each entry in the `"items"` dict
 
 {{% hint info %}}
 If the map utilizes some inventory item that is not defined in the **sprites/hud_inventory.json** the game will try to find a HUD sprite by the item name and show it with default parameters (e.g. the item named `item_helmet` will use `item_helmet` as a HUD sprite and will render with a player's HUD color).
+{{% /hint %}}
+
+{{% hint warning %}}
+When adding new entries to the **sprites/hud.txt** don't forget to increase the number at the beginning of the file by the number of added entries.
 {{% /hint %}}
 
 If the player has several duplicates of the same item it will be shown as a number next to the item icon.

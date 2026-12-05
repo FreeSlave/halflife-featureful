@@ -11,4 +11,6 @@
 #define MAX_WEAPON_NAME 128
 #define WEAPON_SLOTS_HARDLIMIT 9
 
+#define MAX_SPRITE_NAME_LENGTH	24
+
 #endif

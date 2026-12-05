@@ -689,6 +689,10 @@ void CHud::ParseModConfigs()
 	materialRegistry.ReadFromFile("features/materials.json");
 	g_MaterialRegistry = std::move(materialRegistry);
 
+	FollowerHud followerHud;
+	followerHud.ReadFromFile("sprites/hud_followers.json");
+	m_followersSpec = std::move(followerHud);
+
 	InventoryHudSpec spec;
 	spec.ReadFromFile("sprites/hud_inventory.json");
 	m_inventorySpec = std::move(spec);
