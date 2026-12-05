@@ -950,7 +950,7 @@ Schedule_t *CScientist::GetSchedule()
 		if( HasConditions( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) && CanIdleFlinch() )
 		{
 			// flinch if hurt
-			return GetScheduleOfType( SCHED_SMALL_FLINCH );
+			return GetScheduleOfType( SCHED_ALERT_SMALL_FLINCH );
 		}
 
 		Schedule_t* regenSchedule = GetRegenerationSchedule();
