@@ -920,7 +920,7 @@ void CTorSummonPoint::SummonThink()
 	CBaseEntity* ent = CreateNoSpawn(childVariant.classname, pev->origin, pTor->pev->angles);
 	if (!ent)
 	{
-		ALERT(at_console, "%s is going to be removed. Reason: can't spawn a child '%s'\n", childVariant.classname);
+		ALERT(at_console, "%s: couldn't spawn '%s'\n", STRING(pTor->pev->classname), childVariant.classname);
 		removeSelf();
 		return;
 	}

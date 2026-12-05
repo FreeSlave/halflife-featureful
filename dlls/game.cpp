@@ -603,7 +603,7 @@ void ReadAmmoAmounts()
 			{
 				const int amount = atoi(value);
 				if (amount < 0) {
-					ALERT(at_warning, "%s has a negative value for ammo amount in %s\n", fileName);
+					ALERT(at_warning, "%s has a negative value for ammo amount\n", key);
 					continue;
 				}
 				if (g_AmmoAmounts.RegisterAmountForAmmoEnt(key, amount)) {

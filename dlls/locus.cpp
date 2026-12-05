@@ -471,7 +471,7 @@ bool CCalcPosition::CalcPosition( CBaseEntity *pLocus, Vector* outVector )
 		pAnimatingSubject = pSubject->MyAnimatingPointer();
 		if (!pAnimatingSubject)
 		{
-			ALERT(at_console, "%s \"%s\" can't get attachment points from non-animating entity\n");
+			ALERT(at_console, "%s \"%s\" can't get attachment points from non-animating entity\n", STRING(pev->classname), STRING(pev->targetname));
 			return false;
 		}
 	}
@@ -972,7 +972,7 @@ bool CCalcSubVelocity::CalcVelocity( CBaseEntity *pLocus, Vector* outResult )
 		pAnimatingSubject = pLocus->MyAnimatingPointer();
 		if (!pAnimatingSubject)
 		{
-			ALERT(at_console, "%s \"%s\" can't get attachment points from non-animating entity\n");
+			ALERT(at_console, "%s \"%s\" can't get attachment points from non-animating entity\n", STRING(pev->classname), STRING(pev->targetname));
 			return false;
 		}
 	}
