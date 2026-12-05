@@ -6213,7 +6213,7 @@ void CParticleShooter::ShootParticle()
 		vecShootDir = (vecShootAtPos - position).Normalize();
 	}
 
-	float teta = std::acos(vecShootDir.z);
+	float teta = std::acos(SafeArcAg(vecShootDir.z));
 	float fi = (vecShootDir.x == 0 && vecShootDir.y == 0) ? RANDOM_FLOAT(0, M_PI_F * 2) : std::atan2(vecShootDir.y, vecShootDir.x);
 
 	teta += RANDOM_FLOAT(-1.0f,1.0f) * m_velVariance * M_PI_F / 180.0f;

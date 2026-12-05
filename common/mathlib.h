@@ -57,4 +57,6 @@ void VectorAngles( const float* forward, float* angles );
 
 float	anglemod(float a);
 
+float SafeArcAg(float x);
+
 #endif // MATHLIB_H
