@@ -826,7 +826,7 @@ void CBaseEntity::KeyValue(KeyValueData* pkvd)
 	} else if (FStrEq(pkvd->szKeyName, "displayname")) {
 		m_displayName = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = true;
-	} if (FStrEq(pkvd->szKeyName, "parent") || FStrEq(pkvd->szKeyName, "movewith")) {
+	} else if (FStrEq(pkvd->szKeyName, "parent") || FStrEq(pkvd->szKeyName, "movewith")) {
 		m_ParentName = ALLOC_STRING(pkvd->szValue);
 		pkvd->fHandled = true;
 	} else {
