@@ -1230,11 +1230,13 @@
 	m_iClass(choices) : "Behavior/Classification" =
 	[
 		 0: "Attack only players"
-		11: "Security guard"
+		11: "Player ally"
 		 4: "Human Military"
 		 5: "Alien Military"
+		 7 : "Alien monster"
 		15 : "Race X shock"
 		16 : "Opfor ally"
+		17 : "Blackops"
 	]
 	extra_barrels(string) : "Extra barrels name" : : "This must refer to another deactivated tank"
 	player_weapon_volume(string) : "Custom player weapon volume" : : "The radius of AI sound produced by a player when he's firing a tank. Default is 1000. Negative values won't produce AI sound at all."

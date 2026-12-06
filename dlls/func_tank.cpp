@@ -687,7 +687,7 @@ void CFuncTank::UpdateOriginCheck()
 	}
 }
 
-CBaseEntity *CFuncTank:: BestVisibleEnemy ()
+CBaseEntity *CFuncTank::BestVisibleEnemy()
 {
 	// PVS check won't work if origin is in world
 	if (m_iTankClass == 0)
@@ -701,49 +701,47 @@ CBaseEntity *CFuncTank:: BestVisibleEnemy ()
 	}
 
 	CBaseEntity	*pReturn = NULL;
-	int			iNearest;
-	int			iDist;
-	int			iBestRelationship;
+	int			iNearest = 8192;// so first visible entity will become the closest.
+	int			iBestRelationship = R_DL;
 	int			iLookDist = m_maxRange?m_maxRange:512; //thanks to Waldo for this.
-
-	iNearest = 8192;// so first visible entity will become the closest.
-	iBestRelationship = R_DL;
+	bool		bestVisible = false;
 
 	CBaseEntity *pList[100];
 
 	Vector delta = Vector( iLookDist, iLookDist, iLookDist );
 
 	// Find only monsters/clients in box, NOT limited to PVS
-	int count = UTIL_EntitiesInBox( pList, 100, pev->origin - delta, pev->origin + delta, FL_CLIENT|FL_MONSTER );
-	int i;
+	int count = UTIL_EntitiesInBox( pList, ARRAYSIZE(pList), pev->origin - delta, pev->origin + delta, FL_CLIENT|FL_MONSTER );
 
-	for (i = 0; i < count; i++ )
+	for (int i = 0; i < count; i++ )
 	{
 		const int iRelationship = IRelationship( pList[i] );
-		if ( pList[i]->IsFullyAlive() )
-		{
-			if ( iRelationship > iBestRelationship )
-			{
-				// this entity is disliked MORE than the entity that we
-				// currently think is the best visible enemy. No need to do
-				// a distance check, just get mad at this one for now.
-				iBestRelationship = IRelationship ( pList[i] );
-				iNearest = ( pList[i]->pev->origin - pev->origin ).Length();
-				pReturn = pList[i];
-			}
-			else if ( iRelationship == iBestRelationship )
-			{
-				// this entity is disliked just as much as the entity that
-				// we currently think is the best visible enemy, so we only
-				// get mad at it if it is closer.
-				iDist = ( pList[i]->pev->origin - pev->origin ).Length();
+		if (iRelationship < R_DL)
+			continue;
 
-				if ( iDist <= iNearest )
-				{
-					iNearest = iDist;
-					//these are guaranteed to be the same! iBestRelationship = IRelationship ( pList[i] );
-					pReturn = pList[i];
-				}
+		CBaseEntity* pEnemy = pList[i];
+
+		if (!pEnemy->IsFullyAlive())
+			continue;
+
+		bool visible = FVisible(pEnemy);
+
+		if ( iRelationship > iBestRelationship || (!bestVisible && visible) )
+		{
+			iBestRelationship = iRelationship;
+			iNearest = ( pEnemy->pev->origin - pev->origin ).Length();
+			bestVisible = visible;
+			pReturn = pEnemy;
+		}
+		else if ( iRelationship == iBestRelationship )
+		{
+			int iDist = ( pEnemy->pev->origin - pev->origin ).Length();
+
+			if ( iDist <= iNearest )
+			{
+				iNearest = iDist;
+				bestVisible = visible;
+				pReturn = pEnemy;
 			}
 		}
 	}
