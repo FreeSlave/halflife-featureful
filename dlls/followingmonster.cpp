@@ -664,7 +664,8 @@ void CFollowingMonster::PrescheduleThink()
 
 void CFollowingMonster::SendMessages(CBaseEntity* pClient)
 {
-	AddMySelfAsFollower();
+	if (pClient && pClient == FollowedPlayer())
+		AddMySelfAsFollower();
 }
 
 void CFollowingMonster::RestoreTouchAfterLeapAttack()

@@ -6502,7 +6502,7 @@ void CTriggerCommand::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TY
 	if (pev->netname)
 	{
 		int result = safe_snprintf( szCommand, sizeof(szCommand), "%s\n", STRING(pev->netname) );
-		if (result < sizeof(szCommand))
+		if (result >= 0 && result < sizeof(szCommand))
 			SERVER_COMMAND(szCommand);
 		else
 			ALERT(at_error, "%s: command length overflow\n", STRING(pev->classname));

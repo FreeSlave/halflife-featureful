@@ -1421,9 +1421,7 @@ CLaser *CFuncTankLaser::GetLaser()
 
 	if (m_checkedLaser)
 	{
-		CLaser* pLaser = m_hLaser.Entity<CLaser>();
-		if (pLaser)
-			return pLaser;
+		return m_hLaser.Entity<CLaser>();
 	}
 
 	// don't try finding the laser again if it was deleted

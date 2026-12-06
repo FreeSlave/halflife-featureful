@@ -1562,8 +1562,6 @@ void FollowerResource::AddFollower(const char* className, const char* entTemplat
 	if (spriteFull == -1 || spriteEmpty == -1)
 		return;
 
-	gEngfuncs.Con_Printf("Found follower spec and sprites for %s\n", className);
-
 	int i;
 	bool found = false;
 	for (i=0; i<MAX_FOLLOWERS; ++i)

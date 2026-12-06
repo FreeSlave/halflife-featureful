@@ -738,7 +738,7 @@ void CMultiSource::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 	// if we didn't find it, report error and leave
 	if( i >= m_iTotal )
 	{
-		ALERT( at_warning, "MultiSrc:Used by non member %s.\n", STRING( pCaller->pev->classname ) );
+		ALERT( at_warning, "MultiSrc:Used by non member %s.\n", pCaller ? STRING( pCaller->pev->classname ) : "" );
 
 		// The original Half-Life behavior: it checked for strictly greater (which probably never happens)
 		// This means the code proceeds without return

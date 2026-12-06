@@ -207,7 +207,7 @@ void CHudTextMessage::LocalPrint(int msg_dest, const char *text)
 		break;
 	case HUD_PRINTNOTIFY:
 		szBuf[0] = 1;
-		strncpyEnsureTermination(szBuf + 1, text, sizeof(szBuf - 1));
+		strncpyEnsureTermination(szBuf + 1, text, sizeof(szBuf) - 1);
 		ConsolePrint(ConvertCRtoNL(szBuf));
 		break;
 	case HUD_PRINTTALK:

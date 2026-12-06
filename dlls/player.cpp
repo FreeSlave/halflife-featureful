@@ -6135,13 +6135,10 @@ void CBasePlayer::UpdateClientData()
 
 		m_bSentVisibilityMessages = true;
 
-		if (gmsgRemoveFollower)
-		{
-			// Clear followers
-			MESSAGE_BEGIN(MSG_ONE, gmsgRemoveFollower, nullptr, pev);
-				WRITE_SHORT(0);
-			MESSAGE_END();
-		}
+		// Clear followers
+		MESSAGE_BEGIN(MSG_ONE, gmsgRemoveFollower, nullptr, pev);
+			WRITE_SHORT(0);
+		MESSAGE_END();
 
 		const int startingIndex = 1;
 		edict_t *pEdict = g_engfuncs.pfnPEntityOfEntOffset( 0 ) + startingIndex;
