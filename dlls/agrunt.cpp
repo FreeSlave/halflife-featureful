@@ -655,7 +655,6 @@ Schedule_t slAGruntFail[] =
 {
 	{
 		tlAGruntFail,
-		ARRAYSIZE( tlAGruntFail ),
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_MELEE_ATTACK1,
 		0,
@@ -678,7 +677,6 @@ Schedule_t slAGruntCombatFail[] =
 {
 	{
 		tlAGruntCombatFail,
-		ARRAYSIZE( tlAGruntCombatFail ),
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_MELEE_ATTACK1,
 		0,
@@ -702,7 +700,6 @@ Schedule_t slAGruntStandoff[] =
 {
 	{
 		tlAGruntStandoff,
-		ARRAYSIZE( tlAGruntStandoff ),
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_MELEE_ATTACK1 |
 		bits_COND_SEE_ENEMY |
@@ -727,7 +724,6 @@ Schedule_t slAGruntSuppress[] =
 {
 	{
 		tlAGruntSuppressHornet,
-		ARRAYSIZE( tlAGruntSuppressHornet ),
 		0,
 		0,
 		"AGrunt Suppress Hornet",
@@ -748,7 +744,6 @@ Schedule_t slAGruntRangeAttack1[] =
 {
 	{
 		tlAGruntRangeAttack1,
-		ARRAYSIZE( tlAGruntRangeAttack1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -771,7 +766,6 @@ Schedule_t slAGruntHiddenRangeAttack[] =
 {
 	{
 		tlAGruntHiddenRangeAttack1,
-		ARRAYSIZE ( tlAGruntHiddenRangeAttack1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_HEAR_SOUND,
@@ -799,7 +793,6 @@ Schedule_t slAGruntTakeCoverFromEnemy[] =
 {
 	{
 		tlAGruntTakeCoverFromEnemy,
-		ARRAYSIZE( tlAGruntTakeCoverFromEnemy ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"AGruntTakeCoverFromEnemy"
@@ -843,7 +836,6 @@ Schedule_t slAGruntVictoryDance[] =
 {
 	{
 		tlAGruntVictoryDance,
-		ARRAYSIZE( tlAGruntVictoryDance ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_HEAR_SOUND |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -867,7 +859,6 @@ Schedule_t slAGruntThreatDisplay[] =
 {
 	{
 		tlAGruntThreatDisplay,
-		ARRAYSIZE( tlAGruntThreatDisplay ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |

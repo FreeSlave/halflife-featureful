@@ -759,7 +759,6 @@ Schedule_t	slPDroneRangeAttack1[] =
 {
 	{
 		tlPDroneRangeAttack1,
-		ARRAYSIZE(tlPDroneRangeAttack1),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -784,7 +783,6 @@ Schedule_t slPDroneChaseEnemy[] =
 {
 	{
 		tlPDroneChaseEnemy1,
-		ARRAYSIZE(tlPDroneChaseEnemy1),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -813,7 +811,6 @@ Schedule_t slPDroneHurtHop[] =
 {
 	{
 		tlPDroneHurtHop,
-		ARRAYSIZE( tlPDroneHurtHop ),
 		0,
 		0,
 		"PDroneHurtHop"
@@ -847,7 +844,6 @@ Schedule_t slPDroneEat[] =
 {
 	{
 		tlPDroneEat,
-		ARRAYSIZE(tlPDroneEat),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_NEW_ENEMY,
@@ -887,7 +883,6 @@ Schedule_t slPDroneSniffAndEat[] =
 {
 	{
 		tlPDroneSniffAndEat,
-		ARRAYSIZE(tlPDroneSniffAndEat),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_NEW_ENEMY,
@@ -916,7 +911,6 @@ Schedule_t slPDroneHideReload[] =
 {
 	{
 		tlPDroneHideReload,
-		ARRAYSIZE( tlPDroneHideReload ),
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_HEAR_SOUND,
 		bits_SOUND_DANGER,
@@ -952,7 +946,6 @@ Schedule_t slPDroneVictoryDance[] =
 {
 	{
 		tlPDroneVictoryDance,
-		ARRAYSIZE( tlPDroneVictoryDance ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE,

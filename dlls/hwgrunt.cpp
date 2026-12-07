@@ -500,7 +500,6 @@ Schedule_t slHWGruntStartRangeAttack[] =
 {
 	{
 		tlHWGruntStartRangeAttack,
-		ARRAYSIZE( tlHWGruntStartRangeAttack ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -525,7 +524,6 @@ Schedule_t slHWGruntContinueRangeAttack[] =
 {
 	{
 		tlHWGruntContinueRangeAttack,
-		ARRAYSIZE( tlHWGruntContinueRangeAttack ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -578,7 +576,6 @@ Schedule_t slHWGruntSuppressingRangeAttack[] =
 {
 	{
 		tlHWGruntSuppressingRangeAttack,
-		ARRAYSIZE( tlHWGruntSuppressingRangeAttack ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -602,7 +599,6 @@ Schedule_t slHWGruntSpindown[] =
 {
 	{
 		tlHWGruntSpindown,
-		ARRAYSIZE( tlHWGruntSpindown ),
 		0,
 		0,
 		"HWGrunt Spindown"
@@ -620,7 +616,6 @@ Schedule_t	slHWGruntRepel[] =
 {
 	{
 		tlHWGruntRepel,
-		ARRAYSIZE( tlHWGruntRepel ),
 		bits_COND_SEE_ENEMY |
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |

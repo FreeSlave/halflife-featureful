@@ -724,7 +724,6 @@ Schedule_t slGargFlame[] =
 {
 	{
 		tlGargFlame,
-		ARRAYSIZE( tlGargFlame ),
 		0,
 		0,
 		"GargFlame"
@@ -743,7 +742,6 @@ Schedule_t slGargSwipe[] =
 {
 	{
 		tlGargSwipe,
-		ARRAYSIZE( tlGargSwipe ),
 		bits_COND_CAN_MELEE_ATTACK2,
 		0,
 		"GargSwipe"
@@ -761,7 +759,6 @@ Schedule_t slGargStomp[] =
 {
 	{
 		tlGargStomp,
-		ARRAYSIZE( tlGargStomp ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST,

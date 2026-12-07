@@ -37,7 +37,6 @@ Schedule_t slFollow[] =
 {
 	{
 		tlFollow,
-		ARRAYSIZE( tlFollow ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -59,7 +58,6 @@ Schedule_t slFollowCautious[] =
 {
 	{
 		tlFollowCautious,
-		ARRAYSIZE( tlFollowCautious ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -84,7 +82,6 @@ Schedule_t slFollowTargetNearest[] =
 {
 	{
 		tlFollowTargetNearest,
-		ARRAYSIZE( tlFollowTargetNearest ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -108,7 +105,6 @@ Schedule_t slFaceTarget[] =
 {
 	{
 		tlFaceTarget,
-		ARRAYSIZE( tlFaceTarget ),
 		bits_COND_CLIENT_PUSH |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_NEW_ENEMY |
@@ -134,7 +130,6 @@ Schedule_t slMoveAway[] =
 {
 	{
 		tlMoveAway,
-		ARRAYSIZE( tlMoveAway ),
 		bits_COND_NEW_ENEMY|
 		bits_COND_HEAR_SOUND|
 		bits_COND_SCHEDULE_SUGGESTED|
@@ -155,7 +150,6 @@ Schedule_t slMoveAwayFail[] =
 {
 	{
 		tlMoveAwayFail,
-		ARRAYSIZE( tlMoveAwayFail ),
 		bits_COND_NEW_ENEMY|
 		bits_COND_HEAR_SOUND|
 		bits_COND_SCHEDULE_SUGGESTED|
@@ -179,7 +173,6 @@ Schedule_t slMoveAwayFollow[] =
 {
 	{
 		tlMoveAwayFollow,
-		ARRAYSIZE( tlMoveAwayFollow ),
 		bits_COND_NEW_ENEMY|
 		bits_COND_HEAR_SOUND|
 		bits_COND_SCHEDULE_SUGGESTED|
@@ -199,7 +192,6 @@ Schedule_t slStopFollowing[] =
 {
 	{
 		tlStopFollowing,
-		ARRAYSIZE( tlStopFollowing ),
 		0,
 		0,
 		"StopFollowing"
@@ -218,7 +210,6 @@ Schedule_t slPVSIndependentFail[] =
 {
 	{
 		tlPVSIndependentFail,
-		ARRAYSIZE( tlPVSIndependentFail ),
 		bits_COND_CAN_ATTACK,
 		0,
 		"PVS Independent Fail"
@@ -236,7 +227,6 @@ Schedule_t slJumpFollowing[] =
 {
 	{
 		tlJumpFollowing,
-		ARRAYSIZE( tlJumpFollowing ),
 		0,
 		0,
 		"JumpFollowing"

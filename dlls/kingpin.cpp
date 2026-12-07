@@ -1111,7 +1111,6 @@ Schedule_t slKingpinTeleport[] =
 {
 	{
 		tlKingpinTeleport,
-		ARRAYSIZE(tlKingpinTeleport),
 		0,
 		0,
 		"Kingpin Teleport"
@@ -1130,7 +1129,6 @@ Schedule_t slKingpinFail[] =
 {
 	{
 		tlKingpinFail,
-		ARRAYSIZE( tlKingpinFail ),
 		bits_COND_CAN_ATTACK |
 		bits_COND_NEW_ENEMY,
 		0,
@@ -1150,7 +1148,6 @@ Schedule_t slKingpinCombatFail[] =
 {
 	{
 		tlKingpinCombatFail,
-		ARRAYSIZE( tlKingpinCombatFail ),
 		bits_COND_CAN_ATTACK |
 		bits_COND_NEW_ENEMY,
 		0,
@@ -1169,7 +1166,6 @@ Schedule_t slKingpinRangeAttack2[] =
 {
 	{
 		tlKingpinRangeAttack2,
-		ARRAYSIZE( tlKingpinRangeAttack2 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |

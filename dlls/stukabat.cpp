@@ -317,7 +317,6 @@ Schedule_t slStukaRestPerch[] =
 {
 	{
 		tlStukaRestPerch,
-		ARRAYSIZE( tlStukaRestPerch ),
 		bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE | bits_COND_NEW_ENEMY,
 		0,
 		"StukaRestPerch"
@@ -338,7 +337,6 @@ Schedule_t slStukaFreeroam[] =
 {
 	{
 		tlStukaFreeroam,
-		ARRAYSIZE( tlStukaFreeroam ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -361,7 +359,6 @@ Schedule_t slStukaDie[] =
 {
 	{
 		tlStukaDie,
-		ARRAYSIZE( tlStukaDie ),
 		0,
 		0,
 		"StukaDeath"
@@ -378,7 +375,6 @@ Schedule_t slStukaGroundTakeOff[] =
 {
 	{
 		tlStukaGroundTakeOff,
-		ARRAYSIZE( tlStukaGroundTakeOff ),
 		0,
 		0,
 		"StukaGroundTakeOff"
@@ -396,7 +392,6 @@ Schedule_t slStukaGroundTakeOffAndFly[] =
 {
 	{
 		tlStukaGroundTakeOffAndFly,
-		ARRAYSIZE( tlStukaGroundTakeOffAndFly ),
 		0,
 		0,
 		"StukaGroundTakeOffAndFly"
@@ -421,7 +416,6 @@ Schedule_t slStukaVictoryDance[] =
 {
 	{
 		tlStukaVictoryDance,
-		ARRAYSIZE( tlStukaVictoryDance ),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_NEW_ENEMY |

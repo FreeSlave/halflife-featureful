@@ -321,7 +321,6 @@ Schedule_t slMeleeAttack[] =
 {
 	{
 		tlMeleeAttack,
-		ARRAYSIZE( tlMeleeAttack ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -343,7 +342,6 @@ Schedule_t slShootAttack[] =
 {
 	{
 		tlShootAttack,
-		ARRAYSIZE( tlShootAttack ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -365,7 +363,6 @@ Schedule_t	slSummonAttack[] =
 {
 	{
 		tlSummonAttack,
-		ARRAYSIZE(tlSummonAttack),
 		0,
 		0,
 		"Tor Summon Attack"
@@ -383,7 +380,6 @@ Schedule_t	slSlamAttack[] =
 {
 	{
 		tlSlamAttack,
-		ARRAYSIZE(tlSlamAttack),
 		0,
 		0,
 		"Tor Slam Attack"

@@ -485,7 +485,6 @@ Schedule_t	slFGruntCombatFail[] =
 {
 	{
 		tlFGruntCombatFail,
-		ARRAYSIZE ( tlFGruntCombatFail ),
 		bits_COND_CAN_RANGE_ATTACK1	|
 		bits_COND_CAN_RANGE_ATTACK2 |
 		bits_COND_NEW_ENEMY,
@@ -514,7 +513,6 @@ Schedule_t	slFGruntVictoryDance[] =
 {
 	{
 		tlFGruntVictoryDance,
-		ARRAYSIZE ( tlFGruntVictoryDance ),
 		bits_COND_NEW_ENEMY		|
 		bits_COND_HEAR_SOUND |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -542,7 +540,6 @@ Schedule_t slFGruntEstablishLineOfFire[] =
 {
 	{
 		tlFGruntEstablishLineOfFire,
-		ARRAYSIZE ( tlFGruntEstablishLineOfFire ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -572,7 +569,6 @@ Schedule_t	slFGruntFoundEnemy[] =
 {
 	{
 		tlFGruntFoundEnemy,
-		ARRAYSIZE ( tlFGruntFoundEnemy ),
 		bits_COND_HEAR_SOUND,
 
 		bits_SOUND_DANGER,
@@ -596,7 +592,6 @@ Schedule_t	slFGruntCombatFace[] =
 {
 	{
 		tlFGruntCombatFace1,
-		ARRAYSIZE ( tlFGruntCombatFace1 ),
 		bits_COND_NEW_ENEMY				|
 		bits_COND_ENEMY_DEAD			|
 		bits_COND_ENEMY_LOST			|
@@ -637,7 +632,6 @@ Schedule_t	slFGruntSignalSuppress[] =
 {
 	{
 		tlFGruntSignalSuppress,
-		ARRAYSIZE ( tlFGruntSignalSuppress ),
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
 		bits_COND_LIGHT_DAMAGE		|
@@ -675,7 +669,6 @@ Schedule_t	slFGruntSuppress[] =
 {
 	{
 		tlFGruntSuppress,
-		ARRAYSIZE ( tlFGruntSuppress ),
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
 		bits_COND_LIGHT_DAMAGE		|
@@ -706,7 +699,6 @@ Schedule_t	slFGruntWaitInCover[] =
 {
 	{
 		tlFGruntWaitInCover,
-		ARRAYSIZE ( tlFGruntWaitInCover ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_HEAR_SOUND		|
 		bits_COND_CAN_RANGE_ATTACK1	|
@@ -740,7 +732,6 @@ Schedule_t	slFGruntTakeCover[] =
 {
 	{
 		tlFGruntTakeCover1,
-		ARRAYSIZE ( tlFGruntTakeCover1 ),
 		0,
 		0,
 		"TakeCover"
@@ -766,7 +757,6 @@ Schedule_t	slFGruntGrenadeCover[] =
 {
 	{
 		tlFGruntGrenadeCover1,
-		ARRAYSIZE ( tlFGruntGrenadeCover1 ),
 		0,
 		0,
 		"GrenadeCover"
@@ -788,7 +778,6 @@ Schedule_t	slFGruntTossGrenadeCover[] =
 {
 	{
 		tlFGruntTossGrenadeCover1,
-		ARRAYSIZE ( tlFGruntTossGrenadeCover1 ),
 		0,
 		0,
 		"TossGrenadeCover"
@@ -813,7 +802,6 @@ Schedule_t	slFGruntTakeCoverFromBestSound[] =
 {
 	{
 		tlFGruntTakeCoverFromBestSound,
-		ARRAYSIZE ( tlFGruntTakeCoverFromBestSound ),
 		0,
 		0,
 		"FGruntTakeCoverFromBestSound"
@@ -839,7 +827,6 @@ Schedule_t slFGruntHideReload[] =
 {
 	{
 		tlFGruntHideReload,
-		ARRAYSIZE ( tlFGruntHideReload ),
 		bits_COND_HEAVY_DAMAGE	|
 		bits_COND_ENEMY_DEAD	| // stop running away if enemy is already dead
 		bits_COND_ENEMY_LOST	|
@@ -865,7 +852,6 @@ Schedule_t	slFGruntSweep[] =
 {
 	{
 		tlFGruntSweep,
-		ARRAYSIZE ( tlFGruntSweep ),
 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
@@ -907,7 +893,6 @@ Schedule_t	slFGruntRangeAttack1A[] =
 {
 	{
 		tlFGruntRangeAttack1A,
-		ARRAYSIZE ( tlFGruntRangeAttack1A ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -948,7 +933,6 @@ Schedule_t	slFGruntRangeAttack1B[] =
 {
 	{
 		tlFGruntRangeAttack1B,
-		ARRAYSIZE ( tlFGruntRangeAttack1B ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -979,7 +963,6 @@ Schedule_t	slFGruntRangeAttack2[] =
 {
 	{
 		tlFGruntRangeAttack2,
-		ARRAYSIZE ( tlFGruntRangeAttack2 ),
 		0,
 		0,
 		"RangeAttack2"
@@ -1001,7 +984,6 @@ Schedule_t	slFGruntRepel[] =
 {
 	{
 		tlFGruntRepel,
-		ARRAYSIZE ( tlFGruntRepel ),
 		bits_COND_SEE_ENEMY			|
 		bits_COND_NEW_ENEMY			|
 		bits_COND_LIGHT_DAMAGE		|
@@ -1030,7 +1012,6 @@ Schedule_t	slFGruntRepelAttack[] =
 {
 	{
 		tlFGruntRepelAttack,
-		ARRAYSIZE ( tlFGruntRepelAttack ),
 		bits_COND_ENEMY_OCCLUDED,
 		0,
 		"Repel Attack"
@@ -3353,7 +3334,6 @@ Schedule_t	slMedicHeal[] =
 {
 	{
 		tlMedicHeal,
-		ARRAYSIZE ( tlMedicHeal ),
 		bits_COND_LIGHT_DAMAGE|
 		bits_COND_HEAVY_DAMAGE|
 		bits_COND_HEAR_SOUND|
@@ -3373,7 +3353,6 @@ Schedule_t	slMedicRestoreTarget[] =
 {
 	{
 		tlMedicRestoreTarget,
-		ARRAYSIZE ( tlMedicRestoreTarget ),
 		0,
 		0,
 		"Restore Target"
@@ -3389,7 +3368,6 @@ Schedule_t	slMedicDrawGun[] =
 {
 	{
 		tlMedicDrawGun,
-		ARRAYSIZE ( tlMedicDrawGun ),
 		0,	// Don't interrupt or he'll end up running around with a needle all the time
 		0,
 		"DrawGun"

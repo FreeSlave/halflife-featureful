@@ -27,7 +27,6 @@ Schedule_t slPantherRangeAttack1[] =
 {
 	{
 		tlPantherRangeAttack1,
-		ARRAYSIZE( tlPantherRangeAttack1 ),
 		bits_COND_ENEMY_OCCLUDED,
 		0,
 		"PantherRangeAttack1"

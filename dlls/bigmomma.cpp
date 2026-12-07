@@ -1022,7 +1022,6 @@ Schedule_t slBigNode[] =
 {
 	{
 		tlBigNode,
-		ARRAYSIZE( tlBigNode ),
 		0,
 		0,
 		"Big Node"
@@ -1039,7 +1038,6 @@ Schedule_t slNodeFail[] =
 {
 	{
 		tlNodeFail,
-		ARRAYSIZE( tlNodeFail ),
 		0,
 		0,
 		"NodeFail"

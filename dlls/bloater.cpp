@@ -492,7 +492,6 @@ Schedule_t slFloaterChaseEnemy[] =
 {
 	{
 		tlFloaterChaseEnemy,
-		ARRAYSIZE( tlFloaterChaseEnemy ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_TASK_FAILED,
@@ -513,7 +512,6 @@ Schedule_t slFloaterTakeCover[] =
 {
 	{
 		tlFloaterTakeCover,
-		ARRAYSIZE( tlFloaterTakeCover ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"FloaterTakeCover"
@@ -531,7 +529,6 @@ Schedule_t slFloaterFail[] =
 {
 	{
 		tlFloaterFail,
-		ARRAYSIZE( tlFloaterFail ),
 		0,
 		0,
 		"FloaterFail"

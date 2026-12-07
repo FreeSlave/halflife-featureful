@@ -86,7 +86,6 @@ Schedule_t slIdleResponse[] =
 {
 	{
 		tlIdleResponse,
-		ARRAYSIZE( tlIdleResponse ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_HEAR_SOUND |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -111,7 +110,6 @@ Schedule_t slIdleSpeak[] =
 {
 	{
 		tlIdleSpeak,
-		ARRAYSIZE( tlIdleSpeak ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CLIENT_PUSH |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -134,7 +132,6 @@ Schedule_t slIdleSpeakWait[] =
 {
 	{
 		tlIdleSpeakWait,
-		ARRAYSIZE( tlIdleSpeakWait ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CLIENT_PUSH |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -166,7 +163,6 @@ Schedule_t slIdleHello[] =
 {
 	{
 		tlIdleHello,
-		ARRAYSIZE( tlIdleHello ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CLIENT_PUSH |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -191,7 +187,6 @@ Schedule_t slIdleStopShooting[] =
 {
 	{
 		tlIdleStopShooting,
-		ARRAYSIZE( tlIdleStopShooting ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
@@ -213,7 +208,6 @@ Schedule_t slIdleTlkStand[] =
 {
 	{
 		tlIdleTlkStand,
-		ARRAYSIZE( tlIdleTlkStand ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -254,7 +248,6 @@ Schedule_t slTlkIdleWatchClient[] =
 {
 	{
 		tlTlkIdleWatchClient,
-		ARRAYSIZE( tlTlkIdleWatchClient ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
@@ -275,7 +268,6 @@ Schedule_t slTlkIdleWatchClient[] =
 
 	{
 		tlTlkIdleWatchClientStare,
-		ARRAYSIZE( tlTlkIdleWatchClientStare ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
@@ -307,7 +299,6 @@ Schedule_t slTlkIdleEyecontact[] =
 {
 	{
 		tlTlkIdleEyecontact,
-		ARRAYSIZE( tlTlkIdleEyecontact ), 
 		bits_COND_NEW_ENEMY |
 		bits_COND_CLIENT_PUSH |
 		bits_COND_SCHEDULE_SUGGESTED |

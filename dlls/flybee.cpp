@@ -503,9 +503,8 @@ static Task_t	tlFlybeeSwimAround[] =
 
 static Schedule_t	slFlybeeSwimAround[] =
 {
-	{ 
+	{
 		tlFlybeeSwimAround,
-		ARRAYSIZE(tlFlybeeSwimAround), 
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
 		bits_COND_SEE_ENEMY		|
@@ -526,9 +525,8 @@ static Task_t	tlFlybeeSwimAgitated[] =
 
 static Schedule_t	slFlybeeSwimAgitated[] =
 {
-	{ 
+	{
 		tlFlybeeSwimAgitated,
-		ARRAYSIZE(tlFlybeeSwimAgitated), 
 		0, 
 		0, 
 		"SwimAgitated"
@@ -544,9 +542,8 @@ static Task_t	tlFlybeeCircleEnemy[] =
 
 static Schedule_t	slFlybeeCircleEnemy[] =
 {
-	{ 
+	{
 		tlFlybeeCircleEnemy,
-		ARRAYSIZE(tlFlybeeCircleEnemy), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
@@ -570,7 +567,6 @@ Schedule_t slFlybeeTwitchDie[] =
 {
 	{
 		tlFlybeeTwitchDie,
-		ARRAYSIZE( tlFlybeeTwitchDie ),
 		0,
 		0,
 		"Flybee Die"
@@ -588,7 +584,6 @@ Schedule_t slFlybeeRangeAttack1[] =
 {
 	{
 		tlFlybeeRangeAttack1,
-		ARRAYSIZE( tlFlybeeRangeAttack1 ),
 
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -609,7 +604,6 @@ Schedule_t slFlybeeRangeAttack2[] =
 {
 	{
 		tlFlybeeRangeAttack2,
-		ARRAYSIZE( tlFlybeeRangeAttack2 ),
 
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -629,7 +623,6 @@ Schedule_t slFlybeeRunAttack[] =
 {
 	{
 		tlFlybeeRunAttack,
-		ARRAYSIZE( tlFlybeeRunAttack ),
 
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -651,7 +644,6 @@ Schedule_t	slFlybeeMeleeAttack[] =
 {
 	{ 
 		tlFlybeeMeleeAttack,
-		ARRAYSIZE ( tlFlybeeMeleeAttack ), 
 		bits_COND_NEW_ENEMY|
 		bits_COND_ENEMY_DEAD|
 		bits_COND_ENEMY_LOST,

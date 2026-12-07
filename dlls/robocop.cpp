@@ -354,7 +354,6 @@ Schedule_t	slRoboCopLaser[] =
 {
 	{
 		tlRoboCopLaser,
-		ARRAYSIZE( tlRoboCopLaser ),
 		bits_COND_TASK_FAILED |
 		bits_COND_CAN_MELEE_ATTACK1 |
 		bits_COND_HEAVY_DAMAGE,
@@ -375,7 +374,6 @@ Schedule_t	slRoboCopLaserFail[] =
 {
 	{
 		tlRoboCopLaserFail,
-		ARRAYSIZE( tlRoboCopLaserFail ),
 		bits_COND_CAN_ATTACK,
 		0,
 		"RoboCopLaserFail"

@@ -258,6 +258,15 @@ struct Task_t
 
 struct Schedule_t
 {
+	template <size_t N>
+	Schedule_t(Task_t (&taskList)[N], int interruptionMask, int soundMask, const char* name):
+		pTasklist(taskList),
+		cTasks(int(N)),
+		iInterruptMask(interruptionMask),
+		iSoundMask(soundMask),
+		pName(name)
+	{}
+
 	Task_t	*pTasklist;
 	int		cTasks;	 
 	int		iInterruptMask;// a bit mask of conditions that can interrupt this schedule 

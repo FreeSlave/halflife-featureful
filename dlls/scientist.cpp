@@ -205,7 +205,6 @@ Schedule_t slFollowScared[] =
 {
 	{
 		tlFollowScared,
-		ARRAYSIZE( tlFollowScared ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_HEAR_SOUND |
@@ -227,7 +226,6 @@ Schedule_t slFaceTargetScared[] =
 {
 	{
 		tlFaceTargetScared,
-		ARRAYSIZE( tlFaceTargetScared ),
 		bits_COND_HEAR_SOUND |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_NEW_ENEMY,
@@ -252,7 +250,6 @@ Schedule_t slHeal[] =
 {
 	{
 		tlHeal,
-		ARRAYSIZE( tlHeal ),
 		bits_COND_LIGHT_DAMAGE|
 		bits_COND_HEAVY_DAMAGE|
 		bits_COND_HEAR_SOUND|
@@ -274,7 +271,6 @@ Schedule_t slSciFaceTarget[] =
 {
 	{
 		tlSciFaceTarget,
-		ARRAYSIZE( tlSciFaceTarget ),
 		bits_COND_CLIENT_PUSH |
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -298,7 +294,6 @@ Schedule_t slSciPanic[] =
 {
 	{
 		tlSciPanic,
-		ARRAYSIZE( tlSciPanic ),
 		bits_COND_HEAR_SOUND,
 		bits_SOUND_DANGER,
 		"SciPanic"
@@ -319,7 +314,6 @@ Schedule_t slScientistCover[] =
 {
 	{
 		tlScientistCover,
-		ARRAYSIZE( tlScientistCover ),
 		bits_COND_NEW_ENEMY|
 		bits_COND_HEAR_SOUND,
 		bits_SOUND_DANGER,
@@ -341,7 +335,6 @@ Schedule_t slScientistHide[] =
 {
 	{
 		tlScientistHide,
-		ARRAYSIZE( tlScientistHide ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_HEAR_SOUND |
 		bits_COND_SEE_ENEMY |
@@ -368,7 +361,6 @@ Schedule_t slScientistStartle[] =
 {
 	{
 		tlScientistStartle,
-		ARRAYSIZE( tlScientistStartle ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_ENEMY |
 		bits_COND_SEE_HATE |
@@ -392,7 +384,6 @@ Schedule_t slFear[] =
 {
 	{
 		tlFear,
-		ARRAYSIZE( tlFear ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"Fear"
@@ -408,7 +399,6 @@ Schedule_t	slDisarmNeedle[] =
 {
 	{
 		tlDisarmNeedle,
-		ARRAYSIZE ( tlDisarmNeedle ),
 		0,	// Don't interrupt or he'll end up running around with a needle all the time
 		0,
 		"DisarmNeedle"

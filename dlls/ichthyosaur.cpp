@@ -253,9 +253,8 @@ static Task_t	tlSwimAround[] =
 
 static Schedule_t	slSwimAround[] =
 {
-	{ 
+	{
 		tlSwimAround,
-		ARRAYSIZE(tlSwimAround), 
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
 		bits_COND_SEE_ENEMY		|
@@ -276,9 +275,8 @@ static Task_t	tlSwimAgitated[] =
 
 static Schedule_t	slSwimAgitated[] =
 {
-	{ 
+	{
 		tlSwimAgitated,
-		ARRAYSIZE(tlSwimAgitated), 
 		0, 
 		0, 
 		"SwimAgitated"
@@ -293,9 +291,8 @@ static Task_t	tlCircleEnemy[] =
 
 static Schedule_t	slCircleEnemy[] =
 {
-	{ 
+	{
 		tlCircleEnemy,
-		ARRAYSIZE(tlCircleEnemy), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
@@ -318,7 +315,6 @@ Schedule_t slTwitchDie[] =
 {
 	{
 		tlTwitchDie,
-		ARRAYSIZE( tlTwitchDie ),
 		0,
 		0,
 		"Ichthyosaur Die"
