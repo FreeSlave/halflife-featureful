@@ -471,32 +471,6 @@ void CHFGrunt::ReportAIState(ALERT_TYPE level)
 //=========================================================
 
 //=========================================================
-// FGruntFail
-//=========================================================
-Task_t	tlFGruntFail[] =
-{
-	{ TASK_STOP_MOVING,			0				},
-	{ TASK_SET_ACTIVITY,		(float)ACT_IDLE },
-	{ TASK_WAIT_FAIL,			0.0f		},
-	{ TASK_WAIT_PVS,			(float)0		},
-};
-
-Schedule_t	slFGruntFail[] =
-{
-	{
-		tlFGruntFail,
-		ARRAYSIZE ( tlFGruntFail ),
-		bits_COND_CAN_RANGE_ATTACK1 |
-		bits_COND_CAN_RANGE_ATTACK2 |
-		bits_COND_CAN_MELEE_ATTACK1 |
-		bits_COND_CAN_MELEE_ATTACK2 |
-		bits_COND_NEW_ENEMY,
-		0,
-		"FGrunt Fail"
-	},
-};
-
-//=========================================================
 // FGrunt Combat Fail
 //=========================================================
 Task_t	tlFGruntCombatFail[] =
@@ -1065,7 +1039,6 @@ Schedule_t	slFGruntRepelAttack[] =
 
 DEFINE_CUSTOM_SCHEDULES( CHFGrunt )
 {
-	slFGruntFail,
 	slFGruntCombatFail,
 	slFGruntVictoryDance,
 	slFGruntEstablishLineOfFire,
@@ -2252,7 +2225,7 @@ Schedule_t* CHFGrunt::GetScheduleOfType ( int Type )
 				return &slFGruntCombatFail[ 0 ];
 			}
 
-			return &slFGruntFail[ 0 ];
+			return CTalkMonster::GetScheduleOfType(SCHED_FAIL);
 		}
 		break;
 	case SCHED_HGRUNT_ALLY_REPEL:

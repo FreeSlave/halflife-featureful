@@ -1346,32 +1346,6 @@ float CHGrunt::LimpHealth()
 //=========================================================
 
 //=========================================================
-// GruntFail
-//=========================================================
-Task_t tlGruntFail[] =
-{
-	{ TASK_STOP_MOVING, 0 },
-	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT_FAIL, 0.0f },
-	{ TASK_WAIT_PVS, (float)0 },
-};
-
-Schedule_t slGruntFail[] =
-{
-	{
-		tlGruntFail,
-		ARRAYSIZE( tlGruntFail ),
-		bits_COND_CAN_RANGE_ATTACK1 |
-		bits_COND_CAN_RANGE_ATTACK2 |
-		bits_COND_CAN_MELEE_ATTACK1 |
-		bits_COND_CAN_MELEE_ATTACK2 |
-		bits_COND_NEW_ENEMY,
-		0,
-		"Grunt Fail"
-	},
-};
-
-//=========================================================
 // Grunt Combat Fail
 //=========================================================
 Task_t tlGruntCombatFail[] =
@@ -1930,7 +1904,6 @@ Task_t tlGruntRepelLand[] =
 
 DEFINE_CUSTOM_SCHEDULES( CHGrunt )
 {
-	slGruntFail,
 	slGruntCombatFail,
 	slGruntVictoryDance,
 	slGruntEstablishLineOfFire,
@@ -2348,7 +2321,7 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 				return &slGruntCombatFail[0];
 			}
 
-			return &slGruntFail[0];
+			return CFollowingMonster::GetScheduleOfType(SCHED_FAIL);
 		}
 	case SCHED_GRUNT_REPEL:
 		{
