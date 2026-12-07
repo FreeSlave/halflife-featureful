@@ -211,7 +211,7 @@ Task_t tlPVSIndependentFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT, (float)2 },
+	{ TASK_WAIT_FAIL, (float)0 },
 };
 
 Schedule_t slPVSIndependentFail[] =

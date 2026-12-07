@@ -29,6 +29,7 @@
 #include "gamerules.h"
 #include "game.h"
 #include "ai_debug.h"
+#include "clamp.h"
 
 extern cvar_t npc_lateral_retreat;
 
@@ -332,6 +333,7 @@ bool CBaseMonster::ShouldGetIdealState()
 // schedule!
 //=========================================================
 extern cvar_t npc_run_task_instant;
+extern cvar_t npc_fail_duration;
 
 void CBaseMonster::MaintainSchedule()
 {
@@ -541,6 +543,7 @@ void CBaseMonster::RunTask( Task_t *pTask )
 	case TASK_WAIT:
 	case TASK_WAIT_RANDOM:
 	case TASK_WAIT_PATROL_TURNING:
+	case TASK_WAIT_FAIL:
 		{
 			if (pTask->iTask == TASK_WAIT_PATROL_TURNING)
 			{
@@ -553,6 +556,7 @@ void CBaseMonster::RunTask( Task_t *pTask )
 			break;
 		}
 	case TASK_WAIT_FACE_ENEMY:
+	case TASK_WAIT_FAIL_FACE_ENEMY:
 		{
 			MakeIdealYaw( m_vecEnemyLKP );
 			ChangeYaw( pev->yaw_speed ); 
@@ -1337,6 +1341,18 @@ void CBaseMonster::StartTask( Task_t *pTask )
 		{
 			// set a future time that tells us when the wait is over.
 			m_flWaitFinished = gpGlobals->time + pTask->flData;
+			break;
+		}
+	case TASK_WAIT_FAIL:
+	case TASK_WAIT_FAIL_FACE_ENEMY:
+		{
+			float duration = clamp(npc_fail_duration.value, 0.1f, 10.0f);
+			if (pTask->flData > 0.0f)
+			{
+				duration *= pTask->flData;
+				duration = Q_max(duration, 0.1f);
+			}
+			m_flWaitFinished = gpGlobals->time + duration;
 			break;
 		}
 	case TASK_WAIT_PATROL_TURNING:

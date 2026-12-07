@@ -1120,7 +1120,7 @@ Task_t	tlHoundCombatFailPVS[] =
 {
 	{ TASK_STOP_MOVING,				0			},
 	{ TASK_HOUND_THREAT_DISPLAY,	0			},
-	{ TASK_WAIT_FACE_ENEMY,			1.0f	},
+	{ TASK_WAIT_FAIL_FACE_ENEMY,	0.5f	},
 };
 
 Schedule_t	slHoundCombatFailPVS[] =
@@ -1141,7 +1141,7 @@ Task_t	tlHoundCombatFailNoPVS[] =
 {
 	{ TASK_STOP_MOVING,				0				},
 	{ TASK_HOUND_THREAT_DISPLAY,	0				},
-	{ TASK_WAIT_FACE_ENEMY,			(float)2		},
+	{ TASK_WAIT_FAIL_FACE_ENEMY,	0.0f		},
 	{ TASK_SET_ACTIVITY,			(float)ACT_IDLE	},
 	{ TASK_WAIT_PVS,				0				},
 };

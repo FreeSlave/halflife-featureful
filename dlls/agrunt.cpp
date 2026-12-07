@@ -647,7 +647,7 @@ Task_t tlAGruntFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT, 2.0f },
+	{ TASK_WAIT_FAIL, 0.0f },
 	{ TASK_WAIT_PVS, 0.0f },
 };
 
@@ -670,7 +670,7 @@ Task_t tlAGruntCombatFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT_FACE_ENEMY, 2.0f },
+	{ TASK_WAIT_FAIL_FACE_ENEMY, 0.0f },
 	{ TASK_WAIT_PVS, 0.0f },
 };
 

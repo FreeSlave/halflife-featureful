@@ -523,7 +523,7 @@ Schedule_t slFloaterTakeCover[] =
 Task_t tlFloaterFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
-	{ TASK_WAIT, (float)1 },
+	{ TASK_WAIT_FAIL, (float)0.5 },
 	{ TASK_WAIT_PVS, (float)0 },
 };
 

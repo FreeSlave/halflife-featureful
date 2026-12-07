@@ -367,7 +367,7 @@ Task_t	tlRoboCopLaserFail[] =
 {
 	{ TASK_ROBOCOP_LASER_OFF, 0.0f },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT, 1.0f },
+	{ TASK_WAIT_FAIL, 0.5f },
 	{ TASK_WAIT_PVS, 0.0f }
 };
 
