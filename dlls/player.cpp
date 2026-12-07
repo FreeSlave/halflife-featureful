@@ -6322,34 +6322,36 @@ void CBasePlayer::UpdateClientData()
 
 static Vector CalcHintOrigin(CBaseEntity* pEntity, CBaseEntity* pLooker, int flags)
 {
-	if (pEntity->IsBrushModel())
-	{
-		Vector center = pEntity->Center();
-
-		TraceResult tr;
-		UTIL_TraceLine(pLooker->EyePosition(), center, ignore_monsters, pLooker->edict(), &tr);
-
-		if (tr.pHit == pEntity->edict() || FBitSet(flags, OBJECTHINT_FLAG_CLOSEST))
-		{
-			float maxDist = 0.0f;
-			int axis = 0;
-			for (int i=0; i<3; ++i)
-			{
-				float dist = (center[i] - tr.vecEndPos[i]);
-				if (std::fabs(dist) > std::fabs(maxDist))
-				{
-					maxDist = dist;
-					axis = i;
-				}
-			}
-			center[axis] = tr.vecEndPos[axis];
-		}
-		return center;
-	}
-	else
-	{
+	if (!pEntity->IsBrushModel())
 		return pEntity->Center();
+
+	Vector forward, right, up;
+	UTIL_MakeVectorsPrivate(pEntity->pev->angles, forward, right, up);
+	const Vector axes[3] = { forward, -right, up };
+
+	const Vector localCenter = (pEntity->pev->mins + pEntity->pev->maxs) * 0.5f;
+	Vector center = pEntity->pev->origin + axes[0] * localCenter.x + axes[1] * localCenter.y + axes[2] * localCenter.z;
+
+	TraceResult tr;
+	UTIL_TraceLine(pLooker->EyePosition(), center, ignore_monsters, pLooker->edict(), &tr);
+
+	if (tr.pHit == pEntity->edict() || FBitSet(flags, OBJECTHINT_FLAG_CLOSEST))
+	{
+		const Vector delta = tr.vecEndPos - center;
+		float maxDist = 0.0f;
+		int axis = 0;
+		for (int i=0; i<3; ++i)
+		{
+			const float dist = DotProduct(delta, axes[i]);
+			if (std::fabs(dist) > std::fabs(maxDist))
+			{
+				maxDist = dist;
+				axis = i;
+			}
+		}
+		center = center + axes[axis] * maxDist;
 	}
+	return center;
 }
 
 void CBasePlayer::GatherAndSendObjectHints()
