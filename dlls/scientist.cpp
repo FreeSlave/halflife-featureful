@@ -309,7 +309,7 @@ Task_t tlScientistCover[] =
 {
 	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_PANIC },		// If you fail, just panic!
 	{ TASK_STOP_MOVING, 0.0f },
-	{ TASK_FIND_SPOT_AWAY_FROM_ENEMY, 0.0f },
+	{ TASK_RETREAT_FROM_ENEMY, 0.0f },
 	{ TASK_RUN_PATH_SCARED, 0.0f },
 	{ TASK_TURN_LEFT, 179.0f },
 	{ TASK_SET_SCHEDULE, (float)SCHED_HIDE },

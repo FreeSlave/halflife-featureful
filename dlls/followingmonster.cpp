@@ -417,14 +417,14 @@ Schedule_t *CFollowingMonster::GetScheduleOfType( int Type )
 		{
 			if (RANDOM_LONG(0, 1) == 1)
 			{
-				SuggestSchedule(SCHED_RETREAT_FROM_SPOT, this, 0.0f, 64.0f, SUGGEST_SCHEDULE_FLAG_WALK|SUGGEST_SCHEDULE_FLAG_ON_FAIL);
+				SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, this, 0.0f, 64.0f, SUGGEST_SCHEDULE_FLAG_WALK|SUGGEST_SCHEDULE_FLAG_ON_FAIL);
 				return GetScheduleOfType(m_suggestedSchedule);
 			}
 			return GetScheduleOfType(SCHED_FAIL_PVS_INDEPENDENT);
 		}
 		else
 		{
-			SuggestSchedule(SCHED_RETREAT_FROM_SPOT, this, 0.0f, 64.0f, SUGGEST_SCHEDULE_FLAG_RUN|SUGGEST_SCHEDULE_FLAG_ON_FAIL);
+			SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, this, 0.0f, 64.0f, SUGGEST_SCHEDULE_FLAG_RUN|SUGGEST_SCHEDULE_FLAG_ON_FAIL);
 			return GetScheduleOfType(m_suggestedSchedule);
 		}
 	}

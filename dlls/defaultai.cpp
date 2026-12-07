@@ -813,7 +813,7 @@ Task_t tlChaseEnemyFailed[] =
 {
 	{ TASK_STOP_MOVING, (float)0 },
 	{ TASK_WAIT, (float)0.1 },
-	{ TASK_FIND_SPOT_AWAY_FROM_ENEMY, (float)0 },
+	{ TASK_RETREAT_FROM_ENEMY, (float)0 },
 	{ TASK_RUN_PATH, (float)0 },
 	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
 	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
@@ -1160,51 +1160,6 @@ Schedule_t slCower[] =
 };
 
 //=========================================================
-// move away from where you're currently standing. 
-//=========================================================
-Task_t tlTakeCoverFromOrigin[] =
-{
-	{ TASK_STOP_MOVING, (float)0 },
-	{ TASK_FIND_COVER_FROM_ORIGIN, (float)0 },
-	{ TASK_RUN_PATH, (float)0 },
-	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
-	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
-	{ TASK_TURN_LEFT, (float)179 },
-};
-
-Schedule_t slTakeCoverFromOrigin[] =
-{
-	{
-		tlTakeCoverFromOrigin,
-		ARRAYSIZE( tlTakeCoverFromOrigin ),
-		bits_COND_NEW_ENEMY,
-		0,
-		"TakeCoverFromOrigin"
-	},
-};
-
-Task_t tlTakeCoverFromSpot[] =
-{
-	{ TASK_STOP_MOVING, (float)0 },
-	{ TASK_FIND_COVER_FROM_SPOT, (float)0 },
-	{ TASK_RUN_OR_WALK_PATH, (float)0 },
-	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
-	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
-	{ TASK_TURN_LEFT, (float)179 },
-};
-
-Schedule_t slTakeCoverFromSpot[] =
-{
-	{
-		tlTakeCoverFromSpot,
-		ARRAYSIZE( tlTakeCoverFromSpot ),
-		bits_COND_NEW_ENEMY,
-		0,
-		"TakeCoverFromSpot"
-	},
-};
-
-//=========================================================
 // hide from the loudest sound source
 //=========================================================
 Task_t tlTakeCoverFromBestSound[] =
@@ -1255,12 +1210,13 @@ Schedule_t slTakeCoverFromEnemy[] =
 		"Take Cover From Enemy"
 	},
 };
+
 Task_t tlRetreatFromEnemy[] =
 {
 	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_RETREAT_FROM_ENEMY_FAILED },
 	{ TASK_STOP_MOVING, (float)0 },
 	{ TASK_WAIT, (float)0.1 },
-	{ TASK_FIND_SPOT_AWAY_FROM_ENEMY, (float)0 },
+	{ TASK_RETREAT_FROM_ENEMY, (float)0 },
 	{ TASK_RUN_PATH, (float)0 },
 	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
 	{ TASK_FACE_ENEMY, (float)0 },
@@ -1278,14 +1234,80 @@ Schedule_t slRetreatFromEnemy[] =
 	},
 };
 
+//=========================================================
+// move away from where you're currently standing.
+//=========================================================
+Task_t tlTakeCoverFromOrigin[] =
+{
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_FIND_COVER_FROM_ORIGIN, (float)0 },
+	{ TASK_RUN_PATH, (float)0 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
+	{ TASK_TURN_LEFT, (float)179 },
+};
+
+Schedule_t slTakeCoverFromOrigin[] =
+{
+	{
+		tlTakeCoverFromOrigin,
+		ARRAYSIZE( tlTakeCoverFromOrigin ),
+		bits_COND_NEW_ENEMY,
+		0,
+		"Take Cover From Origin"
+	},
+};
+
+Task_t tlRetreatFromOrigin[] =
+{
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_RETREAT_FROM_ORIGIN, (float)0 },
+	{ TASK_RUN_PATH, (float)0 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
+	{ TASK_TURN_LEFT, (float)179 },
+};
+
+Schedule_t slRetreatFromOrigin[] =
+{
+	{
+		tlRetreatFromOrigin,
+		ARRAYSIZE( tlRetreatFromOrigin ),
+		bits_COND_NEW_ENEMY,
+		0,
+		"Retreat From Origin"
+	},
+};
+
+Task_t tlTakeCoverFromSpot[] =
+{
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_FIND_COVER_FROM_SPOT, (float)0 },
+	{ TASK_RUN_OR_WALK_PATH, (float)0 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
+	{ TASK_TURN_LEFT, (float)179 },
+};
+
+Schedule_t slTakeCoverFromSpot[] =
+{
+	{
+		tlTakeCoverFromSpot,
+		ARRAYSIZE( tlTakeCoverFromSpot ),
+		bits_COND_NEW_ENEMY,
+		0,
+		"Take Cover From Spot"
+	},
+};
+
 Task_t tlRetreatFromSpot[] =
 {
-	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_RETREAT_FROM_SPOT_FAILED },
 	{ TASK_STOP_MOVING, (float)0 },
-	{ TASK_WAIT, (float)0.1 },
-	{ TASK_FIND_SPOT_AWAY, (float)0 },
-	{ TASK_WALK_OR_RUN_PATH, (float)0 },
+	{ TASK_RETREAT_FROM_SPOT, (float)0 },
+	{ TASK_RUN_OR_WALK_PATH, (float)0 },
 	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
+	{ TASK_TURN_LEFT, (float)179 },
 };
 
 Schedule_t slRetreatFromSpot[] =
@@ -1293,6 +1315,27 @@ Schedule_t slRetreatFromSpot[] =
 	{
 		tlRetreatFromSpot,
 		ARRAYSIZE( tlRetreatFromSpot ),
+		bits_COND_NEW_ENEMY,
+		0,
+		"Retreat From Spot"
+	},
+};
+
+Task_t tlMoveAwayFromSpot[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_MOVE_AWAY_FROM_SPOT_FAILED },
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_WAIT, (float)0.1 },
+	{ TASK_FIND_SPOT_AWAY, (float)0 },
+	{ TASK_WALK_OR_RUN_PATH, (float)0 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+};
+
+Schedule_t slMoveAwayFromSpot[] =
+{
+	{
+		tlMoveAwayFromSpot,
+		ARRAYSIZE( tlMoveAwayFromSpot ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -1588,17 +1631,20 @@ Schedule_t *CBaseMonster::m_scheduleList[] =
 	slTeleportToScript,
 	slForcedTeleportToScript,
 	slCower,
-	slTakeCoverFromOrigin,
-	slTakeCoverFromSpot,
 	slTakeCoverFromBestSound,
 	slTakeCoverFromEnemy,
+	slTakeCoverFromOrigin,
+	slTakeCoverFromSpot,
+	slRetreatFromEnemy,
+	slRetreatFromOrigin,
+	slRetreatFromSpot,
 	slFreeroam,
 	slFreeroamAlert,
 	slFreeroamCombat,
 	slRunToSide,
 	slMoveToEnemyLKP,
 	slRetreatFromEnemy,
-	slRetreatFromSpot,
+	slMoveAwayFromSpot,
 	slIdleFace,
 	slRegen,
 	slRepelLand,
@@ -1823,14 +1869,14 @@ Schedule_t* CBaseMonster::GetScheduleOfType( int Type )
 		{
 			return &slTakeCoverFromBestSound[0];
 		}
-	case SCHED_TAKE_COVER_FROM_ENEMY:
-		{
-			return &slTakeCoverFromEnemy[0];
-		}
-	case SCHED_COWER:
-		{
-			return &slCower[0];
-		}
+	case SCHED_TAKE_COVER_FROM_ENEMY: return slTakeCoverFromEnemy;
+	case SCHED_TAKE_COVER_FROM_ORIGIN: return slTakeCoverFromOrigin;
+	case SCHED_TAKE_COVER_FROM_SPOT: return slTakeCoverFromSpot;
+	case SCHED_RETREAT_FROM_ENEMY: return slRetreatFromEnemy;
+	case SCHED_RETREAT_FROM_ORIGIN: return slRetreatFromOrigin;
+	case SCHED_RETREAT_FROM_SPOT: return slRetreatFromSpot;
+	case SCHED_COWER: return slCower;
+	case SCHED_RETREAT_FROM_ENEMY_FAILED: return GetScheduleOfType(SCHED_FAIL);
 	case SCHED_AMBUSH:
 		{
 			return &slAmbush[0];
@@ -1859,14 +1905,6 @@ Schedule_t* CBaseMonster::GetScheduleOfType( int Type )
 		{
 			return &slDie[0];
 		}
-	case SCHED_TAKE_COVER_FROM_ORIGIN:
-		{
-			return &slTakeCoverFromOrigin[0];
-		}
-	case SCHED_TAKE_COVER_FROM_SPOT:
-		{
-			return &slTakeCoverFromSpot[0];
-		}
 	case SCHED_VICTORY_DANCE:
 		{
 			return &slVictoryDance[0];
@@ -1893,19 +1931,11 @@ Schedule_t* CBaseMonster::GetScheduleOfType( int Type )
 		{
 			return slMoveToEnemyLKP;
 		}
-	case SCHED_RETREAT_FROM_ENEMY:
+	case SCHED_MOVE_AWAY_FROM_SPOT:
 		{
-			return slRetreatFromEnemy;
+			return slMoveAwayFromSpot;
 		}
-	case SCHED_RETREAT_FROM_ENEMY_FAILED:
-		{
-			return GetScheduleOfType(SCHED_FAIL);
-		}
-	case SCHED_RETREAT_FROM_SPOT:
-		{
-			return slRetreatFromSpot;
-		}
-	case SCHED_RETREAT_FROM_SPOT_FAILED:
+	case SCHED_MOVE_AWAY_FROM_SPOT_FAILED:
 		{
 			MakeMyBlockerMoveAway();
 			return GetScheduleOfType(SCHED_FAIL);

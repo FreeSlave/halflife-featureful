@@ -5243,7 +5243,7 @@ bool CBaseMonster::MakeMyBlockerMoveAway()
 			CBaseEntity* pGoalEntity = this;
 			if (m_hMoveGoalEnt != 0)
 				pGoalEntity = m_hMoveGoalEnt;
-			success = blockerMonster->SuggestSchedule(SCHED_RETREAT_FROM_SPOT, pGoalEntity, 0.0f, 256.0f, flags);
+			success = blockerMonster->SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, pGoalEntity, 0.0f, 256.0f, flags);
 		}
 		m_lastMoveBlocker = 0;
 		return success;
@@ -5398,7 +5398,7 @@ bool CBaseMonster::HandleDoorBlockage(CBaseEntity *pDoor)
 	if (m_retreatSuggestionTime < gpGlobals->time)
 	{
 		int flags = SUGGEST_SCHEDULE_FLAG_RUN|SUGGEST_SCHEDULE_FLAG_SPOT_IS_POSITION|SUGGEST_SCHEDULE_FLAG_DONT_AVOID_THREAT_NODE|SUGGEST_SCHEDULE_FLAG_ALLOW_IN_COMBAT;
-		SuggestSchedule(SCHED_RETREAT_FROM_SPOT, this, 8.0f, 128.0f, flags);
+		SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, this, 8.0f, 128.0f, flags);
 		m_retreatSuggestionTime = gpGlobals->time + 0.4f;
 	}
 
@@ -5416,7 +5416,7 @@ void CBaseMonster::AskMoveAwayFromSpot(CBaseEntity* pSpotEntity, float minDist, 
 	{
 		schedFlags |= SUGGEST_SCHEDULE_FLAG_RUN;
 	}
-	SuggestSchedule(SCHED_RETREAT_FROM_SPOT, pSpotEntity, minDist, 256, schedFlags);
+	SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, pSpotEntity, minDist, 256, schedFlags);
 }
 
 void CBaseMonster::HandleCloaking()

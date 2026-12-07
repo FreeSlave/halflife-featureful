@@ -1399,8 +1399,6 @@ Schedule_t* CKingpin::GetScheduleOfType(int Type)
 {
 	switch (Type)
 	{
-	case SCHED_TAKE_COVER_FROM_ORIGIN:
-		return GetScheduleOfType(SCHED_TAKE_COVER_FROM_SPOT);
 	case SCHED_FAIL:
 		{
 			if (m_hEnemy != 0)

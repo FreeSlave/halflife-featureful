@@ -17,7 +17,7 @@ Allows to request a monster to play a schedule from a limited set of schedules. 
 * `Suggested Schedule` - the schedule type to suggest.
     - `Clear suggested schedule` - clear previously suggested schedule (if any).
     - `Move away from spot` - just move away for some distance.
-    - `Cover or retreat from spot` - try to cover from entity (i.e. find a place where the entity can't "see" the monster).
+    - `Retreat from spot` - try to cover from entity (i.e. find a place where the entity can't "see" the monster) or just retreat someplace else.
     - `Investigate spot` - move to spot, then move back to the original position.
     - `Turn to spot`
     - `Move to spot`

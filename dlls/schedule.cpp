@@ -1127,87 +1127,6 @@ void CBaseMonster::StartTask( Task_t *pTask )
 			}
 			break;
 		}
-	case TASK_FIND_COVER_FROM_ENEMY:
-		{
-			entvars_t *pevCover;
-
-			if( m_hEnemy == 0 )
-			{
-				// Find cover from self if no enemy available
-				pevCover = pev;
-				//TaskFail();
-				//return;
-			}
-			else
-				pevCover = m_hEnemy->pev;
-
-			if( FindLateralCover( pevCover->origin, pevCover->view_ofs ) )
-			{
-				// try lateral first
-				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
-				TaskComplete();
-			}
-			else if( FindCover( pevCover->origin, pevCover->view_ofs, 0, CoverRadius() ) )
-			{
-				// then try for plain ole cover
-				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
-				TaskComplete();
-			}
-			else
-			{
-				// no coverwhatsoever.
-				TaskFail("no cover found");
-			}
-			break;
-		}
-	case TASK_FIND_COVER_FROM_ORIGIN:
-		{
-			if( FindCover( pev->origin, pev->view_ofs, 0, CoverRadius() ) )
-			{
-				// then try for plain ole cover
-				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
-				TaskComplete();
-			}
-			else
-			{
-				// no cover!
-				TaskFail("no cover found");
-			}
-		}
-		break;
-	case TASK_FIND_COVER_FROM_SPOT:
-		{
-			Vector vecSpot;
-			Vector viewOffset;
-			if (CalcSuggestedSpot(&vecSpot, &viewOffset))
-			{
-				const int moveFlag = FBitSet(m_suggestedScheduleFlags, SUGGEST_SCHEDULE_FLAG_WALK) ? FINDSPOTAWAY_WALK : FINDSPOTAWAY_RUN;
-				if( FindLateralCover( vecSpot, viewOffset, SuggestedMinDist(COVER_DELTA), SuggestedMaxDist(COVER_DELTA * COVER_CHECKS), moveFlag|FINDSPOTAWAY_CHECK_SPOT ) )
-				{
-					m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
-					TaskComplete();
-				}
-				else if( FindCover( vecSpot, viewOffset, SuggestedMinDist(0), SuggestedMaxDist(CoverRadius()), moveFlag|FINDSPOTAWAY_CHECK_SPOT ) )
-				{
-					m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
-					TaskComplete();
-				}
-				else if ( FindSpotAway( vecSpot, SuggestedMinDist(64), SuggestedMaxDist(CoverRadius()), moveFlag ) )
-				{
-					m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
-					TaskComplete();
-				}
-				else
-				{
-					TaskFail("no cover found");
-				}
-			}
-			else
-			{
-				TaskFail("no valid spot");
-			}
-		}
-		break;
 	case TASK_FIND_COVER_FROM_BEST_SOUND:
 		{
 			CSound *pBestSound = PBestSound();
@@ -1262,6 +1181,87 @@ void CBaseMonster::StartTask( Task_t *pTask )
 				TaskFail("no sound to cover from");
 			}
 
+			break;
+		}
+	case TASK_FIND_COVER_FROM_ENEMY:
+	case TASK_FIND_COVER_FROM_ORIGIN:
+	case TASK_FIND_COVER_FROM_SPOT:
+	case TASK_RETREAT_FROM_ENEMY:
+	case TASK_RETREAT_FROM_ORIGIN:
+	case TASK_RETREAT_FROM_SPOT:
+		{
+			Vector vecSpot;
+			Vector viewOffset;
+			float lateralCoverMinDist = COVER_DELTA;
+			float lateralCoverMaxDist = COVER_DELTA * COVER_CHECKS;
+			float minCoverRadius = 0;
+			float coverRadius = CoverRadius();
+			float minRetreat = 128;
+			int moveFlag = FINDSPOTAWAY_RUN | FINDSPOTAWAY_CHECK_SPOT;
+
+			bool retreat = pTask->iTask == TASK_RETREAT_FROM_ENEMY ||
+						   pTask->iTask == TASK_RETREAT_FROM_ORIGIN ||
+						   pTask->iTask == TASK_RETREAT_FROM_SPOT;
+
+			bool fromOrigin = pTask->iTask == TASK_FIND_COVER_FROM_ORIGIN || pTask->iTask == TASK_RETREAT_FROM_ORIGIN;
+
+			if (pTask->iTask == TASK_FIND_COVER_FROM_ENEMY || pTask->iTask == TASK_RETREAT_FROM_ENEMY)
+			{
+				entvars_t *pevCover = m_hEnemy ? m_hEnemy->pev : pev;
+				vecSpot = pevCover->origin;
+				viewOffset = pevCover->view_ofs;
+			}
+			else if (pTask->iTask == TASK_FIND_COVER_FROM_ORIGIN || pTask->iTask == TASK_RETREAT_FROM_ORIGIN)
+			{
+				vecSpot = pev->origin;
+				viewOffset = pev->view_ofs;
+			}
+			else
+			{
+				if (CalcSuggestedSpot(&vecSpot, &viewOffset))
+				{
+					if (FBitSet(m_suggestedScheduleFlags, SUGGEST_SCHEDULE_FLAG_WALK))
+					{
+						ClearBits(moveFlag, FINDSPOTAWAY_RUN);
+						SetBits(moveFlag, FINDSPOTAWAY_WALK);
+					}
+
+					lateralCoverMinDist = SuggestedMinDist(lateralCoverMinDist);
+					lateralCoverMaxDist = SuggestedMaxDist(lateralCoverMaxDist);
+					minCoverRadius = SuggestedMinDist(minCoverRadius);
+					coverRadius = SuggestedMaxDist(coverRadius);
+				}
+				else
+				{
+					TaskFail("no valid spot");
+					break;
+				}
+			}
+
+			if (!fromOrigin && FindLateralCover(vecSpot, viewOffset, lateralCoverMinDist, lateralCoverMaxDist, moveFlag))
+			{
+				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
+				TaskComplete();
+			}
+			else if (FindCover(vecSpot, viewOffset, minCoverRadius, coverRadius))
+			{
+				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
+				TaskComplete();
+			}
+			else if (retreat && FindSpotAway(vecSpot, minRetreat, coverRadius, moveFlag))
+			{
+				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
+				TaskComplete();
+			}
+			else if (retreat && npc_lateral_retreat.value != 0 && FindLateralSpotAway(vecSpot, lateralCoverMinDist, lateralCoverMaxDist, moveFlag))
+			{
+				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
+				TaskComplete();
+			}
+			else
+			{
+				TaskFail("no cover found");
+			}
 			break;
 		}
 	case TASK_FIND_LATERAL_SPOT:
@@ -1998,42 +1998,6 @@ void CBaseMonster::StartTask( Task_t *pTask )
 			}
 		}
 		break;
-	case TASK_FIND_SPOT_AWAY_FROM_ENEMY:
-		{
-			entvars_t *pevThreat;
-			if( m_hEnemy == 0 )
-			{
-				pevThreat = pev;
-			}
-			else
-				pevThreat = m_hEnemy->pev;
-
-			if( FindLateralCover( pevThreat->origin, pevThreat->view_ofs ) )
-			{
-				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
-				TaskComplete();
-			}
-			else if( FindCover( pevThreat->origin, pevThreat->view_ofs, 0, CoverRadius() ) )
-			{
-				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
-				TaskComplete();
-			}
-			else if (FindSpotAway( pevThreat->origin, 128, CoverRadius(), FINDSPOTAWAY_CHECK_SPOT|FINDSPOTAWAY_RUN ))
-			{
-				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
-				TaskComplete();
-			}
-			else if( npc_lateral_retreat.value != 0 && FindLateralSpotAway( pevThreat->origin, SuggestedMinDist(COVER_DELTA), SuggestedMaxDist(COVER_DELTA * COVER_CHECKS), FINDSPOTAWAY_CHECK_SPOT|FINDSPOTAWAY_RUN ) )
-			{
-				m_flMoveWaitFinished = gpGlobals->time + pTask->flData;
-				TaskComplete();
-			}
-			else
-			{
-				TaskFail("no spot found");
-			}
-		}
-		break;
 	case TASK_FIND_SPOT_AWAY:
 		{
 			Vector vecSpot;
@@ -2387,7 +2351,7 @@ Schedule_t *CBaseMonster::GetSchedule()
 			{
 				if( std::fabs( FlYawDiff() ) < ( 1.0f - m_flFieldOfView ) * 60.0f ) // roughly in the correct direction
 				{
-					return GetScheduleOfType( SCHED_TAKE_COVER_FROM_ORIGIN );
+					return GetScheduleOfType( SCHED_RETREAT_FROM_ORIGIN );
 				}
 				else
 				{
