@@ -15,6 +15,8 @@ extern int gmsgAddFollower;
 extern int gmsgUpdateFollower;
 extern int gmsgRemoveFollower;
 
+extern cvar_t npc_moveaway_running;
+
 float CFollowingMonster::g_talkWaitTime = 0;		// time delay until it's ok to speak: used so that two NPCs don't talk at once
 
 TYPEDESCRIPTION	CFollowingMonster::m_SaveData[] =
@@ -140,6 +142,29 @@ Schedule_t slMoveAway[] =
 	},
 };
 
+Task_t tlMoveAwayRunning[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_MOVE_AWAY_FAIL },
+	{ TASK_STORE_LASTPOSITION, 0.0f },
+	{ TASK_MOVE_AWAY_PATH_RUNNING, 100.0f },
+	{ TASK_STOP_MOVING, 0.0f },
+	{ TASK_FACE_PLAYER, 0.5f },
+};
+
+Schedule_t slMoveAwayRunning[] =
+{
+	{
+		tlMoveAwayRunning,
+		bits_COND_NEW_ENEMY|
+		bits_COND_HEAR_SOUND|
+		bits_COND_SCHEDULE_SUGGESTED|
+		bits_COND_LIGHT_DAMAGE|
+		bits_COND_HEAVY_DAMAGE,
+		bits_SOUND_DANGER,
+		"MoveAwayRunning"
+	},
+};
+
 Task_t tlMoveAwayFail[] =
 {
 	{ TASK_STOP_MOVING, 0.0f },
@@ -180,6 +205,29 @@ Schedule_t slMoveAwayFollow[] =
 		bits_COND_HEAVY_DAMAGE,
 		bits_SOUND_DANGER,
 		"MoveAwayFollow"
+	},
+};
+
+Task_t tlMoveAwayFollowRunning[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_TARGET_REACHED },
+	{ TASK_STORE_LASTPOSITION, (float)0 },
+	{ TASK_MOVE_AWAY_PATH_RUNNING, (float)100 },
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_SET_SCHEDULE, (float)SCHED_TARGET_REACHED },
+};
+
+Schedule_t slMoveAwayFollowRunning[] =
+{
+	{
+		tlMoveAwayFollowRunning,
+		bits_COND_NEW_ENEMY|
+		bits_COND_HEAR_SOUND|
+		bits_COND_SCHEDULE_SUGGESTED|
+		bits_COND_LIGHT_DAMAGE|
+		bits_COND_HEAVY_DAMAGE,
+		bits_SOUND_DANGER,
+		"MoveAwayFollowRunning"
 	},
 };
 
@@ -240,7 +288,9 @@ DEFINE_CUSTOM_SCHEDULES( CFollowingMonster )
 	slFollowCautious,
 	slFaceTarget,
 	slMoveAway,
+	slMoveAwayRunning,
 	slMoveAwayFollow,
+	slMoveAwayFollowRunning,
 	slMoveAwayFail,
 	slStopFollowing,
 	slPVSIndependentFail,
@@ -332,9 +382,9 @@ Schedule_t *CFollowingMonster::GetScheduleOfType( int Type )
 	switch( Type )
 	{
 	case SCHED_MOVE_AWAY:
-		return slMoveAway;
+		return npc_moveaway_running.value != 0 ? slMoveAwayFollowRunning : slMoveAway;
 	case SCHED_MOVE_AWAY_FOLLOW:
-		return slMoveAwayFollow;
+		return npc_moveaway_running.value != 0 ? slMoveAwayFollowRunning : slMoveAwayFollow;
 	case SCHED_MOVE_AWAY_FAIL:
 	{
 		MakeMyBlockerMoveAway();
