@@ -1131,7 +1131,8 @@ Schedule_t slKingpinFail[] =
 	{
 		tlKingpinFail,
 		ARRAYSIZE( tlKingpinFail ),
-		bits_COND_CAN_ATTACK,
+		bits_COND_CAN_ATTACK |
+		bits_COND_NEW_ENEMY,
 		0,
 		"Kingpin Fail"
 	},
@@ -1150,7 +1151,8 @@ Schedule_t slKingpinCombatFail[] =
 	{
 		tlKingpinCombatFail,
 		ARRAYSIZE( tlKingpinCombatFail ),
-		bits_COND_CAN_ATTACK,
+		bits_COND_CAN_ATTACK |
+		bits_COND_NEW_ENEMY,
 		0,
 		"Kingpin Combat Fail"
 	},

@@ -42,7 +42,8 @@ Schedule_t slFail[] =
 	{
 		tlFail,
 		ARRAYSIZE( tlFail ),
-		bits_COND_CAN_ATTACK,
+		bits_COND_CAN_ATTACK |
+		bits_COND_NEW_ENEMY,
 		0,
 		"Fail"
 	},
@@ -61,7 +62,8 @@ Schedule_t slCombatFail[] =
 	{
 		tlCombatFail,
 		ARRAYSIZE( tlCombatFail ),
-		bits_COND_CAN_ATTACK,
+		bits_COND_CAN_ATTACK |
+		bits_COND_NEW_ENEMY,
 		0,
 		"CombatFail"
 	},

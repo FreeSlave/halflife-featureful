@@ -1364,7 +1364,8 @@ Schedule_t slGruntFail[] =
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_RANGE_ATTACK2 |
 		bits_COND_CAN_MELEE_ATTACK1 |
-		bits_COND_CAN_MELEE_ATTACK2,
+		bits_COND_CAN_MELEE_ATTACK2 |
+		bits_COND_NEW_ENEMY,
 		0,
 		"Grunt Fail"
 	},
@@ -1387,7 +1388,8 @@ Schedule_t slGruntCombatFail[] =
 		tlGruntCombatFail,
 		ARRAYSIZE( tlGruntCombatFail ),
 		bits_COND_CAN_RANGE_ATTACK1 |
-		bits_COND_CAN_RANGE_ATTACK2,
+		bits_COND_CAN_RANGE_ATTACK2 |
+		bits_COND_NEW_ENEMY,
 		0,
 		"Grunt Combat Fail"
 	},
