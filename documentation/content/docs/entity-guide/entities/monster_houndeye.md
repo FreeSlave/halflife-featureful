@@ -59,6 +59,14 @@ Shared visuals:
 
 Note: when customizing the wave color you usually want to configure it for each wave, for the consistent looks.
 
+### Special activities
+
+* `ACT_GUARD` - used by the squad leader to simulate looking out for potential dangers.
+* `ACT_LEAP` - hop back on taking damage (if there's a room behind the monster).
+* `ACT_CROUCH` - going to sleep.
+* `ACT_CROUCHIDLE` - sleeping.
+* `ACT_STAND` - stand up after waking up from sleep.
+
 ### Attacks
 
 * *Range Attack 1* - sonic wave.

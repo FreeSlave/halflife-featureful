@@ -25,3 +25,9 @@ This entity can play sound [animation events]({{< ref model-animation-events >}}
 ### Visuals
 
 * **XenLight.Glow** - the glow sprite.
+
+### Special activities
+
+* `ACT_CROUCH` - retract/hide.
+* `ACT_CROUCHIDLE` - stay retracted/hidden.
+* `ACT_STAND` - deploy after being hidden.

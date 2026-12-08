@@ -47,6 +47,10 @@ Despite the `ally` part in the entity name, the monster can be made enemy to the
 * **HGruntAlly.M249** - M249 fire. Derived from **NPC.M249**
 * **HGruntAlly.ReloadM249** - M249 reload.
 
+### Special activities
+
+* Same as [monster_human_grunt]({{< ref monster_human_grunt >}})
+
 ### Entity template examples
 
 {{% tabs %}}

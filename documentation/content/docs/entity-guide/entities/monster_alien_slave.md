@@ -113,6 +113,10 @@ Shared visuals:
 * **Vortigaunt.ArmBeamColor** - color shared by **Vortigaunt.PowerupBeam**, **Vortigaunt.IdleBeam** and **Vortigaunt.MeleeTrailBeam**.
 * **Vortigaunt.BeamLightColor** - color shared by **Vortigaunt.PowerupLight**, **Vortigaunt.IdleLight** and **Vortigaunt.SummonLight**.
 
+### Special activities
+
+* `ACT_CROUCH` - spawning a familiar.
+
 ### Attacks
 
 * *Melee Attack 1* - melee.

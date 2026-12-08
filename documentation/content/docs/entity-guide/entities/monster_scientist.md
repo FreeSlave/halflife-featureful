@@ -33,3 +33,12 @@ bookToC: false
 * **Scientist.Pain** - pain sound.
 * **Scientist.Die** - death sound. Derived from **Scientist.Pain**
 * **Scientist.Heal** - medical shot sound.
+
+### Special activities
+
+* `ACT_CROUCHIDLE` - standing and scared.
+* `ACT_ARM` - draw a needle.
+* `ACT_DISARM` - put the needle away.
+* `ACT_EXCITED` - idle has an enemy.
+* `ACT_WALK_SCARED` - follow the player while being scared of nearby enemy.
+* `ACT_RUN_SCARED` - follow the player while being scared of nearby enemy.

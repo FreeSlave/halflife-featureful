@@ -41,6 +41,12 @@ Despite the `ally` part in the entity name, the monster can be made enemy to the
 * **MedicGrunt.DesertEagle** - Desert Eagle fire. Derived from **NPC.DesertEagle**
 * **MedicGrunt.ReloadDesertEagle** - Desert Eagle reload. Derived from **NPC.ReloadDesertEagle**
 
+### Special activities
+
+* Same as [monster_human_grunt]({{< ref monster_human_grunt >}})
+* `ACT_ARM` - draw a needle.
+* `ACT_DISARM` - put the needle away.
+
 ### Entity template examples
 
 {{% tabs %}}

@@ -39,6 +39,10 @@ bookToC: false
 * **Barney.FirePistol** - firing a handgun.
 * **Barney.FirePython** - firing a Python. Derived from **NPC.Python**.
 
+### Special activities
+
+* `ACT_ARM` - draw a gun.
+
 ### Animation events
 
 * `2` - draw a weapon

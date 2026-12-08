@@ -32,6 +32,10 @@ bookToC: false
 * **HAssassin.UnUse** - stop following the ally player. By default it uses the `HA_WAIT` sentence group.
 * **HAssassin.FriendlyFireComplaint** - hit by ally player. Empty by default.
 
+### Special activities
+
+* `ACT_HOP` - default activity for [jumping start sequence]({{< ref "entity-templates/#jumping" >}}).
+
 ### Attacks
 
 * *Melee Attack 1* - jump.

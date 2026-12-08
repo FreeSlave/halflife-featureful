@@ -66,6 +66,12 @@ Shared visuals:
 
 * **Bullsquid.TinySpitBase** - defines a sprite used by **Bullsquid.TinySpit**, **Bullsquid.ToxicTinySpit**, **Bullsquid.Fleck** and **Bullsquid.ToxicFleck**.
 
+### Special activities
+
+* `ACT_INSPECT_FLOOR` - inspect floor when smelled something which is not food.
+* `ACT_DETECT_SCENT` - sniff when smelled some food.
+* `ACT_EXCITED` - excited about seeing the favorite prey (headcrabs).
+
 ### Attacks
 
 * *Melee Attack 1* - tail whip.

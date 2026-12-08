@@ -44,6 +44,10 @@ When die robogrunts play spark effects and explode after 2 seconds.
 * **RGrunt.UnUse** - stop following the ally player.
 * **RGrunt.FriendlyFireComplaint** - hit by ally player. Empty by default.
 
+### Special activities
+
+* Same as [monster_human_grunt]({{< ref monster_human_grunt >}})
+
 ### Entity template examples
 
 {{% tabs %}}

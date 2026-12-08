@@ -46,6 +46,12 @@ Flybees don't have their own sounds and use ichthyosaur sounds by default.
 * [flyball visuals]({{< ref "flyball/#visuals" >}}).
 * [flybee_zapbomb visuals]({{< ref "flybee_zapbomb/#visuals" >}}).
 
+### Special activities
+
+* `ACT_FALL` - falling after death.
+* `ACT_LAND` - land on ground or enter water after death.
+* `ACT_CROUCH` - play before flying to attack.
+
 ### Attacks
 
 * *Melee Attack 1* - bite.

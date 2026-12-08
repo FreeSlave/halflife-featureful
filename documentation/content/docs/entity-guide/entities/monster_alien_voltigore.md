@@ -52,6 +52,10 @@ Shared visuals:
 
 * **Voltigore.Beam** - sprite, color and alpha properties shared by **Voltigore.ChargeBeam** and **Voltigore.DeathBeam**.
 
+### Special activities
+
+* `ACT_STAND` - sniff the ground before victory dance/feasting.
+
 ### Attacks
 
 * *Melee Attack 1* - melee.

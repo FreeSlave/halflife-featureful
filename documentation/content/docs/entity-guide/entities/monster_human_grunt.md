@@ -48,6 +48,18 @@ bookToC: false
 * **HGrunt.UnUse** - stop following the ally player. By default it uses the following sentences: `["!HG_ANSWER5", "!HG_QUEST4"]`.
 * **HGrunt.FriendlyFireComplaint** - hit by ally player. Empty by default.
 
+### Special activities
+
+* `ACT_LAND` - land on ground after rappelling.
+* `ACT_FLY` - fire a weapon while rappelling.
+* `ACT_CROUCH` - crouch before primary range attack.
+* `ACT_SIGNAL1` - signal advancing when in squad and found an enemy.
+* `ACT_SIGNAL2` - signal before attacking a new enemy.
+* `ACT_COWER` - "cower" in place when wanted to hind a cover spot, but couldn't.
+* `ACT_IDLE_ANGRY` - idle before primary range attack.
+* `ACT_GLIDE` - idle while rappelling (on the rope or from osprey).
+* `ACT_SPECIAL_ATTACK1` - drop grenade in place before going to cover.
+
 ### Attacks
 
 * *Melee Attack 1* - melee (kick).

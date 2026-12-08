@@ -31,6 +31,10 @@ bookToC: false
 * **Leech.Pain** - pain sounds. Empty by default. Note: if **Leech.Die** is defined you probably won't ever hear a pain sound if leeches have a little health and die from one hit.
 * **Leech.Die** - death sounds. Empty by default.
 
+### Special activities
+
+* `ACT_TWITCH` - twitch on ground.
+
 ### Animation events
 
 * `1` - attack enemy.
