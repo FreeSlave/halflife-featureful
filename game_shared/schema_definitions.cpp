@@ -1716,6 +1716,9 @@ R"(
 					},
 					"fall_off_ledges": {
 						"type": "boolean"
+					},
+					"on_follow_fail": {
+						"enum": ["retry", "stop", "try_nearest_node"]
 					}
 				},
 				"additionalProperties": false

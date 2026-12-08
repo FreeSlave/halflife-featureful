@@ -671,7 +671,7 @@
 		0 : "Default for monster"
 		1 : "Regular fail"
 		2 : "Stop following"
-		3 : "Try nearest path"
+		3 : "Try nearest node"
 	]
 	followage_policy(choices) : "Followage policy" =
 	[

@@ -5,6 +5,7 @@
 #include "monsters.h"
 #endif
 #include "squadmonster.h"
+#include "npc_behavior.h"
 
 enum
 {
@@ -50,14 +51,6 @@ enum
 	FOLLOWING_DISCARDED,
 	FOLLOWING_DEAD,
 };
-
-typedef enum
-{
-	FOLLOW_FAIL_DEFAULT = 0,
-	FOLLOW_FAIL_REGULAR,
-	FOLLOW_FAIL_STOP,
-	FOLLOW_FAIL_TRY_NEAREST,
-} FOLLOW_FAIL_POLICY;
 
 typedef enum
 {
@@ -115,14 +108,7 @@ public:
 	virtual FOLLOW_FAIL_POLICY DefaultFollowFailPolicy() {
 		return FOLLOW_FAIL_REGULAR;
 	}
-	FOLLOW_FAIL_POLICY FollowFailPolicy() {
-		FOLLOW_FAIL_POLICY failPolicy = m_followFailPolicy > 0 ? (FOLLOW_FAIL_POLICY)m_followFailPolicy : DefaultFollowFailPolicy();
-		if (m_followagePolicy != 0 && failPolicy == FOLLOW_FAIL_STOP)
-		{
-			return FOLLOW_FAIL_REGULAR;
-		}
-		return failPolicy;
-	}
+	FOLLOW_FAIL_POLICY FollowFailPolicy();
 
 	virtual bool EmitSoundScriptTalk(const char* soundScript) {
 		return EmitSoundScript(soundScript);

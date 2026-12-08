@@ -452,6 +452,7 @@ public:
 		tribool investigateSounds;
 		tribool coverFromDanger;
 		tribool fallOffLedges;
+		FOLLOW_FAIL_POLICY followFailPolicy{FOLLOW_FAIL_DEFAULT};
 	};
 
 	struct GibInfo

@@ -422,7 +422,7 @@ Schedule_t *CFollowingMonster::GetScheduleOfType( int Type )
 		{
 			return GetScheduleOfType(SCHED_CANT_FOLLOW);
 		}
-		else if (failPolicy == FOLLOW_FAIL_TRY_NEAREST)
+		else if (failPolicy == FOLLOW_FAIL_TRY_NEAREST_NODE)
 		{
 			MakeMyBlockerMoveAway();
 			if (m_flNextJump <= gpGlobals->time)
@@ -962,6 +962,34 @@ bool CFollowingMonster::ShouldDiscardFollowing(CBaseEntity *pCaller)
 	return (rel >= R_DL || rel == R_FR);
 }
 
+FOLLOW_FAIL_POLICY CFollowingMonster::FollowFailPolicy() {
+	FOLLOW_FAIL_POLICY failPolicy;
+
+	if (m_followFailPolicy > 0)
+	{
+		failPolicy = (FOLLOW_FAIL_POLICY)m_followFailPolicy;
+	}
+	else
+	{
+		failPolicy = DefaultFollowFailPolicy();
+
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate)
+		{
+			const EntTemplate::NPCBehavior& behavior = entTemplate->GetNPCBehavior();
+			if (behavior.followFailPolicy > 0)
+			{
+				failPolicy = behavior.followFailPolicy;
+			}
+		}
+	}
+	if (m_followagePolicy != 0 && failPolicy == FOLLOW_FAIL_STOP)
+	{
+		return FOLLOW_FAIL_REGULAR;
+	}
+	return failPolicy;
+}
+
 int CFollowingMonster::DoFollowerUse(CBaseEntity *pCaller, bool saySentence, USE_TYPE useType, bool ignoreScriptedSentence)
 {
 	if (!IsFullyAlive())
@@ -1080,7 +1108,7 @@ void CFollowingMonster::ReportAIState(ALERT_TYPE level)
 	case FOLLOW_FAIL_STOP:
 		ALERT(level, "Stop on fail. ");
 		break;
-	case FOLLOW_FAIL_TRY_NEAREST:
+	case FOLLOW_FAIL_TRY_NEAREST_NODE:
 		ALERT(level, "Try nearest node on fail. ");
 		break;
 	default:

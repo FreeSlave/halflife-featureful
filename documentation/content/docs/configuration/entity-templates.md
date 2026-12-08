@@ -2144,6 +2144,33 @@ A boolean - whether the monster can fall off the ledges. If not defined, the beh
 Here we explicitly define that `monster_zombie` can fall off ledges while `monster_scientist` can't - independent of the `npc_fall_off_ledges` cvar value.
 {{% /details %}}
 
+#### on_follow_fail
+
+What to do when the following monster couldn't build a path to the player. Possible values:
+
+* `retry` - fail and retry again later. This is default for most monsters.
+* `stop` - stop trying and say the stop sentence (like `SC_STOP` or `BA_STOP`). This is used by scientists and civilians by default.
+* `try_nearest_node` - try building route to the node nearest to the player.
+
+{{% details title="Example" %}}
+```json
+{
+    "monster_cleansuit_scientist": {
+        "npc_behavior": {
+            "on_follow_fail": "try_nearest_node"
+        }
+    },
+    "monster_barney": {
+        "npc_behavior": {
+            "on_follow_fail": "stop"
+        }
+    }
+}
+```
+{{% /details %}}
+
+Individual monster instances can override this behavior via the `Follow fail policy` parameter.
+
 ### soundmask
 
 Configuring the monster's soundmask - the set of sounds the monster can hear (and react to). See [AI sounds]({{< ref "ai-sound" >}}) for more information.

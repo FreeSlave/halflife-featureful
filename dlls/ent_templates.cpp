@@ -1806,6 +1806,22 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 		UpdatePropertyFromJson(npcBehavior.coverFromDanger, value, "cover_from_danger");
 		UpdatePropertyFromJson(npcBehavior.fallOffLedges, value, "fall_off_ledges");
 
+		HandleJSONMember(value, "on_follow_fail", [&npcBehavior](const Value& value) {
+			const char* str = value.GetString();
+			if (strcmp(str, "retry") == 0)
+			{
+				npcBehavior.followFailPolicy = FOLLOW_FAIL_REGULAR;
+			}
+			else if (strcmp(str, "stop") == 0)
+			{
+				npcBehavior.followFailPolicy = FOLLOW_FAIL_STOP;
+			}
+			else if (strcmp(str, "try_nearest_node") == 0)
+			{
+				npcBehavior.followFailPolicy = FOLLOW_FAIL_TRY_NEAREST_NODE;
+			}
+		});
+
 		entTemplate.SetNPCBehavior(std::move(npcBehavior));
 	});
 
