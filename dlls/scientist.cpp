@@ -126,10 +126,6 @@ public:
 	Schedule_t *GetSchedule() override;
 	MONSTERSTATE GetIdealState() override;
 
-	FOLLOW_FAIL_POLICY DefaultFollowFailPolicy() override {
-		return FOLLOW_FAIL_STOP;
-	}
-
 	void DeathSound() override;
 	void PainSound() override;
 

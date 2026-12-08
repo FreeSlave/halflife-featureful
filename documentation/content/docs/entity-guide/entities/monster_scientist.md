@@ -13,6 +13,7 @@ bookToC: false
 * Healing now plays a medshot sound.
 * Scientists now play a death sound instead of silently dying.
 * Scientists now comment on smells (using `SC_SMELL` sentence group). This didn't work in original Half-Life.
+* Unlike base Half-Life, scientist won't give up following the player once they couldn't find a path to the player. This behavior is still available via the `Follow fail policy` entity parameter or via [entity template configuration]({{< ref "entity-templates/#on_follow_fail" >}}).
 
 ### Skill variables
 

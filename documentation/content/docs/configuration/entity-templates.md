@@ -2148,9 +2148,9 @@ Here we explicitly define that `monster_zombie` can fall off ledges while `monst
 
 What to do when the following monster couldn't build a path to the player. Possible values:
 
-* `retry` - fail and retry again later. This is default for most monsters.
-* `stop` - stop trying and say the stop sentence (like `SC_STOP` or `BA_STOP`). This is used by scientists and civilians by default.
-* `try_nearest_node` - try building route to the node nearest to the player.
+* `"retry"` - fail and retry again later. This is default for most monsters.
+* `"stop"` - stop trying and say the stop sentence (like `SC_STOP` or `BA_STOP`). In base Half-Life this was used by scientists by default (in Featureful SDK they used regular 'retry' behavior).
+* `"try_nearest_node"` - try building route to the node nearest to the player.
 
 {{% details title="Example" %}}
 ```json
