@@ -1874,15 +1874,6 @@ Schedule_t slGruntRepelAttack[] =
 	},
 };
 
-//=========================================================
-// repel land
-//=========================================================
-Task_t tlGruntRepelLand[] =
-{
-	{ TASK_STOP_MOVING, (float)0 },
-	{ TASK_PLAY_SEQUENCE, (float)ACT_LAND },
-};
-
 DEFINE_CUSTOM_SCHEDULES( CHGrunt )
 {
 	slGruntCombatFail,
