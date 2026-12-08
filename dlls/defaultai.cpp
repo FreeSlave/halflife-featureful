@@ -147,10 +147,17 @@ Schedule_t slIdlePatrolTurning[] =
 	},
 };
 
+Task_t tlIdleTrigger[] =
+{
+	{ TASK_STOP_MOVING, 0 },
+	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
+	{ TASK_WAIT_TRIGGER, (float)0 },
+};
+
 Schedule_t slIdleTrigger[] =
 {
 	{
-		tlIdleStand1,
+		tlIdleTrigger,
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE,

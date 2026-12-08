@@ -334,6 +334,7 @@ bool CBaseMonster::ShouldGetIdealState()
 //=========================================================
 extern cvar_t npc_run_task_instant;
 extern cvar_t npc_fail_duration;
+extern cvar_t npc_wait_trigger_duration;
 
 void CBaseMonster::MaintainSchedule()
 {
@@ -544,6 +545,7 @@ void CBaseMonster::RunTask( Task_t *pTask )
 	case TASK_WAIT_RANDOM:
 	case TASK_WAIT_PATROL_TURNING:
 	case TASK_WAIT_FAIL:
+	case TASK_WAIT_TRIGGER:
 		{
 			if (pTask->iTask == TASK_WAIT_PATROL_TURNING)
 			{
@@ -1353,6 +1355,11 @@ void CBaseMonster::StartTask( Task_t *pTask )
 				duration = Q_max(duration, 0.1f);
 			}
 			m_flWaitFinished = gpGlobals->time + duration;
+			break;
+		}
+	case TASK_WAIT_TRIGGER:
+		{
+			m_flWaitFinished = gpGlobals->time + Q_max(0.0f, npc_wait_trigger_duration.value);
 			break;
 		}
 	case TASK_WAIT_PATROL_TURNING:

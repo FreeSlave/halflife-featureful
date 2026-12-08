@@ -139,6 +139,7 @@ Changes to the server cvars values are not saved between game launches, unlike f
 * `npc_fall_off_ledges`. Whether monsters can fall off ledges. This affects all ground monsters, so be careful: the npc required for progression may end up in the place he can't escape from if he falls somewhere deep. Instead of setting the behavior globally you can use [entity templates]({{< ref "entity-templates/#fall_off_ledges" >}}).
 * `npc_fail_duration`. When the monster's AI fails to do what he's scheduled to do, they enter the special 'fail' schedule - where they wait for some time until they have something else to do. The default duration is 2 seconds, but it can be configured by this cvar. The value is clamped between 0.1 and 10 seconds. Half-Life 2 uses 1 second for 'fail' schedules.
 * `npc_moveaway_running`. Whether ally monsters run instead of walking when being 'pushed' by player.
+* `npc_wait_trigger_duration`. In base Half-Life monsters with non-empty targetname had to wait 5 seconds after spawn before AI gets to normal. This probably was designed to prevent important monsters from being distracted from scripts. Featureful SDK makes this duration controllable via cvar and also sets the default wait value to 0.2 seconds.
 * `sp_allowmonsterinfo` - show monsters' display names and current health in singleplayer when player looks at the monster. Default value is 0.
     - 0 - don't show monster info.
     - 1 - show info for all monsters.
