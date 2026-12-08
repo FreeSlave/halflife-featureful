@@ -179,6 +179,11 @@ void GetSequenceInfo( void *pmodel, entvars_t *pev, float *pflFrameRate, float *
 		*pflGroundSpeed = std::sqrt( pseqdesc->linearmovement[0] * pseqdesc->linearmovement[0] + pseqdesc->linearmovement[1] * pseqdesc->linearmovement[1] + pseqdesc->linearmovement[2] * pseqdesc->linearmovement[2] );
 		*pflGroundSpeed = *pflGroundSpeed * pseqdesc->fps / ( pseqdesc->numframes - 1 );
 	}
+	else if (pseqdesc->numframes == 1 && pseqdesc->activity == ACT_SMALL_FLINCH)
+	{
+		*pflFrameRate = 256.0f * pseqdesc->fps;
+		*pflGroundSpeed = 0.0f;
+	}
 	else
 	{
 		*pflFrameRate = 256.0f;
