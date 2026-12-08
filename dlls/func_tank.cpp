@@ -703,7 +703,7 @@ CBaseEntity *CFuncTank::BestVisibleEnemy()
 	CBaseEntity	*pReturn = NULL;
 	int			iNearest = 8192;// so first visible entity will become the closest.
 	int			iBestRelationship = R_DL;
-	int			iLookDist = m_maxRange?m_maxRange:512; //thanks to Waldo for this.
+	int			iLookDist = m_maxRange > 0 ? m_maxRange : 2048; //thanks to Waldo for this.
 	bool		bestVisible = false;
 
 	CBaseEntity *pList[100];

@@ -11,7 +11,7 @@ entityCategory: solid
 ### New parameters
 
 * `Bullet count` - configure a limited number of bullets for tank.
-* ![](/images/spirit.png) `Behavior` - set the relationship classification for the tank. Allow tank to attack monsters, not only the player.
+* ![](/images/spirit.png) `Behavior/Classification` - set the relationship classification for the tank. Allow tank to attack monsters, not only the player. Note: if the classification is set and max range is not defined, the tank will use 2048 distance when searching for enemies. The default behavior (the classification is not set): find any player in PVS.
 * ![](/images/spirit.png) `Trigger on firing (locus = barrel)` - a target to trigger when tank is firing a shot, with the end of the barrel as activator (the special invisible entity is created automatically). This will work even if tank doesn't actually use bullets.
 * ![](/images/spirit.png) `Fire Master` - allows to lock the firing ability (the tank still can rotate).
 * `Extra barrels name` - the name of other tank entities which will fire their shots along with main one.
