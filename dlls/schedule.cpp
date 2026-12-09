@@ -593,6 +593,7 @@ void CBaseMonster::RunTask( Task_t *pTask )
 					{
 						m_vecMoveGoal = m_hTargetEnt->pev->origin;
 						distance = ( m_vecMoveGoal - pev->origin ).Length2D();
+						m_movementGoal = MOVEGOAL_TARGETENT;
 						FRefreshRoute();
 					}
 				}
