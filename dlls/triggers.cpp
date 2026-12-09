@@ -762,8 +762,6 @@ public:
 	float m_fStartScale;
 	float m_fOffsetScale;
 	EHANDLE m_hTarget;
-
-	int m_iszAmtFactor;
 };
 LINK_ENTITY_TO_CLASS( render_fader, CRenderFxFader )
 
@@ -5741,7 +5739,7 @@ public:
 	static	TYPEDESCRIPTION m_SaveData[];
 
 private:
-	int		m_iszPath;
+	string_t m_iszPath;
 };
 LINK_ENTITY_TO_CLASS( trigger_startpatrol, CTriggerSetPatrol )
 
