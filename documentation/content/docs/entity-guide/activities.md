@@ -2,12 +2,10 @@
 title: "Activites"
 ---
 
-https://the303.org/tutorials/gold_mdl_dynpc.htm#P2
-https://twhl.info/wiki/page/Monsters_Programming_-_The_Concepts_of_Half-Life's_AI#Activities
-
 # {{% param "title" %}}
 
 [the303 guide](https://the303.org/tutorials/gold_mdl_dynpc.htm#P2)
+
 [TWHL article](https://twhl.info/wiki/page/Monsters_Programming_-_The_Concepts_of_Half-Life's_AI#Activities)
 
 Each sequence in a Half-Life model may have an associated activity. The activities are used by monster's AI to select the specific animation on a specific action. This approach has its some benefits:
