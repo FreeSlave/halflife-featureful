@@ -142,7 +142,8 @@ const char* EntTemplate::GetSoundReplacement(const char *originalSample) const
 {
 	if (_soundReplacements.empty())
 		return nullptr;
-	auto it = _soundReplacements.find(originalSample);
+	tempString = originalSample;
+	auto it = _soundReplacements.find(tempString);
 	if (it == _soundReplacements.end())
 		return nullptr;
 	return it->second.c_str();

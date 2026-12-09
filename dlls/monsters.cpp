@@ -414,16 +414,11 @@ void CBaseMonster::BarnacleVictimReleased()
 //=========================================================
 void CBaseMonster::Listen()
 {
-	int	iSound;
-	int	iMySounds;
-	float	hearingSensitivity;
-	CSound	*pCurrentSound;
-
 	m_iAudibleList = SOUNDLIST_EMPTY;
 	ClearConditions( bits_COND_LISTEN );
 	m_afSoundTypes = 0;
 
-	iMySounds = ISoundMask();
+	int iMySounds = ISoundMask();
 
 	if( m_pSchedule )
 	{
@@ -432,19 +427,20 @@ void CBaseMonster::Listen()
 		iMySounds &= m_pSchedule->iSoundMask;
 	}
 
-	iSound = CSoundEnt::ActiveList();
+	int iSound = CSoundEnt::ActiveList();
 
 	// UNDONE: Clear these here?
 	ClearConditions( bits_COND_HEAR_SOUND | bits_COND_SMELL_FOOD | bits_COND_SMELL );
-	hearingSensitivity = HearingSensitivity();
+	const float hearingSensitivity = HearingSensitivity();
+	const Vector earPosition = EarPosition();
 
 	while( iSound != SOUNDLIST_EMPTY )
 	{
-		pCurrentSound = CSoundEnt::SoundPointerForIndex( iSound );
+		CSound* pCurrentSound = CSoundEnt::SoundPointerForIndex( iSound );
 
 		if( pCurrentSound &&
 			( pCurrentSound->m_iType & iMySounds )	&&
-			( pCurrentSound->m_vecOrigin - EarPosition() ).IsLengthLessThanOrEqual(pCurrentSound->m_iVolume * hearingSensitivity) )
+			( pCurrentSound->m_vecOrigin - earPosition ).IsLengthLessThanOrEqual(pCurrentSound->m_iVolume * hearingSensitivity) )
 
 		//if( ( g_pSoundEnt->m_SoundPool[iSound].m_iType & iMySounds ) && ( g_pSoundEnt->m_SoundPool[iSound].m_vecOrigin - EarPosition()).Length () <= g_pSoundEnt->m_SoundPool[iSound].m_iVolume * hearingSensitivity )
 		{
@@ -553,10 +549,12 @@ void CBaseMonster::Look( int iDistance )
 	{
 		CBaseEntity *pList[100];
 
-		Vector delta = Vector( iDistance, iDistance, iDistance );
+		const Vector delta = Vector( iDistance, iDistance, iDistance );
+
+		const int myClassify = Classify();
 
 		// Find only monsters/clients in box, NOT limited to PVS
-		int count = UTIL_EntitiesInBox( pList, 100, pev->origin - delta, pev->origin + delta, FL_CLIENT | FL_MONSTER );
+		int count = UTIL_EntitiesInBox( pList, ARRAYSIZE(pList), pev->origin - delta, pev->origin + delta, FL_CLIENT | FL_MONSTER );
 		for( int i = 0; i < count; i++ )
 		{
 			pSightEnt = pList[i];
@@ -566,7 +564,6 @@ void CBaseMonster::Look( int iDistance )
 				 (!m_prisonerTo || m_prisonerTo != pSightEnt->Classify()) &&
 				 pSightEnt->pev->health > 0 )
 			{
-				const int myClassify = Classify();
 				CBaseMonster* pSightMonster = pSightEnt->MyMonsterPointer();
 				if (pSightMonster)
 				{
@@ -3207,9 +3204,16 @@ bool CBaseMonster::FindSpotAway(Vector vecThreat, Vector vecViewOffset, float fl
 					distanceOk = iThreatNode == iMyNode;
 				if (!distanceOk)
 				{
-					float myPathLength = WorldGraph.PathLength( iMyNode, nodeNumber, iMyHullIndex, m_afCapability );
-					float threatPathLength = WorldGraph.PathLength( iThreatNode, nodeNumber, iMyHullIndex, m_afCapability );
-					distanceOk = myPathLength <= threatPathLength || threatPathLength < 0;
+					const float threatPathLength = WorldGraph.PathLength( iThreatNode, nodeNumber, iMyHullIndex, m_afCapability );
+					if (threatPathLength < 0)
+					{
+						distanceOk = true;
+					}
+					else
+					{
+						const float myPathLength = WorldGraph.PathLength( iMyNode, nodeNumber, iMyHullIndex, m_afCapability );
+						distanceOk = myPathLength <= threatPathLength;
+					}
 				}
 				if( distanceOk )
 				{
@@ -3264,7 +3268,6 @@ bool CBaseMonster::BuildNearestRoute( Vector vecThreat, Vector vecViewOffset, fl
 	int i;
 	int iMyHullIndex;
 	int iMyNode;
-	float flDist;
 	Vector vecLookersOffset;
 	TraceResult tr;
 
@@ -3307,13 +3310,13 @@ bool CBaseMonster::BuildNearestRoute( Vector vecThreat, Vector vecViewOffset, fl
 
 		CNode &node = WorldGraph.Node( nodeNumber );
 
-		// can I get there?
-		if( WorldGraph.NextNodeInRoute( iMyNode, nodeNumber, iMyHullIndex, 0 ) != iMyNode )
-		{
-			flDist = ( vecThreat - node.m_vecOrigin ).Length();
+		const float flDist = ( vecThreat - node.m_vecOrigin ).Length();
 
-			// is it close?
-			if( flDist > flMinDist && flDist < flMaxDist )
+		// is it close?
+		if( flDist > flMinDist && flDist < flMaxDist )
+		{
+			// can I get there?
+			if( WorldGraph.NextNodeInRoute( iMyNode, nodeNumber, iMyHullIndex, 0 ) != iMyNode )
 			{
 				// can I see where I want to be from there?
 				UTIL_TraceLine( node.m_vecOrigin + pev->view_ofs, vecLookersOffset, ignore_monsters, edict(), &tr );

@@ -64,18 +64,18 @@ int DLLEXPORT CL_IsThirdPerson();
 
 namespace WeaponWaterHit
 {
-model_t* splash = nullptr;
-model_t* puff = nullptr;
-model_t* ripple = nullptr;
+model_t* g_wSplashSprite = nullptr;
+model_t* g_wPuffSprite = nullptr;
+model_t* g_wRippleSprite = nullptr;
 
 void VidInit()
 {
-	splash = nullptr;
-	puff = nullptr;
-	ripple = nullptr;
+	g_wSplashSprite = nullptr;
+	g_wPuffSprite = nullptr;
+	g_wRippleSprite = nullptr;
 }
 
-model_t* GetSpriteModel(model_t* sprite, const decltype(ClientFeatures::water_hit_splash)& path)
+model_t* GetSpriteModel(model_t*& sprite, const decltype(ClientFeatures::water_hit_splash)& path)
 {
 	if (sprite)
 		return sprite;
@@ -89,17 +89,17 @@ model_t* GetSpriteModel(model_t* sprite, const decltype(ClientFeatures::water_hi
 
 model_t* GetSplash()
 {
-	return GetSpriteModel(splash, gHUD.clientFeatures.water_hit_splash);
+	return GetSpriteModel(g_wSplashSprite, gHUD.clientFeatures.water_hit_splash);
 }
 
 model_t* GetPuff()
 {
-	return GetSpriteModel(puff, gHUD.clientFeatures.water_hit_puff);
+	return GetSpriteModel(g_wPuffSprite, gHUD.clientFeatures.water_hit_puff);
 }
 
 model_t* GetRipple()
 {
-	return GetSpriteModel(ripple, gHUD.clientFeatures.water_hit_ripple);
+	return GetSpriteModel(g_wRippleSprite, gHUD.clientFeatures.water_hit_ripple);
 }
 }
 

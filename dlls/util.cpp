@@ -699,22 +699,19 @@ CBaseEntity *UTIL_FindEntityByTargetname( CBaseEntity *pStartEntity, const char 
 
 CBaseEntity *UTIL_FindEntityGeneric( const char *szWhatever, Vector &vecSrc, float flRadius )
 {
-	CBaseEntity *pEntity = NULL;
-
-	pEntity = UTIL_FindEntityByTargetname( NULL, szWhatever );
-	if( pEntity )
+	CBaseEntity *pEntity = UTIL_FindEntityByTargetname( NULL, szWhatever );
+	if (pEntity)
 		return pEntity;
 
 	CBaseEntity *pSearch = NULL;
-	float flMaxDist2 = flRadius * flRadius;
+	float flMaxDistSqr = flRadius * flRadius;
 	while( ( pSearch = UTIL_FindEntityByClassname( pSearch, szWhatever ) ) != NULL )
 	{
-		float flDist2 = ( pSearch->pev->origin - vecSrc ).Length();
-		flDist2 = flDist2 * flDist2;
-		if( flMaxDist2 > flDist2 )
+		const float flDistSqr = ( pSearch->pev->origin - vecSrc ).LengthSqr();
+		if( flMaxDistSqr > flDistSqr )
 		{
 			pEntity = pSearch;
-			flMaxDist2 = flDist2;
+			flMaxDistSqr = flDistSqr;
 		}
 	}
 	return pEntity;

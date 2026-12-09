@@ -72,11 +72,13 @@ void CMiniMem::ProcessAll()
 	//Remove any particles that have died.
 	std::size_t invisibleCount = 0;
 
+	const bool isGamePaused = IsGamePaused();
+
 	for (std::size_t i = 0; i < _particles.size(); ++i)
 	{
 		auto effect = _particles[i];
 
-		if (!IsGamePaused())
+		if (!isGamePaused)
 		{
 			effect->Think(time);
 		}
@@ -91,13 +93,14 @@ void CMiniMem::ProcessAll()
 
 	_particles.erase(std::remove(_particles.begin(), _particles.end(), nullptr), _particles.end());
 
+	auto player = gEngfuncs.GetLocalPlayer();
+
 	for (std::size_t i = 0; i < (_particles.size() - invisibleCount);)
 	{
 		auto effect = _particles[i];
 
 		if (effect->CheckVisibility())
 		{
-			auto player = gEngfuncs.GetLocalPlayer();
 			effect->SetPlayerDistance((player->origin - effect->m_vOrigin).LengthSqr());
 
 			++_visibleParticles;

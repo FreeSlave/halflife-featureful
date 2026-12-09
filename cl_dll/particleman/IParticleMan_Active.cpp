@@ -27,6 +27,7 @@ float g_flGravity;
 float g_flOldTime;
 Vector g_vViewAngles;
 Vector g_viewPlaneNormal;
+Vector g_viewRight;
 
 static bool g_iRenderMode = true;
 
@@ -101,8 +102,8 @@ void IParticleMan_Active::SetVariables(float flGravity, Vector vViewAngles)
 	{
 		g_vViewAngles = vViewAngles;
 
-		Vector right, up;
-		AngleVectors(g_vViewAngles, g_viewPlaneNormal, right, up);
+		Vector up;
+		AngleVectors(g_vViewAngles, g_viewPlaneNormal, g_viewRight, up);
 	}
 }
 

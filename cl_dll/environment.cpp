@@ -25,6 +25,9 @@ extern engine_studio_api_t IEngineStudio;
 extern Vector g_vPlayerVelocity;
 extern const Vector g_vecZero;
 
+extern Vector g_vViewAngles;
+extern Vector g_viewRight;
+
 extern cvar_t* cl_weather;
 
 constexpr const char* RAINDROP_DEFAULT_SPRITE = "sprites/effects/rain.spr";
@@ -339,15 +342,8 @@ private:
 
 void CPartRainDrop::Think( float flTime )
 {
-	Vector vecViewAngles;
-	Vector vecForward, vecRight, vecUp;
-
-	gEngfuncs.GetViewAngles( vecViewAngles );
-
-	AngleVectors( vecViewAngles, vecForward, vecRight, vecUp );
-
-	m_vAngles.y = vecViewAngles.y;
-	m_vAngles.z = std::atan( DotProduct( m_vVelocity, vecRight ) / m_vVelocity.z ) * ( 180.0f / M_PI_F );
+	m_vAngles.y = g_vViewAngles.y;
+	m_vAngles.z = std::atan( DotProduct( m_vVelocity, g_viewRight ) / m_vVelocity.z ) * ( 180.0f / M_PI_F );
 
 	if( m_flBrightness < 155.0f )
 		m_flBrightness += 6.5f;

@@ -1079,6 +1079,8 @@ Schedule_t *CStukabat::GetSchedule()
 			return GetScheduleOfType( SCHED_IDLE_STAND );
 		}
 		break;
+	default:
+		break;
 	}
 
 	return CBaseMonster::GetSchedule();
