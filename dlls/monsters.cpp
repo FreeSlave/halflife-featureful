@@ -5244,9 +5244,10 @@ bool CBaseMonster::MakeMyBlockerMoveAway()
 			if (FBitSet(m_suggestedScheduleFlags, SUGGEST_SCHEDULE_FLAG_ALLOW_IN_COMBAT))
 				flags |= SUGGEST_SCHEDULE_FLAG_ALLOW_IN_COMBAT;
 			CBaseEntity* pGoalEntity = this;
-			if (m_hMoveGoalEnt != 0)
+			const float maxDist = 256.0f;
+			if (m_hMoveGoalEnt != 0 && (blockerMonster->pev->origin - m_hMoveGoalEnt->pev->origin).IsLengthLessThan(maxDist))
 				pGoalEntity = m_hMoveGoalEnt;
-			success = blockerMonster->SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, pGoalEntity, 0.0f, 256.0f, flags);
+			success = blockerMonster->SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, pGoalEntity, 0.0f, maxDist, flags);
 		}
 		m_lastMoveBlocker = 0;
 		return success;
