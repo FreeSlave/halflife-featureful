@@ -1402,6 +1402,7 @@
 		131072: "Allow stuck" : 0 : "Allow monster being stuck after the sequence has done (if the animation included some movement). Otherwise the monster will just get teleported to its position before the animation."
 		262144: "Allow unnamed idle" : 0 : "Make the unnamed scripted sequence with idle animation work as expected: continue playing the idle animation instead of finishing the sequence"
 		524288: "Allow Take Damage TriggerCondition" : 0 : "Allow firing a TriggerTarget for the Take Damage TriggerCondition even if the scripted sequence in Non-interruptible"
+		1048576 : "Retry out of PVS": 0 : "Retry going to the scripted position (usually due to failing to build a path for walk/run script) even if out of player's PVS"
 	]
 	m_targetActivator(choices) : "Activator for targets" : : "Activator for Target, Fire after moving, Fire on Animation start" =
 	[

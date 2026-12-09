@@ -534,6 +534,10 @@ void CBaseMonster::RunTask( Task_t *pTask )
 			{
 				TaskComplete();
 			}
+			else if (m_MonsterState == MONSTERSTATE_SCRIPT && m_pCine && FBitSet(m_pCine->pev->spawnflags, SF_SCRIPT_RETRY_OUT_OF_PVS))
+			{
+				TaskComplete();
+			}
 			break;
 		}
 	case TASK_WAIT_INDEFINITE:
