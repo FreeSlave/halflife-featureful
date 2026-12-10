@@ -49,7 +49,8 @@ enum
 	SCHED_STARTLE,
 	SCHED_TARGET_CHASE_SCARED,
 	SCHED_TARGET_FACE_SCARED,
-	SCHED_HEAL
+	SCHED_HEAL,
+	SCHED_RESTORE_TARGET
 };
 
 enum
@@ -62,7 +63,8 @@ enum
 	TASK_RANDOM_SCREAM,
 	TASK_MOVE_TO_TARGET_RANGE_SCARED,
 	TASK_DRAW_NEEDLE,
-	TASK_PUTAWAY_NEEDLE
+	TASK_PUTAWAY_NEEDLE,
+	TASK_RESTORE_TARGET_ENT
 };
 
 enum
@@ -117,11 +119,17 @@ public:
 	virtual bool AbleToHeal() { return true; }
 	bool CanHeal();
 	void StartFollowingHealTarget(CBaseEntity* pTarget) override;
+	void RestoreTargetEnt();
+	bool InHealSchedule();
 	bool ReadyToHeal() override;
 	void Heal();
 	void Scream();
 
 	// Override these to set behavior
+	void OnChangeSchedule( Schedule_t *pNewSchedule ) override;
+	CBaseEntity* FollowedPlayer() override;
+	void StopFollowing( bool clearSchedule, bool saySentence = true ) override;
+	void ClearFollowedPlayer() override;
 	Schedule_t *GetScheduleOfType( int Type ) override;
 	Schedule_t *GetSchedule() override;
 	MONSTERSTATE GetIdealState() override;
@@ -158,6 +166,8 @@ protected:
 	float m_healTime;
 	float m_fearTime;
 
+	EHANDLE m_hLeadingPlayer;
+
 	// Don't save
 	int m_totalHeadCount;
 };
@@ -168,6 +178,7 @@ TYPEDESCRIPTION	CScientist::m_SaveData[] =
 {
 	DEFINE_FIELD( CScientist, m_healTime, FIELD_TIME ),
 	DEFINE_FIELD( CScientist, m_fearTime, FIELD_TIME ),
+	DEFINE_FIELD( CScientist, m_hLeadingPlayer, FIELD_EHANDLE ),
 };
 
 IMPLEMENT_SAVERESTORE( CScientist, CTalkMonster )
@@ -232,14 +243,16 @@ Schedule_t slFaceTargetScared[] =
 
 Task_t tlHeal[] =
 {
+	{ TASK_SET_FAIL_SCHEDULE,	(float)SCHED_RESTORE_TARGET },
 	{ TASK_CATCH_WITH_TARGET_RANGE, 50.0f },	// Move within 50 of target ent (client)
 	{ TASK_FACE_IDEAL, 0.0f },
 	{ TASK_SAY_HEAL, 0.0f },
 	{ TASK_DRAW_NEEDLE, 0.0f },			// Whip out the needle
 	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_HEAL },	// If you fail, catch up with that guy! (change this to put syringe away and then chase)
 	{ TASK_HEAL, 0.0f },	// Put it in the target
-	{ TASK_CLEAR_FAIL_SCHEDULE, 0.0f },
+	{ TASK_SET_FAIL_SCHEDULE,	(float)SCHED_RESTORE_TARGET },
 	{ TASK_PUTAWAY_NEEDLE, 0.0f },			// Put away the needle
+	{ TASK_RESTORE_TARGET_ENT, 0.0f },
 };
 
 Schedule_t slHeal[] =
@@ -401,6 +414,22 @@ Schedule_t	slDisarmNeedle[] =
 	},
 };
 
+Task_t	tlRestoreTarget[] =
+{
+	{ TASK_RESTORE_TARGET_ENT, (float)0 },
+	{ TASK_PUTAWAY_NEEDLE, (float)0 },
+};
+
+Schedule_t	slRestoreTarget[] =
+{
+	{
+		tlRestoreTarget,
+		0,
+		0,
+		"Restore Target"
+	},
+};
+
 DEFINE_CUSTOM_SCHEDULES( CScientist )
 {
 	slSciFaceTarget,
@@ -413,6 +442,7 @@ DEFINE_CUSTOM_SCHEDULES( CScientist )
 	slFollowScared,
 	slFaceTargetScared,
 	slDisarmNeedle,
+	slRestoreTarget,
 };
 
 IMPLEMENT_CUSTOM_SCHEDULES( CScientist, CTalkMonster )
@@ -529,6 +559,10 @@ void CScientist::StartTask( Task_t *pTask )
 		{
 			TaskComplete();
 		}
+		break;
+	case TASK_RESTORE_TARGET_ENT:
+		TaskComplete();
+		RestoreTargetEnt();
 		break;
 	default:
 		CTalkMonster::StartTask( pTask );
@@ -870,6 +904,38 @@ void CScientist::SetActivity( Activity newActivity )
 	CTalkMonster::SetActivity( newActivity );
 }
 
+void CScientist::OnChangeSchedule( Schedule_t *pNewSchedule )
+{
+	if (m_hLeadingPlayer != 0 && (m_hTargetEnt == 0 || !m_hTargetEnt->IsFullyAlive()))
+	{
+		m_hTargetEnt = m_hLeadingPlayer;
+		m_hLeadingPlayer = 0;
+	}
+	CTalkMonster::OnChangeSchedule( pNewSchedule );
+}
+
+CBaseEntity* CScientist::FollowedPlayer()
+{
+	if (m_hLeadingPlayer != 0 && m_hLeadingPlayer->IsPlayer())
+		return m_hLeadingPlayer;
+	return CTalkMonster::FollowedPlayer();
+}
+
+void CScientist::StopFollowing(bool clearSchedule, bool saySentence)
+{
+	if (InHealSchedule() && (m_hTargetEnt != 0 && !m_hTargetEnt->IsPlayer()))
+		clearSchedule = false;
+	CTalkMonster::StopFollowing(clearSchedule, saySentence);
+}
+
+void CScientist::ClearFollowedPlayer()
+{
+	if (m_hLeadingPlayer)
+		m_hLeadingPlayer = 0;
+	else
+		CTalkMonster::ClearFollowedPlayer();
+}
+
 Schedule_t *CScientist::GetScheduleOfType( int Type )
 {
 	switch( Type )
@@ -901,6 +967,8 @@ Schedule_t *CScientist::GetScheduleOfType( int Type )
 			return slHeal;
 		else
 			return slDisarmNeedle;
+	case SCHED_RESTORE_TARGET:
+		return slRestoreTarget;
 	}
 
 	return CTalkMonster::GetScheduleOfType( Type );
@@ -1130,12 +1198,32 @@ bool CScientist::CanHeal()
 
 void CScientist::StartFollowingHealTarget(CBaseEntity *pTarget)
 {
+	if (m_hTargetEnt != 0 && m_hTargetEnt->IsPlayer())
+		m_hLeadingPlayer = m_hTargetEnt;
+
 	StopScript();
 
 	m_hTargetEnt = pTarget;
 	ClearConditions( bits_COND_CLIENT_PUSH );
 	ClearSchedule();
 	ALERT(at_aiconsole, "Scientist started to follow injured %s\n", STRING(pTarget->pev->classname));
+}
+
+void CScientist::RestoreTargetEnt()
+{
+	if (m_hLeadingPlayer != 0)
+	{
+		ALERT(at_aiconsole, "Scientist restoring old target\n");
+		m_hTargetEnt = m_hLeadingPlayer;
+		m_hLeadingPlayer = 0;
+
+		ClearConditions( bits_COND_CLIENT_PUSH );
+	}
+}
+
+bool CScientist::InHealSchedule()
+{
+	return m_pSchedule == slHeal;
 }
 
 bool CScientist::ReadyToHeal()
