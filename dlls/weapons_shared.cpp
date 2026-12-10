@@ -2170,6 +2170,13 @@ void CConfigurableWeapon::SwitchMode(SwitchModeReason reason)
 {
 	const WeaponParameters& params = MyParameters();
 
+#if !CLIENT_DLL
+	if (params.altMode.zoomFOV && m_pPlayer->m_camera != 0)
+	{
+		return;
+	}
+#endif
+
 	if (params.altMode.zoomFOV && !m_pPlayer->m_bResumeZoom)
 	{
 		if (m_pPlayer->m_iFOV != 0)

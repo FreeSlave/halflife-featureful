@@ -4569,6 +4569,15 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 		SetBits(pPlayer->m_cameraFlags, PLAYER_CAMERA_INVULNERABLE);
 	}
 
+	if (pPlayer->m_pActiveItem)
+	{
+		CConfigurableWeapon* pWeapon = pPlayer->m_pActiveItem->MyConfigurableWeaponPointer();
+		if (pWeapon)
+		{
+			pWeapon->ResetZoom(SwitchModeReason::Forced);
+		}
+	}
+
 	pActivator = pPlayer;
 	m_hPlayer = pPlayer;
 	pPlayer->m_camera = this;
