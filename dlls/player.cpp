@@ -2183,7 +2183,6 @@ void CBasePlayer::PlayerUse()
 		if( m_camera != 0 && FBitSet(m_camera->pev->spawnflags, SF_CAMERA_STOP_BY_PLAYER_INPUT_USE) )
 		{
 			m_camera->Use(this, this, USE_OFF, 0.0f);
-			m_camera = 0;
 			return;
 		}
 		else if( m_hTankControls != 0 )
@@ -4520,6 +4519,8 @@ int CBasePlayer::Restore( CRestore &restore )
 		return 0;
 
 	int status = restore.ReadFields( "PLAYER", this, m_playerSaveData, ARRAYSIZE( m_playerSaveData ) );
+
+	m_bConnected = true;
 
 	SAVERESTOREDATA *pSaveData = (SAVERESTOREDATA *)gpGlobals->pSaveData;
 	// landmark isn't present.

@@ -512,6 +512,7 @@ private:
 public:
 	short m_movementState; // no need to save
 
+	bool m_bConnected;
 	bool m_bSentMessages;
 	bool m_bSentVisibilityMessages;
 

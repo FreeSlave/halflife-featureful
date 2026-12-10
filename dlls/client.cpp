@@ -104,6 +104,10 @@ GLOBALS ASSUMED SET:  g_fGameOver
 */
 void ClientDisconnect( edict_t *pEntity )
 {
+	CBasePlayer* pPlayer = (CBasePlayer*)CBaseEntity::Instance(pEntity);
+	if (pPlayer)
+		pPlayer->m_bConnected = false;
+
 	if( g_fGameOver )
 		return;
 
@@ -203,6 +207,7 @@ void ClientPutInServer( edict_t *pEntity )
 
 	pPlayer = GetClassPtr( (CBasePlayer *)pev );
 	pPlayer->SetCustomDecalFrames( -1 ); // Assume none;
+	pPlayer->m_bConnected = true;
 	pPlayer->SetPrefsFromUserinfo( g_engfuncs.pfnGetInfoKeyBuffer( pEntity ) );
 
 	// Allocate a CBasePlayer for pev, and call spawn

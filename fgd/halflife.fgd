@@ -9095,10 +9095,10 @@
 	moveto(string) : "Path Corner"
 	spawnflags(flags) =
 	[
-		1: "Start At Player" : 1
-		2: "Follow Player" : 1
+		1: "Start At Player" : 0
+		2: "Follow Player" : 0
 		4: "Freeze Player" : 0
-		8: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'All Players' flag"
+		8: "All Players" : 0
 		16: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'Force View' flag"
 		32: "Reserved (don't use)" : 0 : "Reserved for Sven Co-op 'No Instant Turn' flag"
 		64: "Instant Move (no smoothing)" : 0 : "Make the camera move from path to path without any movement smoothing"
@@ -9106,9 +9106,9 @@
 		256: "Player Invulnerable" : 0 : "Player cannot be hurt when camera is active"
 		512: "Ignore Hold Time" : 0 : "Camera ignores hold time and will be turned off when re-triggered"
 		1024: "Alive player only" : 0
-		4096: "Don't fire look target" : 0 : "By default trigger_camera triggers the Target it uses to look at when it releases the player's view. Tick this flag to prevent this weird behavior."
-		8192: "Don't slow down if not Freeze Player" : 0 : "In Half-Life trigger_camera slows down its movement if 'Freeze Player' spawnflag is not set. It's unknown why it's coded this way. Tick this flag to prevent such behavior."
-		16384: "Don't skip the first path corner": 0 : "In Half-Life trigger_camera actually skips moving to the first path corner path. Tick this flag to fix this behavior."
+		4096: "Don't fire look target" : 1 : "By default trigger_camera triggers the Target it uses to look at when it releases the player's view. Tick this flag to prevent this weird behavior."
+		8192: "Don't slow down if not Freeze Player" : 1 : "In Half-Life trigger_camera slows down its movement if 'Freeze Player' spawnflag is not set. It's unknown why it's coded this way. Tick this flag to prevent such behavior."
+		16384: "Don't skip the first path corner": 1 : "In Half-Life trigger_camera actually skips moving to the first path corner path. Tick this flag to fix this behavior."
 		32768: "Instant Initial Turn" : 0
 		65536: "Instant Follow Turn" : 0
 	]
@@ -9121,6 +9121,8 @@
 		0 : "No"
 		1 : "USE input"
 	]
+	m_iszTargetWhenPlayerStartsUsing(target_destination) : "Target when player starts using"
+	m_iszTargetWhenPlayerStopsUsing(target_destination) : "Target when player stops using"
 	m_iszTurnedOffTarget(target_destination) : "Target when turned off" : : "Target to trigger when camera is turned off (e.g. when camera hold time expires or camera is set to off via trigger)."
 ]
 
