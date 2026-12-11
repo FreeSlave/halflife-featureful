@@ -24,6 +24,8 @@ public:
 	bool IsRadiusDamageProjectile() override { return true; }
 	void SetProjectileParamsBeforeSpawn(const ProjectileParameters& params) override;
 	void LaunchAsProjectile(const ProjectileParameters& params) override;
+	void Rethrow( entvars_t *pevOwner, Vector vecVelocity, float fuse );
+	void Rethrow( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity, float fuse );
 	static CGrenade *ShootTimed( CBaseEntity *pOwner, const Vector& vecStart, const Vector& vecVelocity, float time, EntityOverrides entityOverrides = EntityOverrides() );
 	static CGrenade *ShootContact( CBaseEntity *pOwner, const Vector& vecStart, const Vector& vecVelocity, EntityOverrides entityOverrides = EntityOverrides() );
 
@@ -56,6 +58,7 @@ public:
 
 	bool m_fRegisteredSound;// whether or not this grenade has issued its DANGER sound to the world sound list yet.
 	bool m_isTimed;
+	bool m_isClaimed;
 
 	int Save(CSave& save) override;
 	int Restore(CRestore& restore) override;

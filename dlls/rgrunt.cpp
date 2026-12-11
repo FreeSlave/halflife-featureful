@@ -208,6 +208,8 @@ void CRGrunt::Precache()
 
 	m_iBrassShell = PRECACHE_MODEL( "models/shell.mdl" );// brass shell
 	m_iShotgunShell = PRECACHE_MODEL( "models/shotgunshell.mdl" );
+
+	CheckModelSequences();
 }
 
 bool CRGrunt::PlayUseSentence()

@@ -23,7 +23,8 @@ enum
 	SCHED_GRUNT_REPEL_ATTACK,
 	SCHED_GRUNT_WAIT_FACE_ENEMY,
 	SCHED_GRUNT_TAKECOVER_FAILED,// special schedule type that forces analysis of conditions and picks the best possible schedule to recover from this type of failure.
-	SCHED_GRUNT_ELOF_FAIL
+	SCHED_GRUNT_ELOF_FAIL,
+	SCHED_GRUNT_THROW_BACK_GRENADE,
 };
 
 //=========================================================
@@ -33,6 +34,8 @@ enum
 {
 	TASK_GRUNT_FACE_TOSS_DIR = LAST_FOLLOWINGMONSTER_TASK+1,
 	TASK_GRUNT_SPEAK_SENTENCE,
+	TASK_GRUNT_GET_PATH_TO_GRENADE,
+	TASK_GRUNT_THROW_BACK_GRENADE,
 };
 
 typedef enum
@@ -60,6 +63,7 @@ public:
 	void KeyValue(KeyValueData* pkvd) override;
 	void Spawn() override;
 	void Precache() override;
+	void CheckModelSequences();
 	const char* DefaultModel() override { return "models/hgrunt.mdl"; }
 	float DefaultHealth() override { return GetSkillValue("hgrunt_health"); }
 	void SetYawSpeed() override;
@@ -104,11 +108,13 @@ public:
 	bool DefaultInterestedInCoverFromDanger() override { return true; }
 	DamageInfo DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr) override;
 	TakeDamageResult TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo ) override;
+	void OnDying(bool gibbed, CBaseEntity* pKiller) override;
 
 	int IRelationship( CBaseEntity *pTarget ) override;
 
 	virtual bool FOkToSpeak();
 	virtual bool CanDropGrenade() const;
+	bool CanThrowBackGrenades();
 	void JustSpoke() override;
 	void DropMyItems(bool isGibbed);
 	CBaseEntity* DropMyItem(const char *entityName, const Vector &vecGunPos, const Vector &vecGunAngles, bool isGibbed);
@@ -143,6 +149,9 @@ public:
 	float m_flStandGroundRange;
 
 	short m_desiredSkin;
+	bool m_hasKickGrenadeSequence;
+	bool m_hasThrowBackSequence;
+	EHANDLE m_hGrenadePickUp;
 protected:
 	void OnBecomingLeader() override;
 

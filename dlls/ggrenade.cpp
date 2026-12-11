@@ -36,6 +36,7 @@ LINK_ENTITY_TO_CLASS( grenade, CGrenade )
 TYPEDESCRIPTION	CGrenade::m_SaveData[] =
 {
 	DEFINE_FIELD(CGrenade, m_isTimed, FIELD_BOOLEAN),
+	DEFINE_FIELD(CGrenade, m_isClaimed, FIELD_BOOLEAN),
 };
 
 IMPLEMENT_SAVERESTORE(CGrenade, CBaseMonster)
@@ -484,6 +485,45 @@ CGrenade *CGrenade::ShootTimed( CBaseEntity *pOwner, const Vector& vecStart, con
 	parameters.variant = TIMED;
 	parameters.time = time;
 	return (CGrenade*)CreateAndLaunchAsProjectile(parameters);
+}
+
+void CGrenade::Rethrow( entvars_t *pevOwner, Vector vecVelocity, float fuse )
+{
+	pev->velocity = vecVelocity;
+	SetTouch( &CGrenade::BounceTouch );
+	pev->origin = pev->origin + Vector( 0, 0, 1 );
+	UTIL_SetOrigin( pev, pev->origin );
+	pev->flags &= ~FL_ONGROUND;
+	pev->effects &= ~EF_NODRAW;
+	pev->movetype = MOVETYPE_BOUNCE;
+	pev->solid = SOLID_BBOX;
+	pev->owner = ENT( pevOwner );
+	pev->dmgtime = gpGlobals->time + fuse;
+	SetThink( &CGrenade::TumbleThink );
+	pev->nextthink = gpGlobals->time + 0.1f;
+	pev->sequence = RANDOM_LONG( 3, 6 );
+	pev->framerate = 1.0f;
+	pev->frame = 0;
+	m_isClaimed = false;
+}
+
+void CGrenade::Rethrow( entvars_t *pevOwner, Vector vecStart, Vector vecVelocity, float fuse )
+{
+	pev->velocity = vecVelocity;
+	SetTouch( &CGrenade::BounceTouch );
+	UTIL_SetOrigin( pev, vecStart );
+	pev->flags &= ~FL_ONGROUND;
+	pev->effects &= ~EF_NODRAW;
+	pev->movetype = MOVETYPE_BOUNCE;
+	pev->solid = SOLID_BBOX;
+	pev->owner = ENT( pevOwner );
+	pev->dmgtime = gpGlobals->time + fuse;
+	SetThink( &CGrenade::TumbleThink );
+	pev->nextthink = gpGlobals->time + 0.1f;
+	pev->sequence = RANDOM_LONG( 3, 6 );
+	pev->framerate = 1.0f;
+	pev->frame = 0;
+	m_isClaimed = false;
 }
 
 //======================end grenade

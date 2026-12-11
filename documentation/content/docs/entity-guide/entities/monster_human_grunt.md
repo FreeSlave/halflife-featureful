@@ -11,6 +11,9 @@ bookToC: false
 
 * When human grunt checks for friendly fire he takes into account all allies, not only those who are in the same squad as him.
 * The model no longer requires the `ACT_RUN_HURT` and `ACT_WALK_HURT` activities to be present. If these are missing the regular `ACT_RUN` and `ACT_WALK` are used when grunt is hurt.
+* If `kick_grenade` and `throwback_grenade` sequences are present in the model, the human grunt is considered of being able to kick/throw back the hand grenades, like in PS2 version of Half-Life.
+    - The `kick_grenade` is expected to have an event of id `12`.
+    - The `throwback_grenade` is expected to have events `13` and `7` (in this order).
 
 ### New parameters
 
@@ -78,6 +81,8 @@ bookToC: false
 * `9` - drop a timed grenade.
 * `10` - talk about found enemy that previously has eluded the squad.
 * `11` - drop a weapon (on death).
+* `12` - kick back grenade (PS2).
+* `13` - "hide" the found grenade in order to rethrow it later (PS2).
 
 ### Entity template examples
 
