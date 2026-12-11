@@ -151,6 +151,7 @@ public:
 	short m_desiredSkin;
 	bool m_hasKickGrenadeSequence;
 	bool m_hasThrowBackSequence;
+	bool m_hasSpecialAttack1;
 	EHANDLE m_hGrenadePickUp;
 protected:
 	void OnBecomingLeader() override;

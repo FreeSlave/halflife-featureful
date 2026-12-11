@@ -1210,6 +1210,7 @@ void CHGrunt::CheckModelSequences()
 {
 	m_hasKickGrenadeSequence = LookupSequence("kick_grenade") != -1;
 	m_hasThrowBackSequence = LookupSequence("throwback_grenade") != -1;
+	m_hasSpecialAttack1 = LookupActivity(ACT_SPECIAL_ATTACK1) != ACTIVITY_NOT_AVAILABLE;
 }
 
 //=========================================================
@@ -1712,6 +1713,7 @@ Task_t tlGruntGrenadeCover1[] =
 	{ TASK_FIND_COVER_FROM_ENEMY, (float)99 },
 	{ TASK_FIND_FAR_NODE_COVER_FROM_ENEMY, (float)384 },
 	{ TASK_PLAY_SEQUENCE, (float)ACT_SPECIAL_ATTACK1 },
+	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_RETREAT_FROM_ORIGIN },
 	{ TASK_CLEAR_MOVE_WAIT, (float)0 },
 	{ TASK_RUN_PATH, (float)0 },
 	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
@@ -2373,7 +2375,8 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 			}
 			else
 			{
-				if (CanDropGrenade())
+				const bool canDropGrenade = m_hasSpecialAttack1 && CanDropGrenade();
+				if (canDropGrenade)
 				{
 					if( RANDOM_LONG( 0, 1 ) )
 					{
@@ -2383,6 +2386,7 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 					{
 						return &slGruntGrenadeCover[0];
 					}
+
 				}
 				else
 					return &slGruntTakeCover[0];
