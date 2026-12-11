@@ -389,7 +389,7 @@ void CGrenade::PrecacheBaseGrenadeSounds()
 RadiusDamageInfo CGrenade::GetDefaultProjectileRadiusDamageInfo()
 {
 	DamageInfo damageInfo{0.0f, DMG_BLAST};
-	if (m_isTimed)
+	if (!m_isTimed)
 	{
 		damageInfo.damage = GetSkillValue("plr_9mmAR_grenade");
 	}
