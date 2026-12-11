@@ -34,6 +34,9 @@ enum
 
 #define HWGRUNT_CLIP 100
 
+#define HWGRUNT_CONTINUOUS_FIRE_DISTANCE 2048
+#define HWGRUNT_CONTINUOUS_FIRE_MIN_DOT -0.7f
+
 class CHWGrunt : public CFollowingMonster
 {
 public:
@@ -75,6 +78,7 @@ public:
 
 	void PrescheduleThink() override;
 	bool ShouldAnticipateLanding();
+	bool CanKeepFiringAtEnemy();
 
 	Schedule_t *GetSchedule() override;
 	Schedule_t *GetScheduleOfType( int Type ) override;
@@ -291,7 +295,7 @@ void CHWGrunt::SetActivity( Activity NewActivity )
 
 bool CHWGrunt::CheckRangeAttack1( float flDot, float flDist )
 {
-	if( !HasConditions( bits_COND_ENEMY_OCCLUDED ) && flDist <= 2048 && flDot >= 0.5 && NoFriendlyFire() )
+	if( !HasConditions( bits_COND_ENEMY_OCCLUDED ) && flDist <= HWGRUNT_CONTINUOUS_FIRE_DISTANCE && flDot >= 0.5 && NoFriendlyFire() )
 	{
 		TraceResult tr;
 		Vector vecSrc = GetGunPosition();
@@ -716,8 +720,46 @@ Schedule_t *CHWGrunt::GetSchedule()
 		break;
 	}
 	if (m_firing)
+	{
+		if (m_MonsterState == MONSTERSTATE_COMBAT && CanKeepFiringAtEnemy())
+			return GetScheduleOfType(SCHED_HWGRUNT_SHOOT);
 		return GetScheduleOfType(SCHED_HWGRUNT_SPINDOWN);
+	}
 	return CFollowingMonster::GetSchedule();
+}
+
+bool CHWGrunt::CanKeepFiringAtEnemy()
+{
+	if (m_hEnemy == 0)
+		return false;
+
+	CBaseEntity* pEnemy = m_hEnemy;
+	if (!pEnemy->IsFullyAlive())
+		return false;
+
+	if (HasConditions(bits_COND_HEAVY_DAMAGE|bits_COND_NOFIRE|bits_COND_NO_AMMO_LOADED))
+		return false;
+	if (m_cClipSize > 0 && m_cAmmoLoaded <= 0)
+		return false;
+
+	const Vector vecToEnemy = pEnemy->pev->origin - pev->origin;
+	if (vecToEnemy.IsLengthGreaterThan(HWGRUNT_CONTINUOUS_FIRE_DISTANCE))
+		return false;
+
+	UTIL_MakeVectors(pev->angles);
+	if (DotProduct(gpGlobals->v_forward, vecToEnemy.Normalize()) < HWGRUNT_CONTINUOUS_FIRE_MIN_DOT)
+		return false;
+
+	if (!FVisible(pEnemy))
+		return false;
+
+	const Vector vecSrc = GetGunPosition();
+	TraceResult tr;
+	UTIL_TraceLine(vecSrc, pEnemy->BodyTarget(vecSrc), ignore_monsters, ignore_glass, ENT(pev), &tr);
+	if (tr.flFraction != 1.0f)
+		return false;
+
+	return NoFriendlyFire();
 }
 
 Schedule_t* CHWGrunt::GetScheduleOfType(int Type)
