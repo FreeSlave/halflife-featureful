@@ -612,8 +612,10 @@ Schedule_t slHWGruntSpindown[] =
 Task_t tlHWGruntRepel[] =
 {
 	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_MAKE_SPACE_FOR_REPEL, (float)0 },
 	{ TASK_FACE_IDEAL, (float)0 },
 	{ TASK_PLAY_SEQUENCE, (float)ACT_GLIDE },
+	{ TASK_MAKE_SPACE_FOR_REPEL, (float)0 },
 };
 
 Schedule_t	slHWGruntRepel[] =

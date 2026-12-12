@@ -617,6 +617,25 @@ void CFollowingMonster::StartTask( Task_t *pTask )
 	case TASK_FALL_TO_GROUND_FOLLOWING:
 		StartJumpFallTask();
 		break;
+	case TASK_MAKE_SPACE_FOR_REPEL:
+	{
+		TraceResult tr;
+		TRACE_MONSTER_HULL(edict(), pev->origin, pev->origin - Vector(0, 0, 384), dont_ignore_monsters, edict(), &tr);
+		if (tr.pHit)
+		{
+			CBaseEntity* pBlocker = CBaseEntity::OwnInstance(tr.pHit);
+			if (pBlocker)
+			{
+				CBaseMonster* pMonster = pBlocker->MyMonsterPointer();
+				if (pMonster)
+				{
+					pMonster->AskMoveAwayFromSpot(pMonster, 64, true);
+				}
+			}
+		}
+		TaskComplete();
+	}
+		break;
 	default:
 		CSquadMonster::StartTask( pTask );
 		break;

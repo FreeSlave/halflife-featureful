@@ -976,8 +976,10 @@ Schedule_t	slFGruntRangeAttack2[] =
 Task_t	tlFGruntRepel[] =
 {
 	{ TASK_STOP_MOVING,			(float)0		},
+	{ TASK_MAKE_SPACE_FOR_REPEL,			(float)0		},
 	{ TASK_FACE_IDEAL,			(float)0		},
 	{ TASK_PLAY_SEQUENCE,		(float)ACT_GLIDE 	},
+	{ TASK_MAKE_SPACE_FOR_REPEL,			(float)0		},
 };
 
 Schedule_t	slFGruntRepel[] =
@@ -1004,8 +1006,10 @@ Schedule_t	slFGruntRepel[] =
 Task_t	tlFGruntRepelAttack[] =
 {
 	{ TASK_STOP_MOVING,			(float)0		},
+	{ TASK_MAKE_SPACE_FOR_REPEL,			(float)0		},
 	{ TASK_FACE_ENEMY,			(float)0		},
 	{ TASK_PLAY_SEQUENCE,		(float)ACT_FLY 	},
+	{ TASK_MAKE_SPACE_FOR_REPEL,			(float)0		},
 };
 
 Schedule_t	slFGruntRepelAttack[] =
