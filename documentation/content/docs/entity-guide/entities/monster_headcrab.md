@@ -33,6 +33,8 @@ bookToC: false
 * **Headcrab.Leap** - jump sound.
 * **Headcrab.Attack** - attack sound on jump.
 * **Headcrab.Bite** - hit something.
+* **Headcrab.Use** - start following the ally player. Derived from **Headcrab.Idle**
+* **Headcrab.UnUse** - stop following the ally player. Derived from **Headcrab.Alert**
 
 ### Animation events
 

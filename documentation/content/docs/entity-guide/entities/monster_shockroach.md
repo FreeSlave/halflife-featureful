@@ -38,6 +38,8 @@ This makes pitdrones attack shockroaches. The behavior retained from Opposing Fo
 * **Shockroach.Leap** - jump sound.
 * **Shockroach.Attack** - attack sound on jump.
 * **Shockroach.Bite** - hit something.
+* **Shockroach.Use** - start following the ally player. Derived from **Shockroach.Idle**
+* **Shockroach.UnUse** - stop following the ally player. Derived from **Shockroach.Alert**
 
 Note: the shockroach uses a lot of sounds in the sequence events. These sounds can't be changed via soundscripts.
 

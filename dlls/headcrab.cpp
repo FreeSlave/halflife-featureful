@@ -20,6 +20,7 @@
 #include	"util.h"
 #include	"cbase.h"
 #include	"monsters.h"
+#include	"followingmonster.h"
 #include	"schedule.h"
 #include	"game.h"
 #include	"player.h"
@@ -71,7 +72,7 @@ Schedule_t slHCRangeAttack1Fast[] =
 	},
 };
 
-class CHeadCrab : public CBaseMonster
+class CHeadCrab : public CFollowingMonster
 {
 public:
 	void Spawn() override;
@@ -97,7 +98,7 @@ public:
 	virtual float GetDamageAmount() { return GetSkillValue("headcrab_dmg_bite"); }
 
 	void OnChangeSchedule(Schedule_t *pNewSchedule) override {
-		CBaseMonster::OnChangeSchedule(pNewSchedule);
+		CFollowingMonster::OnChangeSchedule(pNewSchedule);
 		m_leaping = false;
 	}
 	Schedule_t* GetSchedule() override;
@@ -123,6 +124,12 @@ public:
 	void PlayLeapAttackHitSound() override {
 		EmitSoundScript(biteSoundScript);
 	}
+	bool PlayUseSentence() override {
+		return EmitSoundScript(useSoundScript);
+	}
+	bool PlayUnUseSentence() override {
+		return EmitSoundScript(unuseSoundScript);
+	}
 
 	CUSTOM_SCHEDULES
 
@@ -139,6 +146,9 @@ public:
 	static const NamedSoundScript dieSoundScript;
 	static const NamedSoundScript biteSoundScript;
 
+	static constexpr const char* useSoundScript = "Headcrab.Use";
+	static constexpr const char* unuseSoundScript = "Headcrab.UnUse";
+
 protected:
 	virtual void LeapSound() {
 		EmitSoundScript(leapSoundScript);
@@ -153,7 +163,7 @@ DEFINE_CUSTOM_SCHEDULES( CHeadCrab )
 	slHCRangeAttack1Fast,
 };
 
-IMPLEMENT_CUSTOM_SCHEDULES( CHeadCrab, CBaseMonster )
+IMPLEMENT_CUSTOM_SCHEDULES( CHeadCrab, CFollowingMonster )
 
 const NamedSoundScript CHeadCrab::idleSoundScript = {
 	CHAN_VOICE,
@@ -274,7 +284,7 @@ void CHeadCrab::Spawn()
 {
 	Precache();
 	SpawnHelper();
-	MonsterInit();
+	FollowingMonsterInit();
 }
 
 void CHeadCrab::SpawnHelper()
@@ -291,6 +301,7 @@ void CHeadCrab::SpawnHelper()
 	pev->yaw_speed		= 5;//!!! should we put this in the monster's changeanim function since turn rates may vary with state/anim?
 	SetMyFieldOfView(0.5f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
+	SetMySquadCapabilities();
 	SetMyCanOpenDoors(false);
 }
 
@@ -308,6 +319,9 @@ void CHeadCrab::Precache()
 	RegisterAndPrecacheSoundScript(attackSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 	RegisterAndPrecacheSoundScript(biteSoundScript);
+
+	RegisterAndPrecacheSoundScript(useSoundScript, idleSoundScript);
+	RegisterAndPrecacheSoundScript(unuseSoundScript, alertSoundScript);
 }
 
 //=========================================================
@@ -337,7 +351,7 @@ void CHeadCrab::RunTask( Task_t *pTask )
 		}
 	default:
 		{
-			CBaseMonster::RunTask( pTask );
+			CFollowingMonster::RunTask( pTask );
 		}
 	}
 }
@@ -369,7 +383,7 @@ void CHeadCrab::StartTask( Task_t *pTask )
 		}
 	default:
 		{
-			CBaseMonster::StartTask( pTask );
+			CFollowingMonster::StartTask( pTask );
 		}
 	}
 }
@@ -452,7 +466,7 @@ Schedule_t* CHeadCrab::GetSchedule()
 {
 	if (ShouldCoverFromDanger())
 		return GetScheduleOfType( SCHED_TAKE_COVER_FROM_BEST_SOUND );
-	return CBaseMonster::GetSchedule();
+	return CFollowingMonster::GetSchedule();
 }
 
 Schedule_t *CHeadCrab::GetScheduleOfType( int Type )
@@ -477,7 +491,7 @@ Schedule_t *CHeadCrab::GetScheduleOfType( int Type )
 		break;
 	}
 
-	return CBaseMonster::GetScheduleOfType( Type );
+	return CFollowingMonster::GetScheduleOfType( Type );
 }
 
 Schedule_t* CHeadCrab::GetLeapAttackSchedule()
@@ -529,6 +543,9 @@ public:
 	static constexpr const char* dieSoundScript = "Babycrab.Die";
 	static constexpr const char* biteSoundScript  ="Babycrab.Bite";
 
+	static constexpr const char* useSoundScript = "Babycrab.Use";
+	static constexpr const char* unuseSoundScript = "Babycrab.UnUse";
+
 	void IdleSound() override {
 		EmitSoundScript(idleSoundScript);
 	}
@@ -548,6 +565,12 @@ public:
 	}
 	void PlayLeapAttackHitSound() override {
 		EmitSoundScript(biteSoundScript);
+	}
+	bool PlayUseSentence() override {
+		return EmitSoundScript(useSoundScript);
+	}
+	bool PlayUnUseSentence() override {
+		return EmitSoundScript(unuseSoundScript);
 	}
 protected:
 	void LeapSound() override {
@@ -569,7 +592,7 @@ void CBabyCrab::Spawn()
 {
 	Precache();
 	SpawnHelper();
-	MonsterInit();
+	FollowingMonsterInit();
 }
 
 void CBabyCrab::Precache()
@@ -587,6 +610,9 @@ void CBabyCrab::Precache()
 	RegisterAndPrecacheSoundScript(attackSoundScript, CHeadCrab::attackSoundScript, paramOverride);
 	RegisterAndPrecacheSoundScript(dieSoundScript, CHeadCrab::dieSoundScript, paramOverride);
 	RegisterAndPrecacheSoundScript(biteSoundScript, CHeadCrab::biteSoundScript, paramOverride);
+
+	RegisterAndPrecacheSoundScript(useSoundScript, CHeadCrab::useSoundScript, CHeadCrab::idleSoundScript, paramOverride);
+	RegisterAndPrecacheSoundScript(unuseSoundScript, CHeadCrab::unuseSoundScript, CHeadCrab::alertSoundScript, paramOverride);
 }
 
 void CBabyCrab::SetYawSpeed()
@@ -643,9 +669,9 @@ public:
 	void EXPORT RoachUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	int ObjectCaps() override {
 		if (IsFullyAlive())
-			return CBaseMonster::ObjectCaps() | FCAP_IMPULSE_USE | FCAP_ONLYVISIBLE_USE;
+			return CFollowingMonster::ObjectCaps() | FCAP_IMPULSE_USE | FCAP_ONLYVISIBLE_USE;
 		else
-			return CBaseMonster::ObjectCaps();
+			return CFollowingMonster::ObjectCaps();
 	}
 	void PainSound() override;
 	void DeathSound() override;
@@ -657,6 +683,12 @@ public:
 	void PlayLeapAttackSound() override {
 		if (RANDOM_LONG(0,2) != 0)
 			EmitSoundScript(attackSoundScript);
+	}
+	bool PlayUseSentence() override {
+		return EmitSoundScript(useSoundScript);
+	}
+	bool PlayUnUseSentence() override {
+		return EmitSoundScript(unuseSoundScript);
 	}
 
 	void MonsterThink() override;
@@ -680,6 +712,9 @@ public:
 	static const NamedSoundScript attackSoundScript;
 	static const NamedSoundScript dieSoundScript;
 	static const NamedSoundScript biteSoundScript;
+
+	static constexpr const char* useSoundScript = "Shockroach.Use";
+	static constexpr const char* unuseSoundScript = "Shockroach.UnUse";
 
 	float m_flBirthTime;
 	float m_flDie;
@@ -778,6 +813,7 @@ void CShockRoach::Spawn()
 	pev->yaw_speed = 5;//!!! should we put this in the monster's changeanim function since turn rates may vary with state/anim?
 	SetMyFieldOfView(0.5f);// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState = MONSTERSTATE_NONE;
+	SetMySquadCapabilities();
 	SetMyCanOpenDoors(false);
 
 	m_fRoachSolid = false;
@@ -789,7 +825,7 @@ void CShockRoach::Spawn()
 	else
 		m_flDie = 0.0f;
 
-	MonsterInit();
+	FollowingMonsterInit();
 
 	if (pev->owner && FClassnameIs(pev->owner, "monster_shocktrooper")) {
 		Remember(bits_MEMORY_SHOCKTROOPER_IS_OWNER);
@@ -810,6 +846,9 @@ void CShockRoach::Precache()
 	RegisterAndPrecacheSoundScript(attackSoundScript);
 	RegisterAndPrecacheSoundScript(dieSoundScript);
 	RegisterAndPrecacheSoundScript(biteSoundScript);
+
+	RegisterAndPrecacheSoundScript(useSoundScript, idleSoundScript);
+	RegisterAndPrecacheSoundScript(unuseSoundScript, alertSoundScript);
 
 	if (!ShouldAutoPrecacheSounds())
 	{
@@ -860,7 +899,10 @@ bool CShockRoach::TryGiveAsWeapon(CBaseEntity *pOther)
 
 void CShockRoach::RoachUse(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value)
 {
-	TryGiveAsWeapon(pCaller);
+	if (!TryGiveAsWeapon(pCaller))
+	{
+		FollowerUse(pActivator, pCaller, useType, value);
+	}
 }
 //=========================================================
 // PrescheduleThink
@@ -944,7 +986,7 @@ TakeDamageResult CShockRoach::TakeDamage( entvars_t *pevInflictor, entvars_t *pe
 	{
 		dmgInfo.SetNonLethal();
 	}
-	return CBaseMonster::TakeDamage( pevInflictor, pevAttacker, dmgInfo );
+	return CFollowingMonster::TakeDamage( pevInflictor, pevAttacker, dmgInfo );
 }
 
 void CShockRoach::OnDying(bool gibbed, CBaseEntity* pKiller)
