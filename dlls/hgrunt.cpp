@@ -45,6 +45,7 @@
 #include	"mod_features.h"
 #include	"common_soundscripts.h"
 #include	"visuals_utils.h"
+#include	"locus.h"
 
 //=========================================================
 // monster-specific DEFINE's
@@ -2543,6 +2544,15 @@ void CHGrunt::OnBecomingLeader()
 
 LINK_ENTITY_TO_CLASS( monster_grunt_repel, CHGruntRepel )
 
+TYPEDESCRIPTION CHGruntRepel::m_SaveData[] =
+{
+	DEFINE_FIELD( CHGruntRepel, m_iszPlacePosition, FIELD_STRING ),
+	DEFINE_FIELD( CHGruntRepel, m_defaultMinHullSize, FIELD_VECTOR ),
+	DEFINE_FIELD( CHGruntRepel, m_defaultMaxHullSize, FIELD_VECTOR ),
+};
+
+IMPLEMENT_SAVERESTORE( CHGruntRepel, CFollowingMonster )
+
 void CHGruntRepel::Spawn()
 {
 	Precache();
@@ -2563,7 +2573,7 @@ void CHGruntRepel::Precache()
 	entityOverrides.entTemplate = m_entTemplate;
 	entityOverrides.model = pev->model;
 
-	UTIL_PrecacheOther( TrooperName(), entityOverrides );
+	UTIL_PrecacheMonster( TrooperName(), m_reverseRelationship, &m_defaultMinHullSize, &m_defaultMaxHullSize, entityOverrides, nullptr, nullptr, 0, pev->weapons );
 	RegisterVisual(NPC::ropeVisual);
 	if (!FStringNull(m_gibModel))
 		PRECACHE_MODEL(STRING(m_gibModel));
@@ -2576,6 +2586,11 @@ void CHGruntRepel::KeyValue(KeyValueData *pkvd)
 		pev->message = ALLOC_STRING( pkvd->szValue );
 		pkvd->fHandled = true;
 	}
+	else if( FStrEq( pkvd->szKeyName, "spawnorigin" ) )
+	{
+		m_iszPlacePosition = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = true;
+	}
 	else
 		CFollowingMonster::KeyValue( pkvd );
 }
@@ -2585,16 +2600,100 @@ void CHGruntRepel::PrepareBeforeSpawn(CBaseEntity *pEntity)
 
 }
 
+extern CBaseEntity* MakerBlocker(const Vector& mins, const Vector& maxs);
+
 void CHGruntRepel::RepelUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
-	TraceResult tr;
-	UTIL_TraceLine( pev->origin, pev->origin + Vector( 0, 0, -4096.0 ), dont_ignore_monsters, ENT( pev ), &tr );
-	/*
-	if( tr.pHit && Instance( tr.pHit )->pev->solid != SOLID_BSP )
-		return NULL;
-	*/
+	Vector pos = pev->origin;
+	Vector angles = pev->angles;
 
-	CBaseEntity *pEntity = CreateNoSpawn( TrooperName(), pev->origin, pev->angles );
+	if (!FStringNull(m_iszPlacePosition))
+	{
+		const char* placeIdentifier = STRING(m_iszPlacePosition);
+
+		if (*placeIdentifier == '@' && placeIdentifier[1] != '\0')
+		{
+			Vector realMinHullSize;
+			Vector realMaxHullSize;
+
+			{
+				if (m_minHullSize != g_vecZero)
+				{
+					realMinHullSize = m_minHullSize;
+				}
+				else if (m_defaultMinHullSize != g_vecZero)
+				{
+					realMinHullSize = m_defaultMinHullSize;
+				}
+
+				if (m_maxHullSize != g_vecZero)
+				{
+					realMaxHullSize = m_maxHullSize;
+				}
+				else if (m_defaultMaxHullSize != g_vecZero)
+				{
+					realMaxHullSize = m_defaultMaxHullSize;
+				}
+			}
+
+			{
+				const char* candidateName = placeIdentifier+1;
+
+				int totalValid = 0;
+				int totalAny = 0;
+				CBaseEntity* pCandidate = nullptr;
+				CBaseEntity* pLastValidCandidate = nullptr;
+				CBaseEntity* pChosenSpot = nullptr;
+				bool foundAnything = false;
+
+				while( ( pCandidate = UTIL_FindEntityByTargetname( pCandidate, candidateName ) ) != NULL )
+				{
+					foundAnything = true;
+					totalAny++;
+
+					const Vector mins = pCandidate->pev->origin + realMinHullSize;
+					const Vector maxs = pCandidate->pev->origin + realMaxHullSize;
+
+					if (MakerBlocker(mins, maxs) == 0)
+					{
+						pLastValidCandidate = pCandidate;
+						totalValid++;
+						if (RANDOM_LONG(0, totalValid - 1) < 1)
+							pChosenSpot = pLastValidCandidate;
+					}
+					else if (!pLastValidCandidate)
+					{
+						if (RANDOM_LONG(0, totalAny - 1) < 1)
+							pChosenSpot = pCandidate;
+					}
+				}
+
+				if (!foundAnything)
+				{
+					ALERT(at_warning, "No spawn spot for monster from %s\n", STRING(pev->classname));
+					return;
+				}
+
+				if (pChosenSpot)
+				{
+					pos = pChosenSpot->pev->origin;
+					angles = pChosenSpot->pev->angles;
+				}
+			}
+		}
+		else
+		{
+			if (!TryCalcLocus_Position(this, pActivator, placeIdentifier, pos))
+			{
+				return;
+			}
+		}
+	}
+
+	TraceResult tr;
+	UTIL_TraceLine( pos, pos + Vector( 0, 0, -4096.0 ), dont_ignore_monsters, ENT( pev ), &tr );
+
+	CBaseEntity *pEntity = CreateNoSpawn( TrooperName(), pos, angles );
 	if (!pEntity) {
 		UTIL_Remove( this );
 		return;
@@ -2628,6 +2727,8 @@ void CHGruntRepel::RepelUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_
 	pGrunt->m_iTriggerCondition = m_iTriggerCondition;
 	pGrunt->m_iTriggerAltCondition = m_iTriggerAltCondition;
 	pGrunt->m_displayName = m_displayName;
+	pGrunt->m_minHullSize = m_minHullSize;
+	pGrunt->m_maxHullSize = m_maxHullSize;
 	pGrunt->m_customSoundMask = m_customSoundMask;
 	pGrunt->m_prisonerTo = m_prisonerTo;
 	pGrunt->m_ignoredBy = m_ignoredBy;
@@ -2653,12 +2754,14 @@ void CHGruntRepel::RepelUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_
 		CBeam *pBeam = CreateBeamFromVisual(GetVisual(NPC::ropeVisual));
 		if (pBeam)
 		{
-			pBeam->PointEntInit( pev->origin + Vector(0, 0, 112), pGrunt->entindex() );
+			pBeam->PointEntInit( pos + Vector(0, 0, 112), pGrunt->entindex() );
 			pBeam->SetThink( &CBaseEntity::SUB_Remove );
 			pBeam->pev->nextthink = gpGlobals->time + -4096.0f * tr.flFraction / pGrunt->pev->velocity.z + 0.5f;
 		}
 	}
-	UTIL_Remove( this );
+
+	if (!FBitSet(pev->spawnflags, SF_REPEL_REPEATABLE))
+		UTIL_Remove( this );
 }
 
 //=========================================================

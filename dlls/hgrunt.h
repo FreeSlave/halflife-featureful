@@ -193,6 +193,8 @@ public:
 	static const NamedSoundScript friendlyFireComplaintSoundScript;
 };
 
+#define SF_REPEL_REPEATABLE 8
+
 class CHGruntRepel : public CFollowingMonster
 {
 public:
@@ -203,6 +205,14 @@ public:
 	int m_iSpriteTexture;	// Don't save, precache
 	virtual const char* TrooperName();
 	virtual void PrepareBeforeSpawn(CBaseEntity* pEntity);
+
+	string_t m_iszPlacePosition;
+	Vector m_defaultMinHullSize;
+	Vector m_defaultMaxHullSize;
+
+	int Save( CSave &save ) override;
+	int Restore( CRestore &restore ) override;
+	static TYPEDESCRIPTION m_SaveData[];
 };
 
 #endif

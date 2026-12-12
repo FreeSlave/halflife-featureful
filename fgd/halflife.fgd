@@ -684,6 +684,11 @@
 @BaseClass base(Monster, FollowingMonsterProps) = Repel
 [
 	gruntname(string) : "Grunt's name" : : "The target name of spawned grunt"
+	spawnorigin(string) : "Spawn position [LP]" : : "By default acts as a typical position variable. If it starts with '@' the repel entity will choose a random spot among ones with the same name (the rest of the string after '@'). It also applies the chosen entity angles."
+	spawnflags(Flags) =
+	[
+		8 : "Repeatable"	: 0
+	]
 ]
 
 @BaseClass = CustomSentences
@@ -8188,7 +8193,7 @@
 	delay(string) : "Delay between spawns (Frequency)" : "5" : "How often (seconds) a new monster will be made"
 	m_imaxlivechildren(integer) : "Max live children" : 5 : "Maximum number of live children allowed at one time. (New ones will not be made until one dies, -1 = no limit)"
 
-    spawnorigin(string) : "Spawn position [LP]" : : "By default acts as a typical position variable. When it starts with '@' the monstermaker will choose a random spot among ones with the same name (the rest of the string after '@'). It also applies the chosen entity angles."
+    spawnorigin(string) : "Spawn position [LP]" : : "By default acts as a typical position variable. If it starts with '@' the monstermaker will choose a random spot among ones with the same name (the rest of the string after '@'). It also applies the chosen entity angles."
 	face_position(string) : "Face to [LP]" : : "The spawned monster will face to this position. If set to '*player' it faces to the closest alive player."
 	warpball(string) : "Warpball template" : : "The template name from templates/warpball.json or the name of the env_warpball entity used as effect template for this monstermaker"
 	impulse(choices) : "[Deprecated] Warp at monster's..." : : "If using warpball template, spawn warpball at this monster position" =

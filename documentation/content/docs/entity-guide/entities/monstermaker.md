@@ -11,7 +11,7 @@ bookToC: false
 
 * `Delay after blocked` - delay before the next spawn attempt if previous was blocked by another monster. If not specified, the 'Delay between spawns' parameter is used as a delay.
 * `Target's Activator` - activator for `Target On Release`. E.g. can be set to `Spawned monster` to make a monster act as an activator for the trigger.
-* `Spawn position [LP]` - a position to spawn a monster at.
+* `Spawn position [LP]` - a position to spawn a monster at. If it starts with `@` the monstermaker will choose a random spot among ones with the same name (the rest of the string after `@`), also applying the chosen entity angles.
 * `Face to [LP]` - the spawned monster will face to this position. If set to `*player` it faces to the closest alive player.
 * `Warpball` - the name of the warpball template or `env_warpball` entity to play along with the monster spawn. The warpball template search is prioritized over the entity search.
 * `Trigger on death notice` - trigger each time when some child dies. The activator is monstermaker.
