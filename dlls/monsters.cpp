@@ -4002,6 +4002,10 @@ void CBaseMonster::ReportAIState( ALERT_TYPE level )
 			ALERT( level, ": In stopped anim" );
 		ALERT( level, "; Ground movement speed: %g. ", m_flGroundSpeed );
 	}
+	if (!pev->velocity.IsZero())
+	{
+		ALERT(level, "Velocity: %g, %g, %g. ", pev->velocity.x, pev->velocity.y, pev->velocity.z);
+	}
 
 	ALERT( level, "Yaw speed: %3.1f, Current Yaw: %3.1f, Ideal Yaw: %3.1f, ", pev->yaw_speed, UTIL_AngleMod( pev->angles.y ), pev->ideal_yaw );
 	ALERT( level, "Health: %3.1f / %3.1f, ", pev->health, pev->max_health );
@@ -4030,6 +4034,8 @@ void CBaseMonster::ReportAIState( ALERT_TYPE level )
 	ALERT(level, "Illumination: %d. ", GETENTITYILLUM(edict()));
 
 	ALERT(level, "On ground: %s. ", FBitSet(pev->flags, FL_ONGROUND) ? "yes" : "no");
+	if (FBitSet(pev->flags, FL_PARTIALGROUND))
+		ALERT(level, "Partial ground. ");
 	if (pev->groundentity)
 		ALERT(level, "Ground entity: %s (%d). ", STRING(pev->groundentity->v.classname), ENTINDEX(pev->groundentity));
 
