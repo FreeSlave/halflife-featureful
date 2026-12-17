@@ -139,6 +139,9 @@ ClientFeatures::ClientFeatures()
 	water_hit_puff = "sprites/mommaspout.spr";
 
 	fullbright_textures = true;
+
+	view_bob_style.configurable = true;
+	view_bob_style.defaultValue = 0;
 }
 
 static cvar_t* CVAR_CREATE_INTVALUE(const char* name, int value, int flags)
@@ -242,6 +245,7 @@ cvar_t *cl_lw = NULL;
 cvar_t *cl_righthand = NULL;
 cvar_t *r_decals = NULL;
 cvar_t *cl_viewbob = NULL;
+cvar_t *cl_viewbob_style = NULL;
 cvar_t *cl_viewmodel_lag = NULL;
 cvar_t *cl_rollspeed = NULL;
 cvar_t *cl_rollangle = NULL;
@@ -825,6 +829,7 @@ void CHud::Init()
 	m_pCvarCrosshair = gEngfuncs.pfnGetCvarPointer( "crosshair" );
 
 	CreateBooleanCvarConditionally(cl_viewbob, "cl_viewbob", clientFeatures.view_bob);
+	CreateIntegerCvarConditionally(cl_viewbob_style, "cl_viewbob_style", clientFeatures.view_bob_style);
 	CreateBooleanCvarConditionally(cl_viewmodel_lag, "cl_viewmodel_lag", clientFeatures.viewmodel_lag);
 	CreateFloatCvarConditionally(cl_rollangle, "cl_rollangle", clientFeatures.rollangle);
 	cl_rollspeed = gEngfuncs.pfnRegisterVariable ( "cl_rollspeed", "200", FCVAR_CLIENTDLL|FCVAR_ARCHIVE );
@@ -1121,6 +1126,7 @@ void CHud::ParseClientFeatures()
 		{ "nvgstyle.", clientFeatures.nvgstyle },
 		{ "bloodsplatter_style.", clientFeatures.bloodsplatter_style },
 		{ "bloodstream_threshold.", clientFeatures.bloodstream_threshold },
+		{ "view_bob_style.", clientFeatures.view_bob_style},
 		{ "wallimpact_style.", clientFeatures.wallimpact_style },
 	};
 	KeyValueDefinition<bool> booleans[] = {
@@ -1758,6 +1764,14 @@ bool CHud::ClientFeatureEnabled(cvar_t* cVariable, bool defaultValue)
 bool CHud::ViewBobEnabled()
 {
 	return ClientFeatureEnabled(cl_viewbob, clientFeatures.view_bob.enabled_by_default);
+}
+
+int CHud::ViewBobStyle() {
+
+	const int value = cl_viewbob_style ? (int)cl_viewbob_style->value : clientFeatures.view_bob_style.defaultValue;
+
+	return clamp(value, 0, 1);
+
 }
 
 bool CHud::ViewModelLagEnabled()

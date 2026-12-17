@@ -1065,6 +1065,7 @@ struct ClientFeatures
 	FlashlightFeatures flashlight;
 
 	ConfigurableBooleanValue view_bob;
+	ConfigurableIntegerValue view_bob_style;
 	ConfigurableBooleanValue viewmodel_lag;
 	ConfigurableFloatValue rollangle;
 	ConfigurableBooleanValue weapon_wallpuff;
@@ -1284,6 +1285,7 @@ public:
 		return m_iWeaponBits != 0;
 	}
 	bool ViewBobEnabled();
+	int ViewBobStyle();
 	bool ViewModelLagEnabled();
 	int CalcMinHUDAlpha();
 	bool DrawArmorNearHealth();
