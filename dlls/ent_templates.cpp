@@ -261,6 +261,24 @@ static bool UpdateSizesFromJSON(const rapidjson::Value& value, Vector& mins, Vec
 			maxs = Vector(32.0f, 32.0f, 64.0f);
 			return true;
 		}
+		else if (stricmp(sizePreset, "item") == 0)
+		{
+			mins = VEC_ITEM_HULL_MIN;
+			maxs = VEC_ITEM_HULL_MAX;
+			return true;
+		}
+		else if (stricmp(sizePreset, "small_item") == 0)
+		{
+			mins = Vector( -12, -12, 0 );
+			maxs = Vector( 12, 12, 12 );
+			return true;
+		}
+		else if (stricmp(sizePreset, "sodacan") == 0)
+		{
+			mins = Vector( -8, -8, 0 );
+			maxs = Vector( 8, 8, 8 );
+			return true;
+		}
 		else
 		{
 			LOG_WARNING("Unknown size preset '%s'\n", sizePreset);

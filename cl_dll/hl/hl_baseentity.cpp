@@ -188,8 +188,6 @@ int CBaseMonster::Classify() { return 0; }
 const char* CBaseMonster::DefaultGibModel() {return 0;}
 int CBaseMonster::DefaultGibCount() {return 0;}
 bool CBaseMonster::IsAlienMonster() {return false;}
-Vector CBaseMonster::DefaultMinHullSize() {return Vector(0,0,0); }
-Vector CBaseMonster::DefaultMaxHullSize() {return Vector(0,0,0); }
 int CBaseMonster::SizeForGrapple() { return GRAPPLE_NOT_A_TARGET; }
 bool CBaseMonster::HandleBlocker(CBaseEntity* pBlocker, bool duringMovement) { return false; }
 bool CBaseMonster::CanBeMadeMoveAway(CBaseEntity* pPusher) { return false; }

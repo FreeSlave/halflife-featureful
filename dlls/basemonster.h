@@ -172,8 +172,6 @@ public:
 	void PrecacheEntTemplateResources() override;
 	void LaunchAsProjectile(const ProjectileParameters& params) override;
 	void DropAsAmmoEnt(int amount) override;
-	void SetMySize(const Vector& vecMin, const Vector& vecMax);
-	void SetMySize();
 	void SetMySquadCapabilities(int defaultCaps = 0);
 	void SetMyCanOpenDoors(bool enable);
 
@@ -516,8 +514,8 @@ public:
 
 	bool IsAlienMonster() override;
 
-	virtual Vector DefaultMinHullSize();
-	virtual Vector DefaultMaxHullSize();
+	Vector CustomMinHullSize() override { return m_minHullSize; }
+	Vector CustomMaxHullSize() override { return m_maxHullSize; }
 
 	int SizeForGrapple() override;
 

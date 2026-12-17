@@ -352,6 +352,8 @@ The object with properties `min` and `max` each is 3-element array defining the 
 }
 ```
 
+This affects monsters, ammo and some other items.
+
 Instead of the object you can also set one of the named presets:
 
 * `"snark"` - same size as snarks: `[-4, -4, 0]` - `[4, 4, 8]`.
@@ -359,6 +361,9 @@ Instead of the object you can also set one of the named presets:
 * `"small"` - same size as houndeyes: `[-16, -16, 0]` - `[16, 16, 36]`. The resulting size (but not mins and maxs) also equals to the size of the crouching player.
 * `"human"` - same size as humanoid characters: `[-16, -16, 0]` - `[16, 16, 72]`.
 * `"large"` - same size as bullsquids and alien grunts: `[-32, -32, 0]` - `[32, 32, 64]`.
+* `"item"` - default size for pickable items: `[-16, -16, 0]` - `[16, 16, 16]`.
+* `"small_item"` - `[-12, -12, 0]` - `[12, 12, 12]`.
+* `"sodacan"` - size of the soda can: `[-8, -8, 0]` - `[8, 8, 8]`.
 
 ```json
 {

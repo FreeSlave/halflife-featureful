@@ -2049,6 +2049,28 @@ const char* CBaseEntity::DisplayName()
 	return DefaultDisplayName();
 }
 
+void CBaseEntity::SetMySize(const Vector &vecMin, const Vector &vecMax)
+{
+	Vector vecMins = vecMin;
+	Vector vecMaxs = vecMax;
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate && entTemplate->IsSizeDefined())
+	{
+		vecMins = entTemplate->MinSize();
+		vecMaxs = entTemplate->MaxSize();
+	}
+
+	Vector customMinSize = CustomMinHullSize();
+	Vector customMaxSize = CustomMaxHullSize();
+
+	UTIL_SetSize(pev, customMinSize == g_vecZero ? vecMins : customMinSize, customMaxSize == g_vecZero ? vecMaxs : customMaxSize);
+}
+
+void CBaseEntity::SetMySize()
+{
+	SetMySize(DefaultMinHullSize(), DefaultMaxHullSize());
+}
+
 int CBaseEntity::IRelationship( CBaseEntity *pTarget )
 {
 	return R_NO;

@@ -358,8 +358,22 @@ void CPickup::SetObjectCollisionBox()
 {
 	if (FBitSet(pev->spawnflags, SF_ITEM_FIX_PHYSICS))
 	{
-		pev->absmin = pev->origin + Vector( -16, -16, 0 );
-		pev->absmax = pev->origin + Vector( 16, 16, 16 );
+		Vector vecMins;
+		Vector vecMaxs;
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate && entTemplate->IsSizeDefined())
+		{
+			vecMins = entTemplate->MinSize();
+			vecMaxs = entTemplate->MaxSize();
+		}
+		else
+		{
+			vecMins = DefaultMinHullSize();
+			vecMaxs = DefaultMaxHullSize();
+		}
+
+		pev->absmin = pev->origin + vecMins;
+		pev->absmax = pev->origin + vecMaxs;
 	}
 	else
 	{
@@ -480,7 +494,7 @@ void CItem::Spawn()
 	if (FBitSet(pev->spawnflags, SF_ITEM_FIX_PHYSICS))
 		UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
 	else
-		UTIL_SetSize( pev, Vector( -16, -16, 0 ), Vector( 16, 16, 16 ) );
+		SetMySize();
 	SetTouch( &CItem::ItemTouch );
 
 	if (pev->movetype == MOVETYPE_TOSS)

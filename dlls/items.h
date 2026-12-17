@@ -45,6 +45,9 @@ public:
 	bool CanShowObjectHint() override;
 	bool IsUsefulToDisplayHint(CBaseEntity* pPlayer) override;
 
+	Vector DefaultMinHullSize() override { return VEC_ITEM_HULL_MIN; }
+	Vector DefaultMaxHullSize() override { return VEC_ITEM_HULL_MAX; }
+
 	int Save(CSave &save) override;
 	int Restore(CRestore &restore) override;
 	static  TYPEDESCRIPTION m_SaveData[];
