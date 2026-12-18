@@ -21,21 +21,27 @@ void CBasePlayerAmmo::Spawn()
 		pev->movetype = MOVETYPE_TOSS;
 	pev->solid = SOLID_TRIGGER;
 
+	const int itemsPhysicsFix = ItemsPhysicsFix();
 	const bool comesFromBreakable = pev->owner != NULL;
-	if (!comesFromBreakable && ItemsPhysicsFix() == 2)
+	if (!comesFromBreakable && itemsPhysicsFix == 2)
 	{
 		pev->solid = SOLID_BBOX;
 		SetThink( &CPickup::FallThink );
 		pev->nextthink = gpGlobals->time + 0.1f;
 		SetBits(pev->spawnflags, SF_ITEM_FIX_PHYSICS);
 	}
-	if (ItemsPhysicsFix() == 3)
+	if (itemsPhysicsFix == 3 || itemsPhysicsFix == 4)
 	{
 		SetBits(pev->spawnflags, SF_ITEM_FIX_PHYSICS);
 	}
 
 	if (FBitSet(pev->spawnflags, SF_ITEM_FIX_PHYSICS))
-		UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+	{
+		if (itemsPhysicsFix == 4)
+			UTIL_SetSize( pev, VEC_ITEM_HULL_MIN_FIXED, VEC_ITEM_HULL_MAX_FIXED );
+		else
+			UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+	}
 	else
 		SetMySize();
 	UTIL_SetOrigin( pev, pev->origin );
