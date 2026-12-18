@@ -306,7 +306,7 @@
 	rendercolor(color255) : "FX Color (R G B)"
 ]
 
-@BaseClass size(-16 -16 0, 16 16 32) color(0 0 200) base(Targetname, TargetOnPickup, Delay, Appearflags, Angles, Global, Scalable, CustomObjectHint, EntityTemplate, EntityEffects, Colormap, RenderFieldsUnset) = Pickup
+@BaseClass size(-16 -16 0, 16 16 16) color(0 0 200) base(Targetname, TargetOnPickup, Delay, Appearflags, Angles, Global, Scalable, CustomObjectHint, EntityTemplate, EntityEffects, Colormap, RenderFieldsUnset) = Pickup
 [
 	spawnflags(Flags) =
 	[
@@ -322,12 +322,12 @@
 	]
 	master(string) : "Master" : : "Block picking up until master is activated"
 ]
-@BaseClass size(-16 -16 0, 16 16 32) color(0 0 200) base(Pickup) = Weapon []
+@BaseClass color(2 64 200) base(Pickup) = Weapon []
 @BaseClass base(Pickup) = Item
 [
 	model(studio) : "Custom Model"
 ]
-@BaseClass size(-16 -16 0, 16 16 32) color(80 0 200) base(Pickup) = Ammo
+@BaseClass color(4 128 240) base(Pickup) = Ammo
 [
 	model(studio) : "Custom Model"
 	ammo_amount(integer) : "Custom amount"
@@ -4391,17 +4391,17 @@
 // items
 //
 
-@PointClass size(-16 -16 0, 16 16 36) base(Item) studio("models/w_adrenaline.mdl") = item_adrenaline : "Adrenaline" []
+@PointClass base(Item) studio("models/w_adrenaline.mdl") = item_adrenaline : "Adrenaline" []
 @PointClass size(-16 -16 0, 16 16 36) base(Targetname, Appearflags, Angles, Global, Scalable, EntityTemplate, EntityEffects, Colormap) studio("models/w_oxygen.mdl") = item_airtank : "Oxygen tank"
 [
 	model(studio) : "Custom Model"
 	health(string) : "Custom Health"
 ]
-@PointClass size(-16 -16 0, 16 16 36) base(Item) studio("models/w_antidote.mdl") = item_antidote : "Poison antidote"
+@PointClass base(Item) studio("models/w_antidote.mdl") = item_antidote : "Poison antidote"
 [
 	noise(sound) : "Pickup sound"
 ]
-@BaseClass size(-16 -16 0, 16 16 36) base(Item) = ArmorItem
+@BaseClass base(Item) = ArmorItem
 [
 	health(integer) : "Armor Supplied"
 ]
@@ -4425,13 +4425,13 @@
 		2 : "Lying upside-down"
 	]
 ]
-@PointClass size(-16 -16 0, 16 16 36) base(Item) studio("models/w_flashlight.mdl") = item_flashlight : "Flashlight" []
-@PointClass size(-16 -16 0, 16 16 36) base(Item) studio("models/w_medkit.mdl") = item_healthkit : "Small Health Kit"
+@PointClass base(Item) studio("models/w_flashlight.mdl") = item_flashlight : "Flashlight" []
+@PointClass base(Item) studio("models/w_medkit.mdl") = item_healthkit : "Small Health Kit"
 [
 	health(integer) : "Health Supplied"
 ]
-@PointClass size(-16 -16 0, 16 16 36) base(Item) studio("models/w_longjump.mdl") = item_longjump : "Longjump Module" []
-@PointClass size(-16 -16 0, 16 16 36) base(Pickup) studio() = item_pickup : "Generic item that can be picked up by the player. Gives the inventory item upon pick up if the 'Inventory item' is set."
+@PointClass base(Item) studio("models/w_longjump.mdl") = item_longjump : "Longjump Module" []
+@PointClass base(Pickup) studio() = item_pickup : "Generic item that can be picked up by the player. Gives the inventory item upon pick up if the 'Inventory item' is set."
 [
 	model(studio) : "Model" : : "The model to use. If not defined, it will use the model defined by the entity template for the inventory item type. If it's missing the models/w_security.mdl will be used as a fallback"
 	item_name(string) : "Inventory item" : : "Inventory item to give to player"
@@ -4439,8 +4439,8 @@
 	message(string) : "Message Name (titles.txt)" : : "Message from titles.txt to show on pickup"
 	noise(sound) : "Pickup sound" : : "Custom sound to play on pickup"
 ]
-@PointClass size(-16 -16 0, 16 16 36) base(Item) studio("models/w_rad.mdl") = item_radiation : "Radiation canister" []
-@PointClass size(-16 -16 0, 16 16 36) base(Item) studio("models/w_security.mdl") = item_security : "Security card"
+@PointClass base(Item) studio("models/w_rad.mdl") = item_radiation : "Radiation canister" []
+@PointClass base(Item) studio("models/w_security.mdl") = item_security : "Security card"
 [
 	message(string) : "Message Name (titles.txt)" : : "Message from titles.txt to show on pickup"
 	noise(sound) : "Pickup sound" : "items/gunpickup4.wav"
@@ -4471,8 +4471,8 @@
 @PointClass base(Item) studio() = item_supply : "Generic supply item" []
 @PointClass base(Item) studio() = item_vial : "Vial item" []
 
-@PointClass size(-16 -16 0, 16 16 36) base(RandomItem, Target, Angles) = item_random : "Random item" []
-@PointClass size(-16 -16 0, 16 16 36) color(140 115 65) base(Targetname, Target, Angles) = item_random_proxy : "Random item proxy. Must be used with info_item_random."
+@PointClass base(RandomItem, Target, Angles) = item_random : "Random item" []
+@PointClass color(140 115 65) base(Targetname, Target, Angles) = item_random_proxy : "Random item proxy. Must be used with info_item_random."
 [
 	template(string) : "info_item_random entity"
 ]
@@ -4504,10 +4504,10 @@
 	]
 ]
 
-@PointClass size(-12 -16 0, 12 16 36) base(ItemRecharger) studio("models/health_charger_body.mdl") = item_healthcharger : "Wall Health Kit" []
-@PointClass size(-12 -16 0, 12 16 36) base(ItemRecharger) studio("models/hev.mdl") = item_recharge : "Wall Recharger" []
+@PointClass size(-10 -16 0, 10 16 48) base(ItemRecharger) studio("models/health_charger_body.mdl") = item_healthcharger : "Wall Health Kit" []
+@PointClass size(-10 -16 0, 10 16 48) base(ItemRecharger) studio("models/hev.mdl") = item_recharge : "Wall Recharger" []
 
-@PointClass base(Targetname, Global, Angles, EntityTemplate, CustomObjectHint, EntityEffects, Colormap) size(-16 -16 0, 16 16 48 ) studio("models/eye_scanner.mdl") = item_eyescanner : "Retinal Scanner"
+@PointClass base(Targetname, Global, Angles, EntityTemplate, CustomObjectHint, EntityEffects, Colormap) size(-12 -12 0, 12 12 72 ) studio("models/eye_scanner.mdl") = item_eyescanner : "Retinal Scanner"
 [
 	unlocked_target(target_destination) : "Unlocked target"
 	locked_target(target_destination) : "Locked target"
