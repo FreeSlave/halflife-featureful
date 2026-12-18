@@ -417,7 +417,21 @@ void CBasePlayerWeapon::SetInitialAmmoAmount()
 	if (m_iDefaultAmmo == 0)
 	{
 #if !CLIENT_DLL
-		const int amount = g_AmmoAmounts.AmountForAmmoEnt(STRING(pev->classname));
+		int amount = -1;
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate)
+		{
+			const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+			if (supply.base.IsDefined())
+			{
+				amount = static_cast<int>(GetSkillValue(supply.base));
+			}
+		}
+		if (amount < 0)
+		{
+			amount = g_AmmoAmounts.AmountForAmmoEnt(STRING(pev->classname));
+		}
+
 		if (amount >= 0)
 			m_iDefaultAmmo = amount;
 		else

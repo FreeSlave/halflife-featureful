@@ -404,6 +404,23 @@ void CPickup::FallThink()
 	}
 }
 
+optional<bool> CPickup::HandleSupply(CBasePlayer *pPlayer)
+{
+	optional<bool> result;
+
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+		if (supply.IsCustomSupply())
+		{
+			result = pPlayer->GiveSupply(this, supply);
+		}
+	}
+
+	return result;
+}
+
 CBaseEntity* CPickup::Respawn()
 {
 	SetTouch( NULL );
@@ -509,6 +526,8 @@ void CItem::Spawn()
 			}
 		}
 	}
+
+	InitLootRandomSeed();
 }
 
 void CItem::ItemTouch( CBaseEntity *pOther )
@@ -680,29 +699,47 @@ public:
 	const char* DefaultModel() override { return "models/w_battery.mdl"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override
 	{
-		if( ( pPlayer->pev->armorvalue < pPlayer->MaxArmor() ) && pPlayer->HasSuit() )
+		auto handled = HandleSupply(pPlayer);
+		if (handled.has_value())
 		{
-			pPlayer->TakeArmor(this, pev->health > 0 ? pev->health : DefaultCapacity());
-
-			pPlayer->EmitSoundScript(GetSoundScript(pickupSoundScript));
-
-			NotifyPickup(pPlayer, pev->classname);
-
-			if (ShouldSetSuitUpdate())
+			if (*handled)
 			{
-				int pct;
-				char szcharge[64];
-				// Suit reports new power level
-				// For some reason this wasn't working in release build -- round it.
-				pct = (int)( (float)( pPlayer->pev->armorvalue * 100.0f ) * ( 1.0f / 100 ) + 0.5f );
-				pct = ( pct / 5 );
-				if( pct > 0 )
-					pct--;
+				NotifyPickup(pPlayer, pev->classname);
+				pPlayer->EmitSoundScript(GetSoundScript(pickupSoundScript));
+			}
+			return *handled;
+		}
 
-				sprintf( szcharge,"!HEV_%1dP", pct );
+		if ((pPlayer->pev->armorvalue < pPlayer->MaxArmor()) && pPlayer->HasSuit())
+		{
+			float armor = pev->health;
+			if (armor <= 0.0f)
+			{
+				const EntTemplate* entTemplate = GetMyEntTemplate();
+				if (entTemplate)
+				{
+					const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+					if (supply.base.IsDefined())
+					{
+						armor = GetSkillValueSupply(supply.base);
+					}
+					else
+					{
+						armor = DefaultCapacity();
+					}
+				}
+				else
+				{
+					armor = DefaultCapacity();
+				}
+			}
 
-				//EMIT_SOUND_SUIT( ENT( pev ), szcharge );
-				pPlayer->SetSuitUpdate( szcharge, SUIT_NEXT_IN_30SEC);
+			if (pPlayer->TakeArmor(this, armor) > 0)
+			{
+				pPlayer->EmitSoundScript(GetSoundScript(pickupSoundScript));
+				NotifyPickup(pPlayer, pev->classname);
+				if (ShouldSetSuitUpdate())
+					pPlayer->SetSuitArmorUpdate();
 			}
 
 			return true;
@@ -737,6 +774,47 @@ protected:
 };
 
 LINK_ENTITY_TO_CLASS( item_helmet, CItemHelmet )
+
+class CItemShard : public CItemBattery
+{
+protected:
+	int DefaultCapacity() override { return 5; }
+};
+
+LINK_ENTITY_TO_CLASS( item_shard, CItemShard )
+
+class CItemSupply : public CItem
+{
+public:
+	void Spawn() override
+	{
+		Precache();
+		SetMyModel();
+		CItem::Spawn();
+	}
+	void Precache() override
+	{
+		PrecacheEntityResources();
+		RegisterAndPrecacheSoundScript(Items::pickupSoundScript);
+	}
+	const char* DefaultModel() override { return "models/w_weaponbox.mdl"; }
+	bool MyTouch( CBasePlayer *pPlayer ) override
+	{
+		auto handled = HandleSupply(pPlayer);
+		if (handled.has_value())
+		{
+			if (*handled)
+			{
+				NotifyPickup(pPlayer, pev->classname);
+				pPlayer->EmitSoundScript(GetSoundScript(Items::pickupSoundScript));
+			}
+			return *handled;
+		}
+		return false;
+	}
+};
+
+LINK_ENTITY_TO_CLASS( item_supply, CItemSupply )
 
 class CItemAntidote : public CItem
 {

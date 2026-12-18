@@ -18,8 +18,6 @@
 
 #include "cbase.h"
 
-#define ITEM_ANTIDOTE		2
-
 #define SF_ITEM_WAIT_FOR_FALL 0x80000000
 
 class CPickup : public CBaseDelay
@@ -33,6 +31,8 @@ public:
 	bool IsPickableByUse();
 
 	void EXPORT FallThink();
+
+	optional<bool> HandleSupply(CBasePlayer* pPlayer);
 
 	virtual Vector MyRespawnSpot() = 0;
 	virtual float MyRespawnTime() = 0;

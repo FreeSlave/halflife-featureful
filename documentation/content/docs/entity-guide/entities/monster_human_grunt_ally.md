@@ -106,4 +106,42 @@ Opposing Force human grunt model doesn't actually have hitgroup 11. If you want 
 ```
 {{% /tab %}}
 
+{{% tab "Equipment Drop rules" %}}
+Default [equipment drop]({{< ref "entity-templates/#equipment_drop" >}}) rules plus the rule for hand grenade dropping.
+
+```json
+{
+    "monster_human_grunt_ally": {
+        "equipment_drop": [
+            {
+                "weapons": 1,
+                "classname": "weapon_9mmAR"
+            },
+            {
+                "weapons": 8,
+                "classname": "weapon_shotgun"
+            },
+            {
+                "weapons": 16,
+                "classname": "weapon_m249"
+            },
+            {
+                "weapons": 4,
+                "classname": "ammo_ARgrenades",
+                "at_position": "body"
+            },
+            {
+                "weapons": 2,
+                "classname": "weapon_handgrenade",
+                "ent_template": {
+                    "supply": 1
+                },
+                "at_position": "body"
+            }
+        ]
+    }
+}
+```
+{{% /tab %}}
+
 {{% /tabs %}}

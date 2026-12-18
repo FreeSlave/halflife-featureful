@@ -81,9 +81,32 @@ The pickup sound for the specific ammo entity can be changed via entity template
 
 #### Ammo amount
 
-The ammo amount provided by the specific ammo entity by default can be changed via the **features/ammo_amounts.cfg** file.
+The ammo amount provided by the specific ammo entity can be configured either via [supply]({{< ref "entity-templates/#supply" >}}) entity template property or via the **features/ammo_amounts.cfg** file.
 
-Example:
+The entity template approach allows to change the type of ammo provided by the entity, supports providing different types of ammo at once and also allows for randomizing of the ammo amount.
+
+```json
+{
+    "ammo_buckshot": {
+        // random amount
+        "supply": [8, 12]
+    },
+    "ammo_9mmbox": {
+        "supply": {
+            "ammo": {
+                "9mm": [100, 150],
+                "Hand Grenade": 1
+            }
+        }
+    },
+    "ammo_357": {
+        // give less ammo on hard difficulty
+        "supply": [6, 5, 4]
+    }
+}
+```
+
+The **features/ammo_amounts.cfg** is an older and more rigid approach which is still supported (but might become deprecated at some point). Example:
 
 ```
 ammo_gaussclip 25

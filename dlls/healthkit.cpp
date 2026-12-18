@@ -62,8 +62,42 @@ void CHealthKit::Precache()
 
 bool CHealthKit::MyTouch( CBasePlayer *pPlayer )
 {
+	auto handled = HandleSupply(pPlayer);
+	if (handled.has_value())
+	{
+		if (*handled)
+		{
+			NotifyPickup(pPlayer, pev->classname);
+			pPlayer->EmitSoundScript(GetSoundScript(pickupSoundScript));
+		}
+		return *handled;
+	}
+
 	const bool healed = pPlayer->pev->health < pPlayer->pev->max_health;
-	if( pPlayer->TakeHealth( this, pev->health > 0 ? pev->health : DefaultCapacity(), HEAL_CHARGE ) )
+
+	float toHeal = pev->health;
+	if (toHeal <= 0.0f)
+	{
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate)
+		{
+			const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+			if (supply.base.IsDefined())
+			{
+				toHeal = GetSkillValueSupply(supply.base);
+			}
+			else
+			{
+				toHeal = DefaultCapacity();
+			}
+		}
+		else
+		{
+			toHeal = DefaultCapacity();
+		}
+	}
+
+	if (pPlayer->TakeHealth( this, toHeal, HEAL_CHARGE ))
 	{
 		if (healed) {
 			NotifyPickup(pPlayer, pev->classname);
@@ -75,6 +109,14 @@ bool CHealthKit::MyTouch( CBasePlayer *pPlayer )
 
 	return false;
 }
+
+class CItemVial : public CHealthKit
+{
+protected:
+	int DefaultCapacity() override { return 5; }
+};
+
+LINK_ENTITY_TO_CLASS( item_vial, CItemVial )
 
 //-------------------------------------------------------------
 // Base class for wall chargers

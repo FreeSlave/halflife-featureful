@@ -41,6 +41,8 @@ void CBasePlayerAmmo::Spawn()
 	UTIL_SetOrigin( pev, pev->origin );
 
 	SetTouchAndUse();
+
+	InitLootRandomSeed();
 }
 
 void CBasePlayerAmmo::Precache()
@@ -112,7 +114,22 @@ void CBasePlayerAmmo::TouchOrUse( CBaseEntity *pOther )
 	if (!UTIL_IsMasterTriggered(m_sMaster, pOther))
 		return;
 
-	if( AddAmmo( pOther ) )
+	bool picked = false;
+	auto handled = HandleSupply(pPlayer);
+	if (handled.has_value())
+	{
+		if (*handled)
+		{
+			picked = true;
+			EmitSoundScript(Items::ammoPickupSoundScript);
+		}
+	}
+	else
+	{
+		picked = AddAmmo(pOther);
+	}
+
+	if (picked)
 	{
 		pPlayer->SetPickupSuitUpdate(this, nullptr, SUIT_NEXT_IN_5MIN);
 
@@ -156,7 +173,22 @@ int CBasePlayerAmmo::MyAmount()
 {
 	if (pev->impulse > 0)
 		return pev->impulse;
-	const int amount = g_AmmoAmounts.AmountForAmmoEnt(STRING(pev->classname));
+
+	int amount = -1;
+
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+		if (supply.base.IsDefined())
+		{
+			amount = static_cast<int>(GetSkillValueSupply(supply.base));
+			if (amount >= 0)
+				return amount;
+		}
+	}
+
+	amount = g_AmmoAmounts.AmountForAmmoEnt(STRING(pev->classname));
 	if (amount >= 0)
 		return amount;
 	return DefaultAmount();

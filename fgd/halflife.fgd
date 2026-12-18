@@ -4446,6 +4446,7 @@
 	noise(sound) : "Pickup sound" : "items/gunpickup4.wav"
 	hudname(string) : "HUD name" : : "Sprite from hud.txt to show on pickup. By default it won't show anything"
 ]
+@PointClass base(Item) studio() = item_shard : "Shard item" []
 @PointClass size(-8 -8 0, 8 8 8) color(0 0 200) base(Targetname, EntityTemplate) studio("models/can.mdl") = item_sodacan : "Soda can"
 [
 	skin(choices) : "Beverage Type" : 0 =
@@ -4467,6 +4468,8 @@
 		2 : "No logon" : 0
 	]
 ]
+@PointClass base(Item) studio() = item_supply : "Generic supply item" []
+@PointClass base(Item) studio() = item_vial : "Vial item" []
 
 @PointClass size(-16 -16 0, 16 16 36) base(RandomItem, Target, Angles) = item_random : "Random item" []
 @PointClass size(-16 -16 0, 16 16 36) color(140 115 65) base(Targetname, Target, Angles) = item_random_proxy : "Random item proxy. Must be used with info_item_random."

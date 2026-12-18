@@ -412,6 +412,9 @@ public:
 	void RemoveAmmo( int iAmount, const char *szName );
 	void SendAmmoUpdate();
 
+	bool GiveSupply(CBaseEntity* pSupplier, const SupplyInfo& supply);
+	void SetSuitArmorUpdate();
+
 	void WaterMove();
 	void EXPORT PlayerDeathThink();
 	std::pair<CBaseEntity*, const ObjectHintSpec*> GetInteractiveEntity(std::vector<std::pair<CBaseEntity*, const ObjectHintSpec*>>* hintedEntities = nullptr);

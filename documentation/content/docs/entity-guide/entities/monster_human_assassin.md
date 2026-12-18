@@ -97,4 +97,26 @@ Reusing Gina's voice lines from Decay for human assassin.
 ```
 {{% /tab %}}
 
+{{% tab "Loot Drop rules" %}}
+Custom [loop drop]({{< ref "entity-templates/#loot_drop" >}}) rules to make female assassin drop the handgun ammo and a single hand grenade on death.
+
+```json
+{
+    "monster_human_assassin": {
+        "loot_drop": [
+            {
+                "classname": "weapon_handgrenade",
+                "ent_template": {
+                    "supply": 1
+                }
+            },
+            {
+                "classname": "ammo_9mmclip"
+            }
+        ]
+    }
+}
+```
+{{% /tab %}}
+
 {{% /tabs %}}

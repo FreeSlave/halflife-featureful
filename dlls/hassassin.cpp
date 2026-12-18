@@ -31,8 +31,6 @@
 #include	"gamerules.h"
 #include	"graphic_debug.h"
 
-#define FEATURE_HASSSASSIN_DROP_AMMO 0
-
 //=========================================================
 // monster-specific schedule types
 //=========================================================
@@ -85,7 +83,6 @@ public:
 	void IdleSound() override;
 	PainSoundRule DefaultPainSoundRule() override;
 	void PainSound() override;
-	void OnDying(bool gibbed, CBaseEntity* pKiller) override;
 	CUSTOM_SCHEDULES
 
 	int Save( CSave &save ) override;
@@ -260,33 +257,6 @@ PainSoundRule CHAssassin::DefaultPainSoundRule()
 void CHAssassin::PainSound()
 {
 	EmitSoundScript(painSoundScript);
-}
-
-void CHAssassin::OnDying(bool gibbed, CBaseEntity* pKiller)
-{
-#if FEATURE_HASSSASSIN_DROP_AMMO || FEATURE_MONSTERS_DROP_HANDGRENADES
-	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) )
-	{
-		// drop the gun!
-		Vector vecGunPos;
-		Vector vecGunAngles;
-
-		GetAttachment( 0, vecGunPos, vecGunAngles );
-#if FEATURE_HASSSASSIN_DROP_AMMO
-		DropItem( "ammo_9mmclip", vecGunPos, vecGunAngles );
-#endif
-#if FEATURE_MONSTERS_DROP_HANDGRENADES
-		CBaseEntity* pGrenadeEnt = DropItem( "weapon_handgrenade", BodyTarget( pev->origin ), vecGunAngles );
-		if (pGrenadeEnt)
-		{
-			CBasePlayerWeapon* pGrenadeWeap = pGrenadeEnt->MyWeaponPointer();
-			if (pGrenadeWeap)
-				pGrenadeWeap->m_iDefaultAmmo = 1;
-		}
-#endif
-	}
-#endif
-	CFollowingMonster::OnDying(gibbed, pKiller);
 }
 
 //=========================================================

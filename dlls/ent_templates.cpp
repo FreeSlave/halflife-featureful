@@ -73,6 +73,11 @@ static std::pair<ValueComparison, float> ParseValueComparison(const char* str)
 	return std::make_pair(ValueComparison::UNKNOWN, 0.0f);
 }
 
+bool SupplyInfo::IsCustomSupply() const
+{
+	return health.IsDefined() || armor.IsDefined() || !ammo.empty();
+}
+
 ChildVariant ChildVariant::FromJSON(const rapidjson::Value& value)
 {
 	ChildVariant result;
@@ -1603,6 +1608,34 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 		float suitSentenceInterval;
 		if (UpdatePropertyFromJson(suitSentenceInterval, value, "suit_sentence_interval"))
 			entTemplate.SetPickupSuitSentenceInterval(suitSentenceInterval);
+	});
+
+	HandleJSONMember(value, "supply", [&entTemplate](const Value& value) {
+		SupplyInfo supplyInfo;
+		supplyInfo.base = SkillBasedValueFromJSON(value);
+
+		if (!supplyInfo.base.IsDefined() && value.IsObject())
+		{
+			UpdatePropertyFromJson(supplyInfo.health, value, "health");
+			UpdatePropertyFromJson(supplyInfo.allowOverheal, value, "allow_overheal");
+			UpdatePropertyFromJson(supplyInfo.allowMedkitCharge, value, "allow_medkit_charge");
+			UpdatePropertyFromJson(supplyInfo.armor, value, "armor");
+			UpdatePropertyFromJson(supplyInfo.allowArmorOvercharge, value, "allow_armor_overcharge");
+			UpdatePropertyFromJson(supplyInfo.armorRequiresSuit, value, "armor_requires_suit");
+			UpdatePropertyFromJson(supplyInfo.suitArmorUpdate, value, "suit_armor_update");
+
+			HandleJSONMember(value, "ammo", [&entTemplate, &supplyInfo](const Value& value) {
+				for (auto ammoIt = value.MemberBegin(); ammoIt != value.MemberEnd(); ++ammoIt)
+				{
+					SupplyInfo::Ammo ammo;
+					ammo.name = ammoIt->name.GetString();
+					ammo.amount = SkillBasedValueFromJSON(ammoIt->value);
+					supplyInfo.ammo.push_back(ammo);
+				}
+			});
+		}
+
+		entTemplate.SetSupplyInfo(std::move(supplyInfo));
 	});
 
 	auto updateRegeneration = [](EntTemplate::Regeneration& regen, const Value& value)

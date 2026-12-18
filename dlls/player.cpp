@@ -5612,6 +5612,77 @@ void CBasePlayer::SendAmmoUpdate()
 	}
 }
 
+bool CBasePlayer::GiveSupply(CBaseEntity* pSupplier, const SupplyInfo &supply)
+{
+	bool result = false;
+
+	if (supply.health.IsDefined())
+	{
+		const float health = pSupplier->GetSkillValueSupply(supply.health);
+		if (health >= 1.0f)
+		{
+			int flags = 0;
+			if (supply.allowMedkitCharge)
+			{
+				flags |= HEAL_CHARGE;
+			}
+			if (supply.allowOverheal)
+			{
+				flags |= HEAL_ALLOW_OVERFLOW;
+			}
+
+			if (TakeHealth(this, health, flags) > 0)
+				result = true;
+		}
+	}
+
+	if (supply.armor.IsDefined())
+	{
+		const float armor = pSupplier->GetSkillValueSupply(supply.armor);
+		if (armor >= 1.0f && (!supply.armorRequiresSuit || HasSuit()))
+		{
+			int flags = 0;
+			if (supply.allowArmorOvercharge)
+			{
+				flags |= GIVEARMOR_ALLOW_OVERFLOW;
+			}
+
+			if (TakeArmor(this, armor, flags) > 0)
+			{
+				if (supply.suitArmorUpdate)
+					SetSuitArmorUpdate();
+				result = true;
+			}
+		}
+	}
+
+	for (const auto& ammo : supply.ammo)
+	{
+		if (GiveAmmo(static_cast<int>(pSupplier->GetSkillValueSupply(ammo.amount)), ammo.name.c_str()) > 0)
+		{
+			result = true;
+		}
+	}
+
+	return result;
+}
+
+void CBasePlayer::SetSuitArmorUpdate()
+{
+	char szcharge[64];
+	// Suit reports new power level
+	// For some reason this wasn't working in release build -- round it.
+	int pct = (int)( (float)( pev->armorvalue * 100.0f ) * ( 1.0f / 100 ) + 0.5f );
+	pct = ( pct / 5 );
+	if (pct > 0)
+		pct--;
+
+	sprintf( szcharge,"!HEV_%1dP", pct );
+
+	//EMIT_SOUND_SUIT( ENT( pev ), szcharge );
+	SetSuitUpdate( szcharge, SUIT_NEXT_IN_30SEC);
+}
+
 static void SendDataInChunksToClient(edict_t* client, const std::string& str, int messageId)
 {
 	char chunk[121];

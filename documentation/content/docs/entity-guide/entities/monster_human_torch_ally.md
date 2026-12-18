@@ -46,4 +46,28 @@ Despite the `ally` part in the entity name, the monster can be made enemy to the
 Uses same rules as [monster_human_grunt_ally]({{< ref monster_human_grunt_ally >}}), but also has a special rule for hitgroup 8 (the tank) which is currently not configurable.
 {{% /tab %}}
 
+{{% tab "Equipment Drop rules" %}}
+Default [equipment drop]({{< ref "entity-templates/#equipment_drop" >}}) rules plus the rule for hand grenade dropping.
+
+```json
+{
+    "monster_human_torch_ally": {
+        "equipment_drop": [
+            {
+                "classname": "weapon_eagle"
+            },
+            {
+                "weapons": 4,
+                "classname": "weapon_handgrenade",
+                "ent_template": {
+                    "supply": 1
+                },
+                "at_position": "body"
+            }
+        ]
+    }
+}
+```
+{{% /tab %}}
+
 {{% /tabs %}}

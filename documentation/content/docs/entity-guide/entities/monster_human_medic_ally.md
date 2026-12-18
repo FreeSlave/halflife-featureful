@@ -55,4 +55,33 @@ Despite the `ally` part in the entity name, the monster can be made enemy to the
 Uses same rules as [monster_human_grunt_ally]({{< ref monster_human_grunt_ally >}}).
 {{% /tab %}}
 
+{{% tab "Equipment Drop rules" %}}
+Default [equipment drop]({{< ref "entity-templates/#equipment_drop" >}}) rules plus the rule for hand grenade dropping.
+
+```json
+{
+    "monster_human_medic_ally": {
+        "equipment_drop": [
+            {
+                "weapons": 1,
+                "classname": "weapon_eagle"
+            },
+            {
+                "weapons": 2,
+                "classname": "weapon_9mmhandgun"
+            },
+            {
+                "weapons": 8,
+                "classname": "weapon_handgrenade",
+                "ent_template": {
+                    "supply": 1
+                },
+                "at_position": "body"
+            }
+        ]
+    }
+}
+```
+{{% /tab %}}
+
 {{% /tabs %}}
