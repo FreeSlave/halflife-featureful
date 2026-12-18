@@ -6455,13 +6455,17 @@ void CBasePlayer::GatherAndSendObjectHints()
 		if (!g_PlayerFullyInitialized[ENTINDEX(edict())-1])
 			return;
 
+		const Vector vecMins = pEntity->pev->absmin - pEntity->pev->origin;
+		const Vector vecMaxs = pEntity->pev->absmax - pEntity->pev->origin;
+		const Vector vecSize = vecMaxs - vecMins;
+
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjectHint, nullptr, pev);
 			WRITE_BYTE(flags);
 			WRITE_SHORT(pEntity->entindex());
 			WRITE_COLOR(hintVisual->color);
 			WRITE_COORD(hintVisual->scale);
 			WRITE_VECTOR(CalcHintOrigin(pEntity, this, flags) + Vector(0,0,spec->verticalOffset));
-			WRITE_VECTOR(pEntity->pev->size);
+			WRITE_VECTOR(vecSize);
 			WRITE_STRING(hintVisual->sprite.c_str());
 		MESSAGE_END();
 	};
