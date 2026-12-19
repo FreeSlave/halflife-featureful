@@ -23,6 +23,7 @@ class CAirtank : public CGrenade
 {
 	void Spawn() override;
 	void Precache() override;
+	void KeyValue(KeyValueData *pkvd) override;
 	const char* DefaultModel() override { return "models/w_oxygen.mdl"; }
 	Vector DefaultMinHullSize() override { return Vector(-16, -16, 0); }
 	Vector DefaultMaxHullSize() override { return Vector(16, 16, 36); }
@@ -44,8 +45,12 @@ class CAirtank : public CGrenade
 	int m_state;
 	float m_denySoundTime;
 
+	string_t m_szTriggerOnConsume;
+	string_t m_szTriggerOnRefill;
+
 	static const NamedSoundScript supplySoundScript;
 	static const NamedSoundScript denySoundScript;
+	static const NamedSoundScript refillSoundScript;
 };
 
 LINK_ENTITY_TO_CLASS( item_airtank, CAirtank )
@@ -53,6 +58,8 @@ LINK_ENTITY_TO_CLASS( item_airtank, CAirtank )
 TYPEDESCRIPTION	CAirtank::m_SaveData[] =
 {
 	DEFINE_FIELD( CAirtank, m_state, FIELD_INTEGER ),
+	DEFINE_FIELD( CAirtank, m_szTriggerOnConsume, FIELD_STRING ),
+	DEFINE_FIELD( CAirtank, m_szTriggerOnRefill, FIELD_STRING ),
 };
 
 IMPLEMENT_SAVERESTORE( CAirtank, CGrenade )
@@ -67,6 +74,12 @@ const NamedSoundScript CAirtank::denySoundScript = {
 	CHAN_BODY,
 	{"player/pl_swim2.wav"},
 	"AirTank.Deny"
+};
+
+const NamedSoundScript CAirtank::refillSoundScript = {
+	CHAN_ITEM,
+	{},
+	"AirTank.Refill"
 };
 
 void CAirtank::Spawn()
@@ -98,6 +111,25 @@ void CAirtank::Precache()
 	PrecacheEntityResources();
 	RegisterAndPrecacheSoundScript(supplySoundScript);
 	RegisterAndPrecacheSoundScript(denySoundScript);
+	RegisterAndPrecacheSoundScript(refillSoundScript);
+}
+
+void CAirtank::KeyValue(KeyValueData *pkvd)
+{
+	if (FStrEq(pkvd->szKeyName, "target_on_consume"))
+	{
+		m_szTriggerOnConsume = ALLOC_STRING(pkvd->szValue);
+		pkvd->fHandled = true;
+	}
+	else if (FStrEq(pkvd->szKeyName, "target_on_refill"))
+	{
+		m_szTriggerOnRefill = ALLOC_STRING(pkvd->szValue);
+		pkvd->fHandled = true;
+	}
+	else
+	{
+		CGrenade::KeyValue(pkvd);
+	}
 }
 
 KilledResult CAirtank::Killed( entvars_t *pevInflictor, entvars_t *pevAttacker, int iGib )
@@ -115,6 +147,11 @@ void CAirtank::TankThink()
 	// Fire trigger
 	m_state = 1;
 	SUB_UseTargets( this, USE_TOGGLE, 0 );
+
+	if (m_szTriggerOnRefill)
+		FireTargets(STRING(m_szTriggerOnRefill), this, this);
+
+	EmitSoundScript(refillSoundScript);
 }
 
 void CAirtank::TankTouch( CBaseEntity *pOther )
@@ -169,9 +206,13 @@ void CAirtank::TankTouch( CBaseEntity *pOther )
 		// suit recharge sound
 		EmitSoundScript(supplySoundScript);
 
-		// recharge airtank in 30 seconds
-		pev->nextthink = gpGlobals->time + 30;
+		float refillDelay = GetSkillValue("airtank_refill_delay");
+		refillDelay = Q_max(0.1f, refillDelay);
+		pev->nextthink = gpGlobals->time + refillDelay;
 		m_state = 0;
 		SUB_UseTargets( this, USE_TOGGLE, 1 );
+
+		if (m_szTriggerOnConsume)
+			FireTargets(STRING(m_szTriggerOnConsume), pOther, this);
 	}
 }

@@ -4396,6 +4396,8 @@
 [
 	model(studio) : "Custom Model"
 	health(string) : "Custom Health"
+	target_on_consume(target_destination) : "Target: On consume"
+	target_on_refill(target_destination) : "Target: On refill"
 ]
 @PointClass base(Item) studio("models/w_antidote.mdl") = item_antidote : "Poison antidote"
 [
