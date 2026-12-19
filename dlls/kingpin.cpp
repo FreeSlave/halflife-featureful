@@ -821,7 +821,7 @@ public:
 	void PrescheduleThink() override;
 	void OnChangeSchedule( Schedule_t *pNewSchedule ) override;
 
-	int SizeForGrapple() override { return GRAPPLE_LARGE; }
+	int DefaultSizeForGrapple() override { return GRAPPLE_LARGE; }
 	Vector DefaultMinHullSize() override { return VEC_HUMAN_HULL_MIN; }
 	Vector DefaultMaxHullSize() override { return VEC_HUMAN_HULL_MAX; }
 	void SetObjectCollisionBox() override

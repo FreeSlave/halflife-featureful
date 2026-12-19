@@ -62,7 +62,7 @@ public:
 	virtual float JumpDelay();
 	virtual float JumpSpeed();
 
-	int SizeForGrapple() override { return GRAPPLE_SMALL; }
+	int DefaultSizeForGrapple() override { return GRAPPLE_SMALL; }
 	bool IsDisplaceable() override { return true; }
 	Vector DefaultMinHullSize() override { return Vector( -4.0f, -4.0f, 0.0f ); }
 	Vector DefaultMaxHullSize() override { return Vector( 4.0f, 4.0f, 8.0f ); }

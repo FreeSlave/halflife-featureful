@@ -111,7 +111,7 @@ public:
 	bool CanDropGrenade() const override;
 	void DropShockRoach(bool gibbed);
 
-	int SizeForGrapple() override { return GRAPPLE_LARGE; }
+	int DefaultSizeForGrapple() override { return GRAPPLE_LARGE; }
 	Vector DefaultMinHullSize() override { return Vector( -24.0f, -24.0f, 0.0f ); }
 	Vector DefaultMaxHullSize() override { return Vector( 24.0f, 24.0f, 72.0f ); }
 

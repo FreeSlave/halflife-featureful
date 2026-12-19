@@ -152,7 +152,7 @@ public:
 	int DefaultClassify() override;
 	const char* DefaultDisplayName() override { return "Floater"; }
 	int IRelationship(CBaseEntity *pTarget) override;
-	int SizeForGrapple() override { return GRAPPLE_SMALL; }
+	int DefaultSizeForGrapple() override { return GRAPPLE_SMALL; }
 	Vector DefaultMinHullSize() override { return Vector( -16.0f, -16.0f, 0.0f ); }
 	Vector DefaultMaxHullSize() override { return Vector( 16.0f, 16.0f, 36.0f ); }
 
