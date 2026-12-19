@@ -147,6 +147,14 @@ Changes to the server cvars values are not saved between game launches, unlike f
     - 3 - show info only for ally monsters when player is currently equipped with portable medkit.
 * `mp_allowmonsterinfo` - same as `sp_allowmonsterinfo`, but for multiplayer. Default value is 0.
 
+### Node graph
+
+The cvars related to node graph building: they must be set before the graph rebuilding. Put the cvars you're interested in into your **features/featureful_exec.cfg** to ensure the values are applied.
+
+* `nodegraph_linknodes_retry`. Whether to recheck the node connection from a higher position during the nodegraph building. This should improve connections on stairs. Default value is 0. Set it to 1 to enable the feature.
+* `nodegraph_testhull_drop_delay`. When the graph needs rebuilding the game creates a test hull which is later used to walk paths between nodes and create connections. This is the delay (in seconds) before the test hull is teleported to the first node and the *Node Graph out of Date. Rebuilding...* message is shown. Default value is 1.
+* `nodegraph_build_delay`. After the `nodegraph_testhull_drop_delay` has passed, the test hull waits a bit before it actually starts building a node graph. This is the delay (in seconds) after the *Node Graph out of Date. Rebuilding...* message is shown and before the node graph building is called. Default value is 1. Together with `nodegraph_testhull_drop_delay` this means the actual node graph building is delayed by 2 seconds following the map loading by default. The delay might be necessary to allow other entities properly initialize and move themselves. However, 2 seconds might be too much (especially inconvenient when you need to launch your maps to generate node graphs before release), so you may experiment with lower delays.
+
 ### Weapons
 
 * `mp_allowdropammo` - whether the ammo drop via the `dropammo` and `dropammo2` commands are allowed in multiplayer. The default value is 1.

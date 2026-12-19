@@ -26,6 +26,7 @@
 #include	"doors.h"
 #include	"game.h"
 #include	"byteswap.h"
+#include	"clamp.h"
 
 #define	HULL_STEP_SIZE 16// how far the test hull moves on each step
 #define	NODE_HEIGHT	8	// how high to lift nodes off the ground after we drop them all (make stair/ramp mapping easier)
@@ -1503,6 +1504,9 @@ public:
 
 LINK_ENTITY_TO_CLASS( testhull, CTestHull )
 
+extern cvar_t nodegraph_testhull_drop_delay;
+extern cvar_t nodegraph_build_delay;
+
 //=========================================================
 // CTestHull::Spawn
 //=========================================================
@@ -1526,7 +1530,7 @@ void CTestHull::Spawn( entvars_t *pevMasterNode )
 	else
 	{
 		SetThink( &CTestHull::DropDelay );
-		pev->nextthink = gpGlobals->time + 1.0f;
+		pev->nextthink = gpGlobals->time + clamp(nodegraph_testhull_drop_delay.value, 0.1f, 1.0f);
 	}
 
 	// Make this invisible
@@ -1548,7 +1552,7 @@ void CTestHull::DropDelay()
 
 	SetThink( &CTestHull::CallBuildNodeGraph );
 
-	pev->nextthink = gpGlobals->time + 1.0f;
+	pev->nextthink = gpGlobals->time + clamp(nodegraph_build_delay.value, 0.1f, 2.0f);
 }
 
 //=========================================================
