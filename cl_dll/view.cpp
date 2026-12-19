@@ -232,28 +232,28 @@ struct
 	double lasttime[2];
 } viewbob;
 
-void V_CalcBobModern(struct ref_params_s* pparams, int dir, float freqmod) {
+void View_VidInit()
+{
+	viewbob.bobtime[0] = 0.0;
+	viewbob.bobtime[1] = 0.0;
+}
 
+void V_CalcBobModern(struct ref_params_s* pparams, int dir, float freqmod)
+{
 	float bob = 0.0f;
 	float cycle;
 	Vector vel;
 
-	if (pparams->onground < 1 || pparams->time == viewbob.lasttime[dir]) {
-
-		// Just use old value.
+	if (pparams->onground < 1 || pparams->time == viewbob.lasttime[dir])
+	{
 		viewbob.bob[dir] = lerp(
 			viewbob.bob[dir], 0.0f, pparams->frametime * 20.0f
 		);
-
 		return;
-
 	}
 
 	viewbob.lasttime[dir] = pparams->time;
 
-	// @todo bobtime will eventually become a value so large that it will no
-	//  longer behave properly. Consider resetting the variable if a level change
-	//  is detected (pparams->time < lasttime might do the trick).
 	viewbob.bobtime[dir] += pparams->frametime * freqmod;
 	cycle = viewbob.bobtime[dir] - (int)(
 		viewbob.bobtime[dir] / cl_bobcycle->value
@@ -261,13 +261,9 @@ void V_CalcBobModern(struct ref_params_s* pparams, int dir, float freqmod) {
 	cycle /= cl_bobcycle->value;
 
 	if (cycle < cl_bobup->value) {
-
 		cycle = M_PI * cycle / cl_bobup->value;
-
 	} else {
-
 		cycle = M_PI + M_PI * (cycle - cl_bobup->value) / (1.0 - cl_bobup->value);
-
 	}
 
 	// bob is proportional to simulated velocity in the XY plane; don't count Z
@@ -275,15 +271,14 @@ void V_CalcBobModern(struct ref_params_s* pparams, int dir, float freqmod) {
 	VectorCopy(pparams->simvel, vel);
 	vel[2] = 0;
 
-  bob = sqrt(vel[0] * vel[0] + vel[1] * vel[1]) * cl_bob->value;
-	bob = bob * 0.3 + bob * 0.7 * sin(cycle);
+	bob = sqrt(vel[0] * vel[0] + vel[1] * vel[1]) * cl_bob->value;
+	bob = bob * 0.3f + bob * 0.7f * std::sin(cycle);
 	bob = Q_min(bob, 4);
 	bob = Q_max(bob, -7);
 
 	viewbob.bob[dir] = lerp(
 		viewbob.bob[dir], bob, pparams->frametime * 20.0f
 	);
-
 }
 
 /*
