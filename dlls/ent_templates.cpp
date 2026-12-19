@@ -1633,6 +1633,8 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 					supplyInfo.ammo.push_back(ammo);
 				}
 			});
+
+			UpdatePropertyFromJson(supplyInfo.airTime, value, "air_time");
 		}
 
 		entTemplate.SetSupplyInfo(std::move(supplyInfo));

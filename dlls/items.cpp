@@ -404,23 +404,6 @@ void CPickup::FallThink()
 	}
 }
 
-optional<bool> CPickup::HandleSupply(CBasePlayer *pPlayer)
-{
-	optional<bool> result;
-
-	const EntTemplate* entTemplate = GetMyEntTemplate();
-	if (entTemplate)
-	{
-		const SupplyInfo& supply = entTemplate->GetSupplyInfo();
-		if (supply.IsCustomSupply())
-		{
-			result = pPlayer->GiveSupply(this, supply);
-		}
-	}
-
-	return result;
-}
-
 CBaseEntity* CPickup::Respawn()
 {
 	SetTouch( NULL );
@@ -705,7 +688,7 @@ public:
 	const char* DefaultModel() override { return "models/w_battery.mdl"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override
 	{
-		auto handled = HandleSupply(pPlayer);
+		auto handled = pPlayer->HandleCustomSupplyFrom(this);
 		if (handled.has_value())
 		{
 			if (*handled)
@@ -806,7 +789,7 @@ public:
 	const char* DefaultModel() override { return "models/w_weaponbox.mdl"; }
 	bool MyTouch( CBasePlayer *pPlayer ) override
 	{
-		auto handled = HandleSupply(pPlayer);
+		auto handled = pPlayer->HandleCustomSupplyFrom(this);
 		if (handled.has_value())
 		{
 			if (*handled)

@@ -1650,12 +1650,14 @@ Properties (for an object form):
 * `"armor_requires_suit"` - a boolean. Whether taking an armor from this item requires player having a [suit]({{< ref item_suit >}}). This is `true` by default.
 * `"suit_armor_update"` - a boolean. Whether taking an armor from this item will schedule the suit armor update sentence (like "power level is 10 percent").
 * `"ammo"` - an object, the mapping between the [ammo name]({{< ref "ammo-types" >}}) and the [skill based value](#skill-based-value) which presents the amount of this ammo type to give.
+* `"air_time"` - [skill based value](#skill-based-value), seconds of air to refill in player's lungs. Note: this allows to add more air than the player's lungs hold (12 seconds).
 
 {{% hint info %}}
 At least one of the following properties must be provided when `"supply"` is defined in the object form:
 * `"health"`
 * `"armor"`
 * `"ammo"`
+* `"air_time"`
 {{% /hint %}}
 
 The list of entities that support the `"supply"` property:
@@ -1667,7 +1669,9 @@ The list of entities that support the `"supply"` property:
 * [item_shard]({{< ref item_shard >}})
 * [item_supply]({{< ref item_supply >}})
 * [item_vial]({{< ref item_vial >}})
-* Any [pickable ammo entities]({{< ref "ammo-entities" >}})
+* [item_airtank]({{< ref item_airtank >}})
+* Any [pickable ammo entity]({{< ref "ammo-entities" >}})
+* [ammo_spore]({{< ref ammo_spore >}})
 * Any weapons that come with ammo. Note: currently weapons don't support the object form, but the `"supply"` can be used to change the initial ammo amount per entity template.
 
 ### projectile

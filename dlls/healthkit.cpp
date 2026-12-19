@@ -62,7 +62,7 @@ void CHealthKit::Precache()
 
 bool CHealthKit::MyTouch( CBasePlayer *pPlayer )
 {
-	auto handled = HandleSupply(pPlayer);
+	auto handled = pPlayer->HandleCustomSupplyFrom(this);
 	if (handled.has_value())
 	{
 		if (*handled)

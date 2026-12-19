@@ -1501,12 +1501,16 @@ R"(
 								"additionalProperties": {
 									"$ref": "#/skill_value_non_negative"
 								}
+							},
+							"air_time": {
+								"$ref": "#/skill_value_non_negative"
 							}
 						},
 						"anyOf": [
 							{ "required": ["health"] },
 							{ "required": ["armor"] },
-							{ "required": ["ammo"] }
+							{ "required": ["ammo"] },
+							{ "required": ["air_time"] }
 						],
 						"additionalProperties": false
 					}

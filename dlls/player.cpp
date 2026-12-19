@@ -1630,7 +1630,6 @@ void CBasePlayer::SetAnimation( PLAYER_ANIM playerAnim )
 WaterMove
 ============
 */
-#define AIRTIME	12		// lung full of air lasts this many seconds
 
 void CBasePlayer::WaterMove()
 {
@@ -1656,7 +1655,7 @@ void CBasePlayer::WaterMove()
 		// play 'up for air' sound
 		if( pev->air_finished < gpGlobals->time )
 			EmitSoundScript(Player::undrownSoundScript);
-		else if( pev->air_finished < gpGlobals->time + 9 )
+		else if( pev->air_finished < gpGlobals->time + (AIRTIME/4*3) )
 			EmitSoundScript(Player::emergeInhaleSoundScript);
 
 		pev->air_finished = gpGlobals->time + AIRTIME;
@@ -4365,7 +4364,7 @@ void CBasePlayer::Spawn()
 	pev->health = pev->max_health = g_modFeatures.MaxPlayerHealth();
 	pev->flags &= FL_PROXY;	// keep proxy flag sey by engine
 	pev->flags |= FL_CLIENT;
-	pev->air_finished = gpGlobals->time + 12;
+	pev->air_finished = gpGlobals->time + AIRTIME;
 	pev->dmg = 2;				// initial water damage
 	pev->effects = 0;
 	pev->deadflag = DEAD_NO;
@@ -5661,6 +5660,35 @@ bool CBasePlayer::GiveSupply(CBaseEntity* pSupplier, const SupplyInfo &supply)
 		if (GiveAmmo(static_cast<int>(pSupplier->GetSkillValueSupply(ammo.amount)), ammo.name.c_str()) > 0)
 		{
 			result = true;
+		}
+	}
+
+	if (supply.airTime.IsDefined())
+	{
+		const float airTime = pSupplier->GetSkillValueSupply(supply.airTime);
+		const float nextAirFinished = gpGlobals->time + airTime;
+
+		if (nextAirFinished > pev->air_finished)
+		{
+			pev->air_finished = nextAirFinished;
+			result = true;
+		}
+	}
+
+	return result;
+}
+
+optional<bool> CBasePlayer::HandleCustomSupplyFrom(CBaseEntity* pSupplier)
+{
+	optional<bool> result;
+
+	const EntTemplate* entTemplate = pSupplier->GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+		if (supply.IsCustomSupply())
+		{
+			result = GiveSupply(pSupplier, supply);
 		}
 	}
 

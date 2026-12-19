@@ -114,6 +114,8 @@ enum sbar_data
 
 #define ARMOR_RATIO	0.2	// Armor Takes 80% of the damage
 
+#define AIRTIME	12.0f	// lung full of air lasts this many seconds
+
 // trigger_camera related player flags
 #define PLAYER_CAMERA_INVULNERABLE (1 << 0)
 
@@ -413,6 +415,7 @@ public:
 	void SendAmmoUpdate();
 
 	bool GiveSupply(CBaseEntity* pSupplier, const SupplyInfo& supply);
+	optional<bool> HandleCustomSupplyFrom(CBaseEntity* pSupplier);
 	void SetSuitArmorUpdate();
 
 	void WaterMove();

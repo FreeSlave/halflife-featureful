@@ -88,6 +88,8 @@ void CAirtank::Spawn()
 	SetMyHealth();
 	pev->max_health = pev->health;
 	m_state = 1;
+
+	InitLootRandomSeed();
 }
 
 void CAirtank::Precache()
@@ -131,14 +133,45 @@ void CAirtank::TankTouch( CBaseEntity *pOther )
 		return;
 	}
 
-	// give player 12 more seconds of air
-	pOther->pev->air_finished = gpGlobals->time + 12;
+	bool supplied = false;
 
-	// suit recharge sound
-	EmitSoundScript(supplySoundScript);
+	CBasePlayer* pPlayer = (CBasePlayer*)pOther;
+	auto handled = pPlayer->HandleCustomSupplyFrom(this);
+	if (handled.has_value())
+	{
+		supplied = *handled;
+	}
+	else
+	{
+		float airTime = AIRTIME;
 
-	// recharge airtank in 30 seconds
-	pev->nextthink = gpGlobals->time + 30;
-	m_state = 0;
-	SUB_UseTargets( this, USE_TOGGLE, 1 );
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate)
+		{
+			const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+			if (supply.base.IsDefined())
+			{
+				airTime = GetSkillValueSupply(supply.base);
+			}
+		}
+
+		const float nextAirFinished = gpGlobals->time + airTime;
+		if (nextAirFinished > pOther->pev->air_finished)
+		{
+			// give player more seconds of air
+			pOther->pev->air_finished = nextAirFinished;
+			supplied = true;
+		}
+	}
+
+	if (supplied)
+	{
+		// suit recharge sound
+		EmitSoundScript(supplySoundScript);
+
+		// recharge airtank in 30 seconds
+		pev->nextthink = gpGlobals->time + 30;
+		m_state = 0;
+		SUB_UseTargets( this, USE_TOGGLE, 1 );
+	}
 }

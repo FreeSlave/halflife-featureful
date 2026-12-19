@@ -121,7 +121,7 @@ void CBasePlayerAmmo::TouchOrUse( CBaseEntity *pOther )
 		return;
 
 	bool picked = false;
-	auto handled = HandleSupply(pPlayer);
+	auto handled = pPlayer->HandleCustomSupplyFrom(this);
 	if (handled.has_value())
 	{
 		if (*handled)

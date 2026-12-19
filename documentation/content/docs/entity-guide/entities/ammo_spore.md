@@ -27,3 +27,26 @@ Enable puke sound like in Sven Co-op via [soundscripts]({{< ref soundscripts >}}
 ### Visuals
 
 * **Spore.AmmoSprite** - temporary sprite to show in front of `ammo_spore` then it takes damage and pukes the spore. This uses **sprites/spore_exp_c_01.spr** by default. This is the Featureful SDK addition - no effect was playing in Opposing Force.
+
+### Entity template examples
+
+{{% tabs %}}
+
+{{% tab "Supply" %}}
+`ammo_spore` supports [supply]({{< ref "entity-templates/#supply" >}}) entity template property, so it's possile to give something else besides spores.
+
+```json
+{
+    "ammo_spore": {
+        "supply": {
+            "health": 10,
+            "ammo": {
+                "rockets": 1
+            }
+        }
+    }
+}
+```
+{{% /tab %}}
+
+{{% /tabs %}}

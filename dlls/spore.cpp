@@ -388,6 +388,8 @@ void CSporeAmmo::Spawn()
 	SetTouch (&CSporeAmmo::AmmoTouch);
 
 	pev->nextthink = gpGlobals->time + 4;
+
+	InitLootRandomSeed();
 }
 
 //=========================================================
@@ -477,7 +479,27 @@ void CSporeAmmo::AmmoTouch( CBaseEntity *pOther )
 	if (!pPlayer->CanHaveItem(this))
 		return;
 
-	bool bResult = pOther->GiveAmmo( AMMO_SPORE_GIVE, "spores" ) != -1;
+	bool bResult;
+	auto handled = pPlayer->HandleCustomSupplyFrom(this);
+	if (handled.has_value())
+	{
+		bResult = *handled;
+	}
+	else
+	{
+		int sporeGive = AMMO_SPORE_GIVE;
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate)
+		{
+			const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+			if (supply.base.IsDefined())
+			{
+				sporeGive = static_cast<int>(GetSkillValueSupply(supply.base));
+			}
+		}
+		bResult = pOther->GiveAmmo( sporeGive, "spores" ) != -1;
+	}
+
 	if (bResult)
 	{
 		EmitSoundScript(ammoSoundScript);

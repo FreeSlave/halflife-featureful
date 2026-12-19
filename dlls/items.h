@@ -32,8 +32,6 @@ public:
 
 	void EXPORT FallThink();
 
-	optional<bool> HandleSupply(CBasePlayer* pPlayer);
-
 	virtual Vector MyRespawnSpot() = 0;
 	virtual float MyRespawnTime() = 0;
 

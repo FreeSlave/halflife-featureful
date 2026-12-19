@@ -129,6 +129,7 @@ struct SupplyInfo
 	bool armorRequiresSuit{true};
 	bool suitArmorUpdate{true};
 	std::vector<Ammo> ammo;
+	SkillBasedValue airTime;
 
 	bool IsCustomSupply() const;
 };
