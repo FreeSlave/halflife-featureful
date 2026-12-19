@@ -2038,7 +2038,17 @@ static const ObjectHintSpec* GetHintSpecForEntity(CBaseEntity* pEntity)
 				return spec;
 		}
 	}
-	return g_objectHintCatalog.GetSpecByEntityName(STRING(pEntity->pev->classname));
+	spec = g_objectHintCatalog.GetSpecByEntityName(STRING(pEntity->pev->classname));
+	if (spec)
+		return spec;
+
+	if (pEntity->MyAmmoPointer())
+		return g_objectHintCatalog.GetSpecForAmmoEntity();
+
+	if (pEntity->MyWeaponPointer())
+		return g_objectHintCatalog.GetSpecForWeaponEntity();
+
+	return nullptr;
 }
 
 std::pair<CBaseEntity*, const ObjectHintSpec*> CBasePlayer::GetInteractiveEntity(std::vector<std::pair<CBaseEntity*, const ObjectHintSpec*>>* hintedEntities)
