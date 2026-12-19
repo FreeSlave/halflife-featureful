@@ -792,7 +792,7 @@
 [
 	m_iGibs(integer) : "Number of Gibs" : 3
 
-	delay(string) : "Delay between shots" : "0" : "Delay (in seconds) between shots. If it's 0, delay is getting set to 0.1 automatically (default HL behavior). Set it to negative value to spawn all gibs at once"
+	delay(string) : "Delay between shots (-1 = no delay)" : "0.1" : "Delay (in seconds) between shots. If it's 0, delay is getting set to 0.1 automatically (default HL behavior). Set it to negative value to spawn all gibs at once"
 
 	m_iszPosition(string) : "Shoot from position (blank = here) [LP]"
 	m_iszVelocity(string) : "Shoot at velocity/direction (blank = angle) [LV]"
@@ -8443,13 +8443,13 @@
 	position(string) : "Position to shoot from (blank = here) [LP]"
 
 	//group_id(integer) : "Group Id" : 1
-	num_particles(integer) : "Number of Particles ( -1 = infinite )" : 10
-	fire_delay(string) : "Delay between shots" : "0.2"
+	num_particles(integer) : "Number of Particles (-1 = infinite)" : 10
+	fire_delay(string) : "Delay between shots (-1 = no delay)" : "0.2"
 
-	particle_life(string) : "particle life" : "4.0"
+	particle_life(string) : "Particle life (seconds)" : "4.0"
 
 	particle_speed(string) : "Particle Speed" : "200"
-	vel_variance(string) : "Velocity Variance" : "12"
+	vel_variance(string) : "Direction Variance (degrees)" : "12"
 	//spin_speed(integer) : "spin ( degrees per sec )" : 0
 	gravity(string) : "Gravity factor" : "0.0" : "1 is normal gravity"
 	//damping_time(string) : "damping time" : "0.0"
@@ -8468,7 +8468,7 @@
 	]
 
 	model(sprite) : "Sprite" : "sprites/xsmoke1.spr"
-	particle_size(string) : "particle size" : "16.0"
+	particle_size(string) : "Particle size (units)" : "16"
 
 	//colour_red(integer) : "colour: red ( 0 - 255 )" : 255
 	//colour_green(integer) : "colour: green ( 0 - 255 )" : 255

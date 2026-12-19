@@ -14,8 +14,8 @@ See also: [env_smoker]({{< ref env_smoker >}}).
 * `Shoot particles at [LP]` - emit particles in the direction towards this position.
 * `Shooter direction [LV]` - emit particles in the specified direction. This option has higher preference than `Shoot particles at`.
 * `Position to shoot from (blank = here) [LP]` - use this position to emit particles from.
-* `Number of Particles` - number of particles to emit before deactivation. Set to the negative value to make `particle_shooter` emit particles indefinitely (or before the manual deactivation).
-* `Delay between shots` - delay between particle emissions.
+* `Number of Particles` - number of particles to emit before deactivation. Set to a negative value to make `particle_shooter` emit particles indefinitely (or before the manual deactivation).
+* `Delay between shots` - delay between particle emissions. If it's not explicitly set or is set to 0, the delay is 0.1. Set it to a negative value to shoot all particles at once (this needs a positive `Number of particles`).
 * `Particle life` - the life duration of a particle.
 * `Particle Speed` - the particle movement speed.
 * `Velocity Variance` - the direction variance relative to the base direction, in degrees.
