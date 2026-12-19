@@ -3106,6 +3106,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/can.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector( -8, -8, 0 ); }
+	Vector DefaultMaxHullSize() override { return Vector( 8, 8, 8 ); }
 	void EXPORT CanThink();
 	void EXPORT CanTouch( CBaseEntity *pOther );
 
@@ -3152,7 +3154,7 @@ void CItemSoda::CanThink()
 	EmitSoundScript(bounceSoundScript);
 
 	pev->solid = SOLID_TRIGGER;
-	UTIL_SetSize( pev, Vector( -8, -8, 0 ), Vector( 8, 8, 8 ) );
+	SetMySize();
 	SetThink( NULL );
 	SetTouch( &CItemSoda::CanTouch );
 }

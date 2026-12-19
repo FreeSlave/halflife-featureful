@@ -32,6 +32,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/bigrat.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector( 0, 0, 0 ); }
+	Vector DefaultMaxHullSize() override { return Vector( 0, 0, 0 ); }
 	float DefaultHealth() override { return 8.0f; }
 	void SetYawSpeed() override;
 	int DefaultClassify() override;
@@ -77,7 +79,7 @@ void CRat::Spawn()
 	Precache();
 
 	SetMyModel();
-	UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+	SetMySize();
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_STEP;

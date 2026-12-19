@@ -24,6 +24,8 @@ class CAirtank : public CGrenade
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/w_oxygen.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector(-16, -16, 0); }
+	Vector DefaultMaxHullSize() override { return Vector(16, 16, 36); }
 	float DefaultHealth() override { return 20; }
 	const char* DefaultDisplayName() override { return "Airtank"; }
 	void EXPORT TankThink();
@@ -75,7 +77,7 @@ void CAirtank::Spawn()
 	pev->solid = SOLID_BBOX;
 
 	SetMyModel();
-	UTIL_SetSize( pev, Vector( -16, -16, 0), Vector( 16, 16, 36 ) );
+	SetMySize();
 	UTIL_SetOrigin( pev, pev->origin );
 
 	SetTouch( &CAirtank::TankTouch );

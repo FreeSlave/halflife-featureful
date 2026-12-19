@@ -352,7 +352,7 @@ The object with properties `min` and `max` each is 3-element array defining the 
 }
 ```
 
-This affects monsters, ammo and some other items.
+This affects monsters, pickable items (ammo, healthkits, batteries, etc.), [ammo_spore]({{< ref ammo_spore >}}), [item_airtank]({{< ref item_airtank >}}), [item_nuclearbomb]({{< ref item_nuclearbomb >}}), xen plants.
 
 Instead of the object you can also set one of the named presets:
 

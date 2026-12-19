@@ -302,6 +302,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/spore_ammo.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector( -16, -16, -16 ); }
+	Vector DefaultMaxHullSize() override { return Vector( 16, 16, 16 ); }
 	void EXPORT IdleThink();
 	void EXPORT AmmoTouch( CBaseEntity *pOther );
 	TakeDamageResult TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, const DamageInfo& damageInfo ) override;
@@ -362,7 +364,7 @@ void CSporeAmmo::Spawn()
 {
 	Precache();
 	SetMyModel();
-	UTIL_SetSize(pev, Vector( -16, -16, -16 ), Vector( 16, 16, 16 ));
+	SetMySize();
 	pev->takedamage = DAMAGE_YES;
 	pev->solid			= SOLID_BBOX;
 	pev->movetype		= MOVETYPE_NONE;

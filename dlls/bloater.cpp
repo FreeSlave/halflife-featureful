@@ -41,6 +41,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/floater.mdl"; }
+	Vector DefaultMinHullSize() override { return VEC_HUMAN_HULL_MIN; }
+	Vector DefaultMaxHullSize() override { return VEC_HUMAN_HULL_MAX; }
 	float DefaultHealth() override { return 40; }
 	void SetYawSpeed() override;
 	int DefaultClassify() override;
@@ -106,7 +108,7 @@ void CBloater::Spawn()
 	Precache();
 
 	SetMyModel();
-	UTIL_SetSize( pev, VEC_HUMAN_HULL_MIN, VEC_HUMAN_HULL_MAX );
+	SetMySize();
 
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_FLY;

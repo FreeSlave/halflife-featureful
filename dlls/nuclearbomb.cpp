@@ -160,6 +160,8 @@ public:
 	void Precache() override;
 	void Spawn() override;
 	const char* DefaultModel() override { return "models/nuke_case.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector(-16, -16, 0); }
+	Vector DefaultMaxHullSize() override { return Vector(16, 16, 32); }
 	void Activate() override;
 	void KeyValue(KeyValueData* pkvd) override;
 	void Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value) override;
@@ -224,12 +226,14 @@ void CNuclearBomb::Activate()
 	{
 		m_pTimer->pev->effects = pev->effects;
 		m_pTimer->SetNuclearBombTimer(m_fOn);
+		UTIL_SetSize(m_pTimer->pev, pev->mins, pev->maxs);
 	}
 	m_pButton = (CNuclearBombButton*)Create("item_nuclearbombbutton", pev->origin, pev->angles, nullptr, GetProjectileOverrides());
 	if (m_pButton)
 	{
 		m_pButton->pev->effects = pev->effects;
 		m_pButton->SetNuclearBombButton(m_fOn);
+		UTIL_SetSize(m_pButton->pev, pev->mins, pev->maxs);
 	}
 }
 
@@ -239,7 +243,7 @@ void CNuclearBomb::Spawn()
 	SetMyModel();
 	pev->solid = SOLID_BBOX;
 	UTIL_SetOrigin(pev, pev->origin);
-	UTIL_SetSize(pev, Vector(-16,-16,0), Vector(16,16,32));
+	SetMySize();
 	pev->movetype = MOVETYPE_NONE;
 	if( DROP_TO_FLOOR(ENT( pev ) ) == 0 )
 	{

@@ -39,6 +39,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/tentacle2.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector( -32, -32, 0 ); }
+	Vector DefaultMaxHullSize() override { return Vector( 32, 32, 64 ); }
 	float DefaultHealth() override { return GetSkillValue("tentacle_health"); }
 	const char* DefaultDisplayName() override { return "Tentacle"; }
 	void KeyValue( KeyValueData *pkvd ) override;
@@ -312,7 +314,7 @@ void CTentacle::Spawn()
 	m_EFlags |= EFLAG_SLERP;
 
 	SetMyModel();
-	UTIL_SetSize( pev, Vector( -32, -32, 0 ), Vector( 32, 32, 64 ) );
+	SetMySize();
 
 	pev->takedamage = DAMAGE_AIM;
 	pev->flags |= FL_MONSTER;
@@ -1053,6 +1055,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/maw.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector( -32, -32, 0 ); }
+	Vector DefaultMaxHullSize() override { return Vector( 32, 32, 64 ); }
 	float DefaultHealth() override { return 75; }
 };
 
@@ -1065,7 +1069,7 @@ void CTentacleMaw::Spawn()
 {
 	Precache();
 	SetMyModel();
-	UTIL_SetSize( pev, Vector( -32, -32, 0 ), Vector( 32, 32, 64 ) );
+	SetMySize();
 
 	pev->solid = SOLID_NOT;
 	pev->movetype = MOVETYPE_STEP;
