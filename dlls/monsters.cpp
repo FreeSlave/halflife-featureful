@@ -408,7 +408,6 @@ void CBaseMonster::BarnacleVictimReleased()
 	pev->movetype = MOVETYPE_STEP;
 
 	ClearBits(pev->flags, FL_ONGROUND);
-	pev->velocity.z -= 1.0f;
 }
 
 //=========================================================
