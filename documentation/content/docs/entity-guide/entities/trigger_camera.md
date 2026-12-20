@@ -16,6 +16,10 @@ bookToC: false
 * ![](/images/svencoop.png) `Target when player stops using` - target to trigger when player stops using this camera. This passes the player as activator.
 * ![](/images/svencoop.png) `Target when turned off` - fire a target when the camera gets turned off when either the hold time expires or the camera is turned off by a trigger or a player's input (if `Stop by player input` is enabled). This passes the camera as activator.
 * ![](/images/svencoop.png) `Camera Rotation Speed` - configure camera rotation speed (default value is 40, like in base Half-Life). Ignored if `Instant Follow Turn` spawnflag is enabled.
+* `Movement continuation` - what to do when the camera has a path and gets reactivated. This might be useful, especially with looped paths.
+    - `Move to path start and continue` - move to the starting path corner first. This is the default behavior from Half-Life, but it might look weird: the camera will continue from the point it stopped at and move to the starting path corner again before restarting the path.
+    - `Restart from initial position` - put camera back into its initial position. Does nothing if `Follow Player` spawnflag is set.
+    - `Continue movement from last position` - continue moving from the point where the camera has stopped before.
 
 ### New spawnflags
 

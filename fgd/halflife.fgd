@@ -9134,6 +9134,12 @@
 	m_iszTargetWhenPlayerStartsUsing(target_destination) : "Target when player starts using"
 	m_iszTargetWhenPlayerStopsUsing(target_destination) : "Target when player stops using"
 	m_iszTurnedOffTarget(target_destination) : "Target when turned off" : : "Target to trigger when camera is turned off (e.g. when camera hold time expires or camera is set to off via trigger)."
+	movement_continuation(choices) : "Movement continuation" =
+	[
+		0 : "Move to path start and continue"
+		1 : "Restart from initial position"
+		2 : "Continue movement from last position"
+	]
 ]
 
 @SolidClass base(Targetname, CDAudioTrack) = trigger_cdaudio : "Trigger CD Audio" []

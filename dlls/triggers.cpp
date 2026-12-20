@@ -4423,6 +4423,15 @@ const char* CTriggerCondition::getValueAsString(const CKeyValue& key)
 #define SF_CAMERA_INSTANT_INITIAL_TURN (1<<15)
 #define SF_CAMERA_INSTANT_FOLLOW_TURN (1<<16)
 
+#define SF_CAMERA_STARTED_ONCE (1<<28)
+
+enum
+{
+	CAMERA_MOVEMENT_MOVE_TO_PATH_START = 0,
+	CAMERA_MOVEMENT_RESTART,
+	CAMERA_MOVEMENT_CONTINUE,
+};
+
 class CTriggerCamera : public CBaseDelay
 {
 public:
@@ -4466,6 +4475,8 @@ public:
 	string_t m_iszTargetWhenPlayerStopsUsing;
 	string_t m_iszTurnedOffTarget;
 	int m_stopByPlayerInput; // don't save, this is going to spawnflags
+	int m_movementContinuation;
+	Vector m_initialPosition;
 };
 
 LINK_ENTITY_TO_CLASS( trigger_camera, CTriggerCamera )
@@ -4489,6 +4500,8 @@ TYPEDESCRIPTION	CTriggerCamera::m_SaveData[] =
 	DEFINE_FIELD( CTriggerCamera, m_iszTargetWhenPlayerStartsUsing, FIELD_STRING ),
 	DEFINE_FIELD( CTriggerCamera, m_iszTargetWhenPlayerStopsUsing, FIELD_STRING ),
 	DEFINE_FIELD( CTriggerCamera, m_iszTurnedOffTarget, FIELD_STRING ),
+	DEFINE_FIELD( CTriggerCamera, m_movementContinuation, FIELD_INTEGER ),
+	DEFINE_FIELD( CTriggerCamera, m_initialPosition, FIELD_VECTOR ),
 };
 
 IMPLEMENT_SAVERESTORE( CTriggerCamera, CBaseDelay )
@@ -4510,6 +4523,8 @@ void CTriggerCamera::Spawn()
 	{
 		pev->spawnflags |= SF_CAMERA_STOP_BY_PLAYER_INPUT_USE;
 	}
+
+	m_initialPosition = pev->origin;
 }
 
 void CTriggerCamera::KeyValue( KeyValueData *pkvd )
@@ -4557,6 +4572,11 @@ void CTriggerCamera::KeyValue( KeyValueData *pkvd )
 	else if ( FStrEq(pkvd->szKeyName, "m_iszTurnedOffTarget" ) )
 	{
 		m_iszTurnedOffTarget = ALLOC_STRING(pkvd->szValue);
+		pkvd->fHandled = true;
+	}
+	else if ( FStrEq(pkvd->szKeyName, "movement_continuation" ) )
+	{
+		m_movementContinuation = atoi(pkvd->szValue);
 		pkvd->fHandled = true;
 	}
 	else
@@ -4739,7 +4759,20 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 		m_hTarget = GetNextTarget();
 	}
 
-	if( m_sPath )
+	const bool hasStartedOnce = FBitSet(pev->spawnflags, SF_CAMERA_STARTED_ONCE);
+	SetBits(pev->spawnflags, SF_CAMERA_STARTED_ONCE);
+	const bool continueMoving = m_movementContinuation == CAMERA_MOVEMENT_CONTINUE && hasStartedOnce;
+
+	if (!hasStartedOnce)
+	{
+		m_initialPosition = pev->origin;
+	}
+
+	if (continueMoving)
+	{
+		// do nothing
+	}
+	else if( m_sPath )
 	{
 		m_pentPath = Instance( FIND_ENTITY_BY_TARGETNAME( NULL, STRING( m_sPath ) ) );
 	}
@@ -4760,19 +4793,27 @@ void CTriggerCamera::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 	// copy over player information
 	if( FBitSet(pev->spawnflags, SF_CAMERA_PLAYER_POSITION ) && pPlayer )
 	{
-		UTIL_SetOrigin( pev, pPlayer->pev->origin + pPlayer->pev->view_ofs );
-		pev->angles.x = -pPlayer->pev->angles.x;
-		pev->angles.y = pPlayer->pev->angles.y;
-		pev->angles.z = 0;
-		pev->velocity = pPlayer->pev->velocity;
+		if (!continueMoving)
+		{
+			UTIL_SetOrigin( pev, pPlayer->pev->origin + pPlayer->pev->view_ofs );
+			pev->angles.x = -pPlayer->pev->angles.x;
+			pev->angles.y = pPlayer->pev->angles.y;
+			pev->angles.z = 0;
+			pev->velocity = pPlayer->pev->velocity;
+		}
 	}
 	else
 	{
+		if (hasStartedOnce && m_movementContinuation == CAMERA_MOVEMENT_RESTART)
+		{
+			UTIL_SetOrigin(pev, m_initialPosition);
+		}
+
 		pev->velocity = g_vecZero;
 
 		if (FBitSet(pev->spawnflags, SF_CAMERA_INSTANT_INITIAL_TURN))
 		{
-			if (m_hTarget != 0)
+			if (m_hTarget != 0 && !continueMoving)
 			{
 				Vector vecAnglesGoal = UTIL_VecToAngles( m_hTarget->pev->origin - pev->origin );
 				vecAnglesGoal.x = -vecAnglesGoal.x;
