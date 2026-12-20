@@ -4670,6 +4670,7 @@ void CTriggerCamera::TurnOff()
 	TurnOffForAllPlayers();
 
 	pev->avelocity = g_vecZero;
+	pev->velocity = g_vecZero;
 	m_state = false;
 
 	if (!FBitSet(pev->spawnflags, SF_CAMERA_DONT_FIRE_LOOK_TARGET))
