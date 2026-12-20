@@ -1064,8 +1064,7 @@ struct ClientFeatures
 
 	FlashlightFeatures flashlight;
 
-	ConfigurableBooleanValue view_bob;
-	ConfigurableIntegerValue view_bob_style;
+	ConfigurableIntegerValue view_bob;
 	ConfigurableBooleanValue viewmodel_lag;
 	ConfigurableFloatValue rollangle;
 	ConfigurableBooleanValue weapon_wallpuff;
