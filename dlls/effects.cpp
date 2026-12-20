@@ -6060,7 +6060,7 @@ void CParticleShooter::Spawn()
 
 	m_particleCountLeft = m_particleCount;
 
-	if (m_fireDelay < 0.0f)
+	if (m_fireDelay == 0.0f)
 		m_fireDelay = 0.1f;
 
 	if (FBitSet(pev->spawnflags, SF_PARTICLESHOOTER_STARTON))
