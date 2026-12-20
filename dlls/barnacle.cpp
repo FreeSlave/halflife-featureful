@@ -241,12 +241,20 @@ void CBarnacle::BarnacleThink()
 
 	if( m_hEnemy != 0 )
 	{
+		Vector enemyOrigin = m_hEnemy->pev->origin;
+		bool outOfReach = enemyOrigin.x < pev->origin.x - 32 || enemyOrigin.x > pev->origin.x + 32 ||
+						  enemyOrigin.y < pev->origin.y - 32 || enemyOrigin.y > pev->origin.y + 32;
+
+		bool enemyIsAlive = m_hEnemy->IsAlive();
+
 		// barnacle has prey.
-		if( !m_hEnemy->IsAlive() )
+		if (!enemyIsAlive || outOfReach || IRelationship(m_hEnemy) == R_AL)
 		{
+			if (enemyIsAlive)
+				ReleaseVictim();
 			// someone (maybe even the barnacle) killed the prey. Reset barnacle.
 			m_fLiftingPrey = false;// indicate that we're not lifting prey.
-			m_hEnemy = NULL;
+			m_hEnemy = 0;
 			return;
 		}
 
@@ -254,6 +262,7 @@ void CBarnacle::BarnacleThink()
 		{
 			m_fLiftingPrey = false;
 			ReleaseVictim();
+			m_hEnemy = 0;
 			return;
 		}
 
