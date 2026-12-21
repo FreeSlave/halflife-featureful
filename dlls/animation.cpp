@@ -244,10 +244,14 @@ int GetAnimationEvent(void *pmodel, entvars_t *pev, MonsterEvent_t *pMonsterEven
 
 		if (animevent_floorframe.value)
 		{
-			flStart = std::floor(flStart);
-			const float flooredEnd = std::floor(flEnd);
-			if (flStart != flooredEnd)
-				flEnd = Q_min(flEnd, flooredEnd + 0.001f);
+			const float flooredStart = std::floor(flStart);
+			if (flooredStart == std::round(flStart))
+			{
+				flStart = flooredStart;
+				const float flooredEnd = std::floor(flEnd);
+				if (flStart != flooredEnd)
+					flEnd = Q_min(flEnd, flooredEnd + 0.001f);
+			}
 		}
 	}
 	else
