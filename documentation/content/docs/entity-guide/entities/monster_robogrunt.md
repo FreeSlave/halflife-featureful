@@ -9,6 +9,8 @@ Robogrunts act mostly the same way as human grunts, but they don't bleed and hav
 
 When die robogrunts play spark effects and explode after 2 seconds.
 
+* With the right set of animations the robogrunts can kick/throw back grenades, just like [monster_human_grunt]({{< ref monster_human_grunt >}}) in PS2 version of Half-Life.
+
 ### Parameters
 
 * See [monster_human_grunt]({{< ref "monster_human_grunt/#new-parameters" >}}).

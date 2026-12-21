@@ -936,8 +936,6 @@ void CHGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )
 				break;
 			}
 
-			// CGrenade::ShootTimed( pev, pev->origin + gpGlobals->v_forward * 34 + Vector( 0, 0, 32 ), m_vecTossVelocity, 3.5 );
-			//LRC - a bit of a hack. Ideally the grunts would work out in advance whether it's ok to throw.
 			if (m_pCine)
 			{
 				Vector vecToss = g_vecZero;
@@ -1198,9 +1196,9 @@ void CHGrunt::Precache()
 
 void CHGrunt::CheckModelSequences()
 {
+	m_hasSpecialAttack1 = LookupActivity(ACT_SPECIAL_ATTACK1) != ACTIVITY_NOT_AVAILABLE;
 	m_hasKickGrenadeSequence = LookupSequence("kick_grenade") != -1;
 	m_hasThrowBackSequence = LookupSequence("throwback_grenade") != -1;
-	m_hasSpecialAttack1 = LookupActivity(ACT_SPECIAL_ATTACK1) != ACTIVITY_NOT_AVAILABLE;
 }
 
 //=========================================================
@@ -1938,7 +1936,7 @@ Schedule_t slGruntRangeAttack2[] =
 };
 
 Task_t tlGruntThrowBack[] =
-	{
+{
 	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_COWER },
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_GRUNT_GET_PATH_TO_GRENADE, 0 },

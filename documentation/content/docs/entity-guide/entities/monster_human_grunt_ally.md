@@ -14,6 +14,7 @@ Despite the `ally` part in the entity name, the monster can be made enemy to the
 ### Changes
 
 * When human grunt checks for friendly fire he takes into account all allies, not only those who are in the same squad as him.
+* With the right set of animations the opfor human grunts can kick/throw back grenades, just like [monster_human_grunt]({{< ref monster_human_grunt >}}) in PS2 version of Half-Life.
 
 ### Skill variables
 

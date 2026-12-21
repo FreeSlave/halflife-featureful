@@ -8,6 +8,7 @@ bookToC: false
 ### Changes
 
 * When male assassin checks for friendly fire he takes into account all allies, not only those who are in the same squad as him.
+* With the right set of animations the male assassins can kick/throw back grenades, just like [monster_human_grunt]({{< ref monster_human_grunt >}}) in PS2 version of Half-Life.
 
 ### Parameters
 
