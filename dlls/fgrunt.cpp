@@ -147,6 +147,7 @@ public:
 	void Spawn() override;
 	int GetDefaultVoicePitch() override;
 	void Precache() override;
+	void CheckModelSequences();
 	const char* DefaultModel() override { return "models/hgrunt_opfor.mdl"; }
 	float DefaultHealth() override { return GetSkillValue("hgrunt_ally_health"); }
 	void SetYawSpeed() override;
@@ -199,6 +200,9 @@ public:
 	const char* DefaultSentenceGroup(int group) override;
 
 	bool FOkToSpeak();
+	virtual bool CanDropGrenade() const {
+		return FBitSet(pev->weapons, FGRUNT_HANDGRENADE);
+	}
 	void JustSpoke() override;
 
 	void DropMyItems(bool isGibbed);
@@ -236,6 +240,8 @@ public:
 	int		m_iShotgunShell;
 	int		m_iM249Shell;
 	int		m_iM249Link;
+
+	bool m_hasSpecialAttack1;
 
 	static int g_fGruntAllyQuestion;
 
@@ -288,6 +294,11 @@ const NamedSoundScript CHFGrunt::m249ReloadSoundScript = {
 	"HGruntAlly.ReloadM249"
 };
 
+#define MEDIC_EAGLE (1 << 0)
+#define MEDIC_HANDGUN (1 << 1)
+#define MEDIC_NEEDLE (1 << 2)
+#define MEDIC_HANDGRENADE (1 << 3)
+
 class CMedic : public CHFGrunt
 {
 public:
@@ -314,6 +325,10 @@ public:
 	void StopFollowing( bool clearSchedule, bool saySentence = true ) override;
 	void ClearFollowedPlayer() override;
 	bool SetAnswerQuestion(CTalkMonster *pSpeaker) override;
+
+	bool CanDropGrenade() const override {
+		return FBitSet(pev->weapons, MEDIC_HANDGRENADE);
+	}
 
 	void DropMyItems(bool isGibbed);
 
@@ -1872,6 +1887,8 @@ void CHFGrunt::SpawnHelper()
 
 	m_HackedGunPos = Vector ( 0, 0, 55 );
 	m_iSentence = -1;
+
+	CheckModelSequences();
 }
 
 //=========================================================
@@ -1904,6 +1921,11 @@ void CHFGrunt::Precache()
 	RegisterTalkMonster(true, true);
 }
 
+void CHFGrunt::CheckModelSequences()
+{
+	m_hasSpecialAttack1 = LookupActivity(ACT_SPECIAL_ATTACK1) != ACTIVITY_NOT_AVAILABLE;
+}
+
 void CHFGrunt::PrecacheCommon()
 {
 	RegisterAndPrecacheSoundScript(NPC::swishSoundScript);// because we use the basemonster SWIPE animation event
@@ -1912,6 +1934,9 @@ void CHFGrunt::PrecacheCommon()
 	m_iBrassShell = PRECACHE_MODEL ("models/shell.mdl");// brass shell
 
 	PrecacheEquipmentDrop();
+
+	if (pev->modelindex)
+		CheckModelSequences();
 }
 
 const char* CHFGrunt::DefaultSentenceGroup(int group)
@@ -2094,7 +2119,23 @@ Schedule_t* CHFGrunt::GetScheduleOfType ( int Type )
 	{
 	case SCHED_TAKE_COVER_FROM_ENEMY:
 		{
-			return &slFGruntTakeCover[ 0 ];
+			if (InSquad())
+			{
+				return &slFGruntTakeCover[0];
+			}
+			else
+			{
+				const bool canDropGrenade = m_hasSpecialAttack1 && CanDropGrenade();
+
+				if (!canDropGrenade || m_hEnemy == 0 || m_hEnemy->pev->movetype == MOVETYPE_FLY ||
+					((m_hEnemy->Center() - pev->origin).Length2D() >= 512) ||
+					AllyMonsterInRange(pev->origin, 256, false))
+				{
+					return &slFGruntTakeCover[0];
+				}
+
+				return RANDOM_LONG(0, 1) ? &slFGruntGrenadeCover[0] : &slFGruntTakeCover[0];
+			}
 		}
 		break;
 	case SCHED_TAKE_COVER_FROM_BEST_SOUND:
@@ -2831,6 +2872,10 @@ public:
 	void PrescheduleThink() override;
 	bool CanFireWhileRappelling() override { return false; }
 
+	bool CanDropGrenade() const override {
+		return FBitSet(pev->weapons, TORCH_HANDGRENADE);
+	}
+
 	void DropMyItems(bool isGibbed);
 
 	void MakeGas( bool doSpark );
@@ -3265,11 +3310,6 @@ void CDeadTorch::Spawn()
 
 #define MEDIC_CLIP_SIZE 17
 #define MEDIC_CLIP_SIZE_EAGLE 7
-
-#define MEDIC_EAGLE (1 << 0)
-#define MEDIC_HANDGUN (1 << 1)
-#define MEDIC_NEEDLE (1 << 2)
-#define MEDIC_HANDGRENADE (1 << 3)
 
 // Weapon group
 #define MEDIC_GUN_GROUP					3

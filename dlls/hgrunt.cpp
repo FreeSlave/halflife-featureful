@@ -2370,20 +2370,15 @@ Schedule_t *CHGrunt::GetScheduleOfType( int Type )
 			else
 			{
 				const bool canDropGrenade = m_hasSpecialAttack1 && CanDropGrenade();
-				if (canDropGrenade)
-				{
-					if( RANDOM_LONG( 0, 1 ) )
-					{
-						return &slGruntTakeCover[0];
-					}
-					else
-					{
-						return &slGruntGrenadeCover[0];
-					}
 
-				}
-				else
+				if (!canDropGrenade || m_hEnemy == 0 || m_hEnemy->pev->movetype == MOVETYPE_FLY ||
+					((m_hEnemy->Center() - pev->origin).Length2D() >= 512) ||
+					AllyMonsterInRange(pev->origin, 256, false))
+				{
 					return &slGruntTakeCover[0];
+				}
+
+				return RANDOM_LONG(0, 1) ? &slGruntGrenadeCover[0] : &slGruntTakeCover[0];
 			}
 		}
 	case SCHED_TAKE_COVER_FROM_BEST_SOUND:
