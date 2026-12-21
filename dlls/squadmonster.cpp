@@ -596,7 +596,7 @@ bool CSquadMonster::SquadEnemySplit()
 // SquadMemberInRange - determines whether or not squad members
 // or ally monsters are in the chosen location.
 //=========================================================
-bool CSquadMonster::AllyMonsterInRange( const Vector &vecLocation, float flDist )
+bool CSquadMonster::AllyMonsterInRange( const Vector &vecLocation, float flDist, bool checkForMyself )
 {
 	if( InSquad() )
 	{
@@ -605,20 +605,38 @@ bool CSquadMonster::AllyMonsterInRange( const Vector &vecLocation, float flDist 
 		for( int i = 0; i < MAX_SQUAD_MEMBERS; i++ )
 		{
 			CSquadMonster *pSquadMember = pSquadLeader->MySquadMember( i );
-			if( pSquadMember && ( vecLocation - pSquadMember->pev->origin ).IsLength2DLessThanOrEqual(flDist) )
-				return true;
+			if (pSquadMember == this)
+			{
+				if (checkForMyself)
+					return true;
+			}
+			else
+			{
+				if( pSquadMember && ( vecLocation - pSquadMember->pev->origin ).IsLength2DLessThanOrEqual(flDist) )
+					return true;
+			}
 		}
 	}
 	CBaseEntity* pEntity = NULL;
 	while ( (pEntity = UTIL_FindEntityInSphere(pEntity, vecLocation, flDist)) != NULL )
 	{
-		CBaseMonster* monster = pEntity->MyMonsterPointer();
-		if (monster != 0 && FBitSet(monster->pev->flags, FL_MONSTER|FL_CLIENT) && monster->pev->deadflag != DEAD_DEAD && IRelationship(monster) == R_AL)
+		if (pEntity == this)
 		{
-			ALERT(at_aiconsole, "%s: Ally %s at search radius.\n", STRING(pev->classname), STRING(monster->pev->classname));
-			return true;
+			if (checkForMyself)
+			{
+				//ALERT(at_aiconsole, "%s: I'm in search radius (%g).\n", STRING(pev->classname), flDist);
+				return true;
+			}
 		}
-
+		else
+		{
+			CBaseMonster* monster = pEntity->MyMonsterPointer();
+			if (monster != 0 && FBitSet(monster->pev->flags, FL_MONSTER|FL_CLIENT) && monster->pev->deadflag != DEAD_DEAD && IRelationship(monster) == R_AL)
+			{
+				//ALERT(at_aiconsole, "%s: Ally %s at search radius (%g).\n", STRING(pev->classname), STRING(monster->pev->classname), flDist);
+				return true;
+			}
+		}
 	}
 	return false;
 }

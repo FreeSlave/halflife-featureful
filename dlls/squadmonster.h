@@ -108,7 +108,7 @@ public:
 	void SquadPasteEnemyInfo();
 	void SquadCopyEnemyInfo();
 	bool SquadEnemySplit();
-	bool AllyMonsterInRange( const Vector &vecLocation, float flDist );
+	bool AllyMonsterInRange( const Vector &vecLocation, float flDist, bool checkForMyself = true );
 
 	CSquadMonster *MySquadMonsterPointer() override { return this; }
 
