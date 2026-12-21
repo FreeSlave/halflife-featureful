@@ -38,7 +38,8 @@ bookToC: false
 
 ### Attacks
 
-* *Melee Attack 1* - jump.
+* *Melee Attack 1* - jump (not configurable).
+* *Melee Attack 2* - kick attack. Enabled only if the sequence with `ACT_MELEE_ATTACK2` activity has events for [trace hull attacks]({{< ref "entity-templates/#trace_hull_attacks" >}}). If events are missing (which is the case in the default model) the melee attack won't be used. See [entity template examples](#entity-template-examples).
 * *Range Attack 1* - pistol attack.
 * *Range Attack 2* - throw grenade.
 
@@ -117,6 +118,70 @@ Custom [loop drop]({{< ref "entity-templates/#loot_drop" >}}) rules to make fema
     }
 }
 ```
+{{% /tab %}}
+
+{{% tab "Melee attacks" %}}
+The default female assassin model in Half-Life has kick attack animations, but these are not used in the game and lack the animation events. Featureful SDK allows to enable melee attack for female assassin but it requires some setup.
+
+First, edit the model:
+
+* Change the activity of `kick` animation from `ACT_MELEE_ATTACK1` to `ACT_MELEE_ATTACK2`.
+* `kickshort` is already `ACT_MELEE_ATTACK2`. You may edit the Activity Weight sequences if you want one of the sequences to have more chance to run than the other.
+* Add animation events for [trace hull attacks]({{< ref "entity-templates/#trace_hull_attacks" >}}) on both `kick` and `kickshort` animations.
+    - The events can be arbitrary positive numbers, just make sure they don't clash with existing [animation events](#animation-events).
+    - The `kick` sequence includes two kicks, so add two events, e.g. event 5 on frame 5 and event 4 on frame 20.
+    - The `kickshort` sequence has one kick: add one event, e.g. event 4 on frame 10.
+
+Now, let's write the entity template for `monster_human_assassin`. In this example we use events 4 and 5, so we configure `"trace_hull_attacks"` for them:
+
+```json
+{
+    "monster_human_assassin": {
+        "check_melee_attack2": {
+            "distance": 70
+        },
+        "trace_hull_attacks": {
+            "4": {
+                "distance": 80,
+                "punchangle": {
+                    "pitch": 5
+                },
+                "knock": {
+                    "forward": 100,
+                    "up": 75
+                },
+                "damage_info": {
+                    "damage": 10,
+                    "type": ["club"]
+                },
+                "hit_soundscript": {
+                    "waves": ["zombie/claw_strike1.wav", "zombie/claw_strike2.wav", "zombie/claw_strike3.wav"],
+                    "channel": "weapon"
+                }
+            },
+            "5": {
+                "distance": 80,
+                "punchangle": {
+                    "pitch": 5,
+                    "roll": -18
+                },
+                "knock": {
+                    "right": -100
+                },
+                "damage_info": {
+                    "damage": 10,
+                    "type": ["club"]
+                },
+                "hit_soundscript": {
+                    "waves": ["zombie/claw_strike1.wav", "zombie/claw_strike2.wav", "zombie/claw_strike3.wav"],
+                    "channel": "weapon"
+                }
+            }
+        }
+    }
+}
+```
+
 {{% /tab %}}
 
 {{% /tabs %}}
