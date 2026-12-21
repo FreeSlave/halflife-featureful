@@ -6493,9 +6493,17 @@ void CBasePlayer::GatherAndSendObjectHints()
 		if (!g_PlayerFullyInitialized[ENTINDEX(edict())-1])
 			return;
 
-		const Vector vecMins = pEntity->pev->absmin - pEntity->pev->origin;
-		const Vector vecMaxs = pEntity->pev->absmax - pEntity->pev->origin;
-		const Vector vecSize = vecMaxs - vecMins;
+		Vector vecSize;
+		if (pEntity->IsBrushModel())
+		{
+			vecSize = pEntity->pev->size;
+		}
+		else
+		{
+			const Vector vecMins = pEntity->pev->absmin - pEntity->pev->origin;
+			const Vector vecMaxs = pEntity->pev->absmax - pEntity->pev->origin;
+			vecSize = vecMaxs - vecMins;
+		}
 
 		MESSAGE_BEGIN(MSG_ONE, gmsgObjectHint, nullptr, pev);
 			WRITE_BYTE(flags);
