@@ -629,10 +629,12 @@
 	]
 ]
 
-@BaseClass base(MonsterExtraBase, Scalable, Classification, BloodColor, FielfOfView, FreeRoaming, ActiveAfterAlert, SizeForGrapple, PrisonerTo, MonsterSoundMask, MonsterGibPolicy) = MonsterExtra
+@BaseClass = MonsterDisplayName
 [
 	displayname(string) : "In-game Name" : : "Name to display when player is looking at the monster if mp_allowmonsterinfo or sp_allowmonsterinfo is enabled"
 ]
+
+@BaseClass base(MonsterExtraBase, Scalable, Classification, BloodColor, FielfOfView, FreeRoaming, ActiveAfterAlert, SizeForGrapple, PrisonerTo, MonsterSoundMask, MonsterGibPolicy, MonsterDisplayName) = MonsterExtra []
 
 @BaseClass base(MonsterBase, EntityTemplate, MonsterExtra) flags(Angle) color(0 200 200) = Monster
 [
@@ -5021,7 +5023,7 @@
 	]
 ]
 @PointClass base(Monster, FollowingMonster, Sequence) size(-32 -32 0, 32 32 64) studio("models/babygarg.mdl") = monster_babygarg : "Baby Gargantua" []
-@PointClass base(Targetname, RenderFields, EntityTemplate, BloodColor, SizeForGrapple, MonsterExtraBase) size(-16 -16 -36, 16 16 0) studio("models/barnacle.mdl") = monster_barnacle : "Barnacle Monster"
+@PointClass base(Targetname, RenderFields, EntityTemplate, Classification, BloodColor, SizeForGrapple, MonsterExtraBase, MonsterDisplayName, Scalable) size(-16 -16 -36, 16 16 0) studio("models/barnacle.mdl") = monster_barnacle : "Barnacle Monster"
 [
 	model(studio) : "Custom Model"
 	sequence(Choices) : "Animation Sequence (editor)" : 0 =
