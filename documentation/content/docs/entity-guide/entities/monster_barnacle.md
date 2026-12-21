@@ -11,6 +11,7 @@ bookToC: false
 
 * Barnacles won't grab monsters in Non-interruptible scripts.
 * Can be correctly spawned via [monstermaker]({{< ref monstermaker >}}) (barnacle notifies the monstermaker about its death).
+* `Death`, `Take Damage` and `50% Health Remaining` trigger conditions now work for barnacle.
 
 ### Skill variables
 

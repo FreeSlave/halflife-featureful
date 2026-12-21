@@ -66,6 +66,7 @@ public:
 	bool IsAttackingCloakWise() override;
 	KilledResult Killed( entvars_t *pevInflictor, entvars_t *pevAttacker, int iGib ) override;
 	DamageInfo DefaultTransformDamageInfo(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& inputDamageInfo) override;
+	TakeDamageResult TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo) override;
 	void PainSound() override;
 	int Save( CSave &save ) override;
 	int Restore( CRestore &restore ) override;
@@ -221,6 +222,17 @@ DamageInfo CBarnacle::DefaultTransformDamageInfo(entvars_t *pevInflictor, entvar
 	return damageInfo;
 }
 
+TakeDamageResult CBarnacle::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& inputDamageInfo )
+{
+	float prevHealth = pev->health;
+	TakeDamageResult takeDamageResult = CBaseMonster::TakeDamage(pevInflictor, pevAttacker, inputDamageInfo);
+
+	if (pev->health < prevHealth)
+		m_bForceTakeDamageTriggerCondition = true;
+
+	return takeDamageResult;
+}
+
 void CBarnacle::PainSound()
 {
 	EmitSoundScript(painSoundScript);
@@ -234,6 +246,7 @@ void CBarnacle::BarnacleThink()
 	CBaseMonster *pVictim;
 	float flLength;
 	pev->nextthink = gpGlobals->time + 0.1f;
+	FCheckAITrigger();
 	GlowShellUpdate();
 	HandlePassiveRegeneration();
 	HandlePowerShieldRecharge();
@@ -462,6 +475,7 @@ KilledResult CBarnacle::Killed(entvars_t *pevInflictor, entvars_t *pevAttacker, 
 void CBarnacle::WaitTillDead()
 {
 	pev->nextthink = gpGlobals->time + 0.1f;
+	FCheckAITrigger();
 	GlowShellUpdate();
 	HandleCloaking();
 
