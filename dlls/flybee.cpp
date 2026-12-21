@@ -357,6 +357,7 @@ void CFlybee::Spawn()
 	pev->view_ofs		= Vector ( 0, 0, 16 );
 	SetMyFieldOfView(VIEW_FIELD_WIDE);
 	m_MonsterState		= MONSTERSTATE_NONE;
+	SetBits(pev->flags, FL_FLY);
 	SetFlyingSpeed( FLYBEE_SPEED );
 	SetFlyingMomentum( 2.5f );
 
@@ -1036,7 +1037,7 @@ void CFlybee::MonsterThink()
 {
 	CFlyingMonster::MonsterThink();
 
-	if ( pev->deadflag == DEAD_NO && m_MonsterState != MONSTERSTATE_SCRIPT )
+	if ( pev->deadflag == DEAD_NO && m_IdealMonsterState != MONSTERSTATE_SCRIPT && m_IdealMonsterState != MONSTERSTATE_PRONE )
 	{
 		Swim();
 	}

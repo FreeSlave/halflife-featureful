@@ -405,7 +405,11 @@ void CBaseMonster::BarnacleVictimReleased()
 	m_IdealMonsterState = MONSTERSTATE_IDLE;
 
 	pev->velocity = g_vecZero;
-	pev->movetype = MOVETYPE_STEP;
+
+	if (FBitSet(pev->flags, FL_SWIM|FL_FLY))
+		pev->movetype = MOVETYPE_FLY;
+	else
+		pev->movetype = MOVETYPE_STEP;
 
 	ClearBits(pev->flags, FL_ONGROUND);
 }

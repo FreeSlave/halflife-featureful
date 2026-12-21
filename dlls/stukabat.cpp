@@ -702,6 +702,9 @@ void CStukabat::MonsterThink()
 	if ( HasMemory( bits_MEMORY_KILLED ) )
 		return;
 
+	if (m_IdealMonsterState == MONSTERSTATE_PRONE)
+		return;
+
 	Vector direction = ( NextLocationInRoute() - pev->origin ).Normalize();
 
 	if ( m_flightSpeed <= 0 )

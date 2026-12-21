@@ -891,7 +891,7 @@ void CIchthyosaur::MonsterThink()
 
 	if( pev->deadflag == DEAD_NO )
 	{
-		if( m_MonsterState != MONSTERSTATE_SCRIPT )
+		if( m_IdealMonsterState != MONSTERSTATE_SCRIPT && m_IdealMonsterState != MONSTERSTATE_PRONE )
 		{
 			Swim();
 
