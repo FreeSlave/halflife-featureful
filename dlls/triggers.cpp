@@ -4687,6 +4687,8 @@ int CTriggerCamera::GetCurrentPlayerCount()
 
 void CTriggerCamera::TurnOff()
 {
+	SetThink(nullptr);
+
 	TurnOffForAllPlayers();
 
 	pev->avelocity = g_vecZero;
