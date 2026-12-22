@@ -227,7 +227,9 @@ void FireTargets(const char *targetName, CBaseEntity *pActivator, CBaseEntity *p
 
 	const char* useTypeString = UseTypeToString(useType);
 	const char* callerClassname = pCaller ? STRING(pCaller->pev->classname) : "";
+	const char* callerTargetname = pCaller ? STRING(pCaller->pev->targetname) : "";
 	const char* activatorClassname = pActivator ? STRING(pActivator->pev->classname) : "";
+	const char* activatorTargetname = pActivator ? STRING(pActivator->pev->targetname) : "";
 
 	bool fired = false;
 	for( ; ; )
@@ -239,9 +241,19 @@ void FireTargets(const char *targetName, CBaseEntity *pActivator, CBaseEntity *p
 		if( pTarget && !( pTarget->pev->flags & FL_KILLME ) && (!FilterEntities || FilterEntities(pTarget, pActivator, pCaller, useType, value)))	// Don't use dying ents
 		{
 			if (useType == USE_SET)
-				ALERT(at_aiconsole, "Firing: %s (%s, %s, value is %g, called by '%s', activated by '%s')\n", STRING(pTarget->pev->classname), targetName, useTypeString, value, callerClassname, activatorClassname);
+				ALERT(at_aiconsole, "Firing: %s (%s, %s, value is %g, called by '%s' (%s), activated by '%s' (%s), time: %g)\n",
+					  STRING(pTarget->pev->classname), targetName,
+					  useTypeString, value,
+					  callerClassname, callerTargetname,
+					  activatorClassname, activatorTargetname,
+					  gpGlobals->time);
 			else
-				ALERT(at_aiconsole, "Firing: %s (%s, %s, called by '%s', activated by '%s')\n", STRING(pTarget->pev->classname), targetName, useTypeString, callerClassname, activatorClassname);
+				ALERT(at_aiconsole, "Firing: %s (%s, %s, called by '%s' (%s), activated by '%s' (%s), time: %g)\n",
+					  STRING(pTarget->pev->classname), targetName,
+					  useTypeString,
+					  callerClassname, callerTargetname,
+					  activatorClassname, activatorTargetname,
+					  gpGlobals->time);
 			fired = true;
 			pTarget->Use( pActivator, pCaller, useType, value );
 		}
@@ -249,9 +261,19 @@ void FireTargets(const char *targetName, CBaseEntity *pActivator, CBaseEntity *p
 	if (!fired)
 	{
 		if (useType == USE_SET)
-			ALERT(at_aiconsole, "Missing fire: (%s, %s, value is %g, caller is '%s', activator is '%s')\n", targetName, useTypeString, value, callerClassname, activatorClassname);
+			ALERT(at_aiconsole, "Missing fire: (%s, %s, value is %g, caller is '%s' (%s), activator is '%s' (%s), time: %g)\n",
+				  targetName,
+				  useTypeString, value,
+				  callerClassname, callerTargetname,
+				  activatorClassname, activatorTargetname,
+				  gpGlobals->time);
 		else
-			ALERT(at_aiconsole, "Missing fire: (%s, %s, caller is '%s', activator is '%s')\n", targetName, useTypeString, callerClassname, activatorClassname);
+			ALERT(at_aiconsole, "Missing fire: (%s, %s, caller is '%s' (%s), activator is '%s' (%s), time: %g)\n",
+				  targetName,
+				  useTypeString,
+				  callerClassname, callerTargetname,
+				  activatorClassname, activatorTargetname,
+				  gpGlobals->time);
 	}
 }
 
