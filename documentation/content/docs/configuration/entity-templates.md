@@ -214,7 +214,7 @@ Each array item can have the following properties:
 * `"count"` - the number of gibs to spawn. Non-negative integer or range. Default value is 1.
 * `"visual"` - the custom visual to apply to the gib. This allows to set a model different from the main monster gib model, or to set custom render parameters. The omitted properties are taken from the monster's `"gib_visual"` and default gib model for the monster.
 * `"min_body"` - minimum gib submodel. The default value is 0.
-* `"max_body"` - maximim gib submodel. If not set, it depends on the number of submodels in the model. The submodel will be randomized in range `[min_body, max_body]` for each spawned gib in this disposition.
+* `"max_body"` - maximum gib submodel. If not set, it depends on the number of submodels in the model. The submodel will be randomized in range `[min_body, max_body]` for each spawned gib in this disposition.
 * `"body"` - an alternative to `"min_body"` and `"max_body"`. Just one integer number to define the required submodel.
 * `"position"` - where to spawn gibs. Possible values:
     - `"box"` - somewhere in the monster's bounding volume. This is the default.
@@ -298,7 +298,7 @@ Default relationship classification for the monsters belonging to this template.
 * `"Alien Military"` - alien slaves, alien grunts and alien controllers.
 * `"Alien Passive"` - ignore everyone, but get attacked by humans.
 * `"Alien Monster"` - houndeyes, ichtyosaurus, zombies.
-* `"Alien Prey"` - headrabs.
+* `"Alien Prey"` - headcrabs.
 * `"Alien Predator"` - bullsquids. Attack each other and hunt alien preys.
 * `"Player Ally"` - ally security guards and monsters who are enemies by default but set to have a reversed relationship.
 * `"Race X Predator"` - pitdrones. Attack alien predators and alien preys.
@@ -575,7 +575,7 @@ The object consisting of the entries where the key is a path to the original sou
 
 ### precached_sounds
 
-An array of additionally sounds to precache (so they can be played in game). This is useful when the model has some sound events and the entity implementation doesn't acknowledge these sounds. For example, the gonome model from Opposing Force refers to **gonome/gonome_step1.wav** and **gonome/gonome_step2.wav** in the running animations. These sounds do not exist in the game, but even if you put sounds with such names in the game resources it won't work, because they're not being precahed by the game-code. The `precached_sounds` allows to specifiy the extra sounds to precache for an entity.
+An array of additionally sounds to precache (so they can be played in game). This is useful when the model has some sound events and the entity implementation doesn't acknowledge these sounds. For example, the gonome model from Opposing Force refers to **gonome/gonome_step1.wav** and **gonome/gonome_step2.wav** in the running animations. These sounds do not exist in the game, but even if you put sounds with such names in the game resources it won't work, because they're not being precached by the game-code. The `precached_sounds` allows to specify the extra sounds to precache for an entity.
 
 ```json
 {
@@ -958,7 +958,7 @@ Properties:
 * `"max_jump_height"` - how far the monster can jump. Default value is 120.
 * `"animation_event"` - the animation event that actually launches the monster into the leap attack. Headcrabs, babycrabs and shockroaches set it to 2 by default. The panthereyes use other means to determine the start of the jump (see below). The animation event must be the part of the sequence used to perform a jump. The event mustn't be used by other sequences.
 * `"start_frame_fraction"` - a fraction of animation where to actually start the jump. This must be the value between 0 and 1. This is an alternative to `"animation_event"` (these properties can't be defined together), for cases when editing the model events is not an option. E.g. the [panthereye]({{< ref monster_panthereye >}}) sets it to 0.47 by default.
-* `"set_touch_early"` - a boolen: whether the touch function is set at the start of the attack animation, rather than at the moment of actual jump start. This is rather technical and you probably don't need to worry about this option. This is `true` for headcrabs, babycrabs and shockroaches, and `false` for panthereyes.
+* `"set_touch_early"` - a boolean: whether the touch function is set at the start of the attack animation, rather than at the moment of actual jump start. This is rather technical and you probably don't need to worry about this option. This is `true` for headcrabs, babycrabs and shockroaches, and `false` for panthereyes.
 * `"allow_hit_on_ground"` - a boolean: whether the leap attach still can do damage when the monster is already on ground. This is rather technical and you probably don't need to worry about this options. This is `false` for headcrabs, babycrabs and shockroaches, and `true` for panthereyes.
 * `"jump_combat_volume"` - the volume (radius) of the AI combat sound produced when monster starts its jump. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
 * `"hit_combat_volume"` - the volume (radius) of the AI combat sound produced when monster hits something with a leap attack. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
@@ -1134,9 +1134,9 @@ You can omit the modifier completely if you want just to play `effects`.
 
 An object that allows to add some visual effects at the hit location when conditions are met. It has following properties:
 
-* `"ricochet"` - an object decribing the ricochet effect (ricochet sprite and streaks). Example: shooting at the Barney's helmet.
+* `"ricochet"` - an object describing the ricochet effect (ricochet sprite and streaks). Example: shooting at the Barney's helmet.
     - `"certain_on_new_frame"` - whether the ricochet has 100% chance of playing if entity was hit for the first time on the current frame. This is `true` by default.
-    - `"chance"` - chance of playing ricochet effect, in range `[0.0, 1.0]` where 0.0 means zero chance of playing, 1.0 means 100% chance (and 0.5 means 50% chance). If `certain_on_new_frame` set to `true` and entity wasn't yet hit on the current frame the chance is ignored (i.e. the ricochet always plays). If it was already hit on the current frame or `certain_on_new_frame` set to `false`, the ricochet is playing randomdly depending on the chance. Default chance is `0.0`.
+    - `"chance"` - chance of playing ricochet effect, in range `[0.0, 1.0]` where 0.0 means zero chance of playing, 1.0 means 100% chance (and 0.5 means 50% chance). If `certain_on_new_frame` set to `true` and entity wasn't yet hit on the current frame the chance is ignored (i.e. the ricochet always plays). If it was already hit on the current frame or `certain_on_new_frame` set to `false`, the ricochet is playing randomly depending on the chance. Default chance is `0.0`.
     - `"scale"` - scale of ricochet sprite. Can be [range]({{< ref "JSON/#range" >}}). The default scale is `1.0`.
     - All properties are optional. You can define an empty object to get the effect.
 * `"tracer"` - an object describing the tracer effect (single tracer line) that is displayed at the direction opposite to the direction of attack. Example: shooting at the alien grunt's armor.
@@ -1209,8 +1209,8 @@ This uses the array form of `"children"` property, introducing another sub-prope
 In this example:
 
 * The classname is not explicitly set, so the Osprey uses the default one (`monster_human_grunt` or `monster_human_grunt_ally` depending on its properties).
-* It sets 50% chance of spawning the human grunt with 9mmAR and handgrenade. (`weapons` value 3).
-* It sets 25% chance of spawning the human grunt with shotgun and handgrendes (`weapons` value 10).
+* It sets 50% chance of spawning the human grunt with 9mmAR and handgrenades (`weapons` value 3).
+* It sets 25% chance of spawning the human grunt with shotgun and handgrenades (`weapons` value 10).
 * It sets 25% chance of spawning the human grunt with 9mmAR and AR grenades (`weapons` value 5).
 
 The following example demonstrates how the monster can spawn mixed children, i.e. children of different classnames:
@@ -1839,7 +1839,7 @@ Passive regeneration is supported by all regular monsters, barnacles, turrets, a
 Properties:
 
 * `"delay_after_hurt"` - delay (in seconds) before the entity starts passive regeneration after being hurt. Default value is 5. Setting to 0 will make monster regenerate right away after getting damage.
-* `"health_per_update"` - amount of health to restore per regeneration 'tick'. Default value is 0. Set the value to enable passibe regeneration.
+* `"health_per_update"` - amount of health to restore per regeneration 'tick'. Default value is 0. Set the value to enable passive regeneration.
 * `"interval"` - interval (in seconds) between regeneration 'ticks' (updates).
 * `"health_fraction_limit"` - the fraction of maximum health the entity will regenerate up to. E.g. set to 0.8 to allow passive regeneration to restore only up to 80% of entity's health. Default value is 1 (i.e. restore up to 100%).
 * `"resource_type"` - the resource type to use to restore health. Once the resource is used up, the entity won't be able to regenerate. If not set (default) the resource is not used (like if it was infinite). Possible values:

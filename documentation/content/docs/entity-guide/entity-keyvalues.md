@@ -134,7 +134,7 @@ If `<targetname>` is `!cross` then it will report the key-value of the entity un
 |32|FL_MONSTER|Entity is a monster.|
 |64|FL_GODMODE|Player is invincible.|
 |128|FL_NOTARGET|Entity won't be attacked by enemies.|
-|256|FL_SKIPLOCALHOST|Don't tell clients abouts this entity; they're predicting this entity by themselves.|
+|256|FL_SKIPLOCALHOST|Don't tell clients about this entity; they're predicting this entity by themselves.|
 |512|FL_ONGROUND|Entity is on the ground.|
 |1024|FL_PARTIALGROUND|At least one of the 4 corners of this entity's hull does not touch the ground.|
 |2048|FL_WATERJUMP|Player jumping out of water.|
@@ -142,7 +142,7 @@ If `<targetname>` is `!cross` then it will report the key-value of the entity un
 |8192|FL_FAKECLIENT|Fake client, simulated server side; don't send network messages to them. (Used for bots)|
 |16384|FL_DUCKING|Player is fully crouching.|
 |32768|FL_FLOAT|Entity can float on water (e.g. [func_pushable]({{< ref func_pushable >}}))|
-|8388608|FL_MONSTERCLIP|Entity collides with other entiies with the same flag: `func_monsterclip` and monsters with `Monsterclip` spawnflag.|
+|8388608|FL_MONSTERCLIP|Entity collides with other entities with the same flag: `func_monsterclip` and monsters with `Monsterclip` spawnflag.|
 
 ## List of "deadflag" states
 
@@ -202,7 +202,7 @@ If `<targetname>` is `!cross` then it will report the key-value of the entity un
 
 |Flag value|Flag name|Description|
 |--------|--------|--------|
-|1|EF_BRIGHTFIELD|Swirling cloud of yellow particles. (Used when a monster is stuck in wall to receice the level designer's attention)|
+|1|EF_BRIGHTFIELD|Swirling cloud of yellow particles. (Used when a monster is stuck in wall to receive the level designer's attention)|
 |2|EF_MUZZLEFLASH|Single frame ELIGHT on entity attachment 0.|
 |4|EF_BRIGHTLIGHT|Dynamic light centered at entity origin.|
 |8|EF_DIMLIGHT|Player's flashlight.|

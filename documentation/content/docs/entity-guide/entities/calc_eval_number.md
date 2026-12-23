@@ -11,7 +11,7 @@ The `calc_eval_number` entity can be used as one of operands for another `calc_e
 
 ### Parameters
 
-Most parameters are self-descriptive and desribed in fgd.
+Most parameters are self-descriptive and described in fgd.
 
 * `First Operand [LR]` - first (left) operand. Can be another entity (including another `calc_eval_number`) or a literal value.
 * `Second Operand [LR]` - second (right) operand. Can be another entity (including another `calc_eval_number`) or a literal value.

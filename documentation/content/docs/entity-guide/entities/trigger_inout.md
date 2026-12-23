@@ -6,7 +6,7 @@ entityCategory: solid
 
 # ![](/images/spirit.png) trigger_inout
 
-Track the entities entering and leaving the designated area, and trigger targets accodingly.
+Track the entities entering and leaving the designated area, and trigger targets accordingly.
 
 {{% hint warning %}}
 This entity is expected to have a cuboid shape. Otherwise the `Fire on leaving` won't trigger correctly.

@@ -108,7 +108,7 @@ The `step` entry has the following properties:
 Each `walking` and `running` entries can have the following parameters:
 
 * `volume` - the number between 0.0 and 1.0 to define a footstep sound volume. By default it's 0.2 for walking and 0.5 for running.
-* `time` - the delay in milliseconds between foostep sounds. By default it's 400 for walking and 300 for running.
+* `time` - the delay in milliseconds between footstep sounds. By default it's 400 for walking and 300 for running.
 
 If you define a new material type, you can omit both `walking` and `running` entries to rely on default values.
 

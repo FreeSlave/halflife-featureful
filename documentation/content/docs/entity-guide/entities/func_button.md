@@ -20,5 +20,5 @@ entityCategory: solid
 
 ### New spawnflags
 
-* ![](/images/spirit.png) `Direct use only` - require a direct non-occluded view of entity in order to use it (superceded by a new parameter `Player use policy`)
+* ![](/images/spirit.png) `Direct use only` - require a direct non-occluded view of entity in order to use it (superseded by a new parameter `Player use policy`)
 * ![](/images/spirit.png) New flag `Player Can't Use` to disallow player use (button still can be called via other entities). Note: if you just want a brush with a switchable texture use [func_wall]({{< ref func_wall >}}).

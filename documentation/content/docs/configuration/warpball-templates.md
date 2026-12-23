@@ -253,6 +253,6 @@ Example:
 }
 ```
 
-The template "xen_big" copies all parameters from "xen" tempalte and overrides the scale of the sprites, the attenuation of the sounds, the beam radius and also adds a shake effect.
+The template "xen_big" copies all parameters from "xen" template and overrides the scale of the sprites, the attenuation of the sounds, the beam radius and also adds a shake effect.
 
 Use `inherits` property to specify another template as a base.

@@ -1,5 +1,5 @@
 ---
-title: "Messsage boxes"
+title: "Message boxes"
 bookToC: false
 ---
 

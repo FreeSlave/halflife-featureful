@@ -35,7 +35,7 @@ A, by default, toggleable entity, which, while activated, will compare a value o
 
 ## Spawnflags
 
-* `Start Off` - the `trigger_condition` starts off and has to be triggered on manually in order to work. This makes sense only for contant mode (i.e. `Cyclic` spawnflag is not set).
+* `Start Off` - the `trigger_condition` starts off and has to be triggered on manually in order to work. This makes sense only for constant mode (i.e. `Cyclic` spawnflag is not set).
 * `Don't use X (R)` - treat the first component of both vectors as equal.
 * `Don't use Y (G)` - treat the second component of both vectors as equal.
 * `Don't use Z (B)` - treat the third component of both vectors as equal.

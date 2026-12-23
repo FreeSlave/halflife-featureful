@@ -111,7 +111,7 @@ The `displaysoundlist` allows to report changes in the AI sound list. This cvar 
 In Featureful SDK its behavior has changed:
 
 * Changing the `displaysoundlist` value doesn't require the level restart: the reporting starts or stops right away.
-* When `displaysoundlist` is set to 1 it reports the number of active sounds in the console every 0.3 seconds but only if the number of sounds has been changed inbetween (in Half-Life it has been reported unconditionally). This also reports insertions and expirations of sounds.
+* When `displaysoundlist` is set to 1 it reports the number of active sounds in the console every 0.3 seconds but only if the number of sounds has been changed in between (in Half-Life it has been reported unconditionally). This also reports insertions and expirations of sounds.
 * When `displaysoundlist` is set to 2 it does the same as above and additionally visualizes the sound locations with temporary beams. The beam color denotes the sound type: red means danger, orange means combat and pink means carcass/meat. The width and height of the beam show relative sound volume.
 
 To get the monster's soundmask (the list of sound type the monster regard) in-game use the `impulse 103` or `report_ai_state` commands: it will be printed along with other information.

@@ -8,7 +8,7 @@ Featureful SDK provides a set of predefined ammo types. Internally the ammo type
 
 ## The list of ammo types
 
-| Ammo name     | Default max ammo | [Ammo entitiy]({{< ref ammo-entities >}})     | Weapons using this ammo by default |
+| Ammo name     | Default max ammo | [Ammo entity]({{< ref ammo-entities >}})     | Weapons using this ammo by default |
 | :--------     | :-------           | :-------         | :------- |
 | `buckshot`    | 125                | `ammo_buckshot`  | [weapon_shotgun]({{< ref weapon_shotgun >}}) |
 | `9mm`         | 250                | `ammo_9mmclip`, `ammo_9mmAR`, `ammo_9mmbox` | [weapon_9mmhandgun]({{< ref weapon_9mmhandgun >}}), [weapon_9mmAR]({{< ref weapon_9mmAR >}}) |

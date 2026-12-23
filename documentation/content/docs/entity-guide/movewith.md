@@ -12,5 +12,5 @@ Featureful SDK has a parenting system that allows to attach one entity to anothe
 * In cases where `Move with` is not enough the [motion_manager]({{< ref motion_manager >}}) can be used instead.
 
 {{% hint info %}}
-Striclty speaking this is not the same as Movewith from Spirit of Half-Life - the implementation is different so don't expect it to work exactly like Spirit's version.
+Strictly speaking this is not the same as Movewith from Spirit of Half-Life - the implementation is different so don't expect it to work exactly like Spirit's version.
 {{% /hint %}}

@@ -5,7 +5,7 @@ bookToC: false
 
 # ![](/images/opfor.png) monster_penguin
 
-Similar to [snark]({{< ref monster_snark >}}) but has a different model and detonates like a grenade. This weapon was added in Opposing Force CTF update and wasn't used in singlepalyer.
+Similar to [snark]({{< ref monster_snark >}}) but has a different model and detonates like a grenade. This weapon was added in Opposing Force CTF update and wasn't used in singleplayer.
 
 ### Skill variables
 

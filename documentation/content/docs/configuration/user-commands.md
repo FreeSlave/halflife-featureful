@@ -12,7 +12,7 @@ bookToC: false
 * `dropammo` - drop ammo entity for the current weapon. This might be useful in multiplayer, e.g. in co-op if you want to share your ammo with ally player. Whether this command is allowed depends on the `mp_allowdropammo` and `sp_allowdropammo` [cvars]({{< ref "cvars/#weapons" >}}). The drop itself depends on the [dropammo]({{< ref "weapon-templates/#dropammo" >}}) of the weapon template.
 * `dropammo2` - same as `dropammo`, but for secondary ammo (e.g. AR grenades from MP5).
 
-These commands can be bound to selected keys via the `bind` console command. To add these commands to the keyboard options inteface, insert the following lines somewhere in your **gfx/shell/kb_act.lst** file:
+These commands can be bound to selected keys via the `bind` console command. To add these commands to the keyboard options interface, insert the following lines somewhere in your **gfx/shell/kb_act.lst** file:
 
 ```
 "nightvision" "#Nightvision"

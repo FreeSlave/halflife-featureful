@@ -14,7 +14,7 @@ bookToC: false
     - Revival of another ally vortigaunt (spends energy equal to the maximum health of the revived vortigaunt).
     - Healing an ally vortigaunt (energy converts to health).
     - Sending an armor charge to the ally player (spends energy equal to the amount of armor the charge token provides).
-* Performing any of these abilities requires a vortigaunt to have higherr than 0 energy. The energy can go negative if performing an ability spends more energy than the vortigaunt currently has. In order to use the abilities again the vortigaunt must gain the positive value.
+* Performing any of these abilities requires a vortigaunt to have higher than 0 energy. The energy can go negative if performing an ability spends more energy than the vortigaunt currently has. In order to use the abilities again the vortigaunt must gain the positive value.
 * The amount of energy the vortigaunt gets from zap attack depends on the amount of damage it dealt. So, if enemy is protected from shock attacks, damaging it will give less energy.
 * The vortigaunt with `Squad Leader` spawnflag (even if he's not in the squad) has an initial pool of free energy on spawn. He also spends less energy comparing to other vortigaunts.
 * ![](/images/svencoop.png) Can revive fallen ally alien slaves using an excess energy (if **sk_islave_revival** is higher than 0). Unlike Sven Co-op implementation it does not halve the maximum vortigaunt health. Instead each vortigaunt can be revived only once.
@@ -128,7 +128,7 @@ Shared visuals:
 * `1` - trace hull attack with an arm. Deals **sk_islave_dmg_claw** damage. Plays **Vortigaunt.AttackHit** or **Vortigaunt.AttackMiss** soundscripts.
 * `2` - trace hull attack. Deals **sk_islave_dmg_clawrake** damage. Plays **Vortigaunt.AttackHit** or **Vortigaunt.AttackMiss** soundscripts. Not used in the standard model.
 * `3` - create arm beam with **Vortigaunt.PowerupBeam** or **Vortigaunt.RevivalBeam** visual on both arms and dynamic light with **Vortigaunt.PowerupLight** visual in front of the monster. Plays **Vortigaunt.ZapPowerup** soundscript.
-* `4` - perform the beam attack hit from two arms (deals **sk_islave_dmg_zap** damage per beam) with **Vortigaunt.ZapBeam** visuals or peform a coil attack with **Vortigaunt.CoilBeam** visual. Plays **Vortigaunt.Electro** soundscript.
+* `4` - perform the beam attack hit from two arms (deals **sk_islave_dmg_zap** damage per beam) with **Vortigaunt.ZapBeam** visuals or perform a coil attack with **Vortigaunt.CoilBeam** visual. Plays **Vortigaunt.Electro** soundscript.
 * `5` - clear zap beams.
 
 ### Entity template examples

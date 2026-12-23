@@ -58,7 +58,7 @@ The particle effect used when the stukabat spits a bomb is currently not configu
 ### Attacks
 
 * *Range Attack 1* - bomb.
-* *Raneg Attack 2* - melee.
+* *Range Attack 2* - melee.
 
 ### Animation events
 

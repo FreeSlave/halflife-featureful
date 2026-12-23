@@ -13,7 +13,7 @@ The snowflake default sprite is **sprites/effects/snowflake.spr**.
 
 
 {{% hint info %}}
-Snow and rain can be used together to create mixtured precipitation effect.
+Snow and rain can be used together to create mixed precipitation effect.
 {{% /hint %}}
 
 {{% hint info %}}

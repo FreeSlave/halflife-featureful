@@ -18,4 +18,4 @@ entityCategory: pickup
 
 ### Soundscripts
 
-* **HealhtKit.Pickup** - healthkit is getting picked up.
+* **HealthKit.Pickup** - healthkit is getting picked up.

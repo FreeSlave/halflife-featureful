@@ -9,7 +9,7 @@ Baby version of [monster_alien_voltigore]({{< ref monster_alien_voltigore >}}). 
 
 ### Skill variables
 
-* **sk_babyvoltigore_health** - monster's healh.
+* **sk_babyvoltigore_health** - monster's health.
 * **sk_babyvoltigore_dmg_punch** - melee damage.
 
 ### Default classification

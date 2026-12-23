@@ -41,7 +41,7 @@ If there's anything related to what you're using in your mod - adjust accordingl
 If new release includes new config examples - they're included only in the full sample mod, but not in the dev-only package.
 {{% /hint %}}
 
-The new release having new configurable features or new configuraion files doesn't require you to merge changes into your featureful files or copy new configs. The game library provides default values for all features, and all configs are optional. In fact, the mod technically can run without **features/** directory at all.
+A new release that introduces configurable features or configuration files doesn't require you to merge changes into your existing Featureful SDK files or copy new configuration files. The game library provides default values for all features, and all configs are optional. In fact, the mod technically can run without **features/** directory at all.
 
 ## Notes
 

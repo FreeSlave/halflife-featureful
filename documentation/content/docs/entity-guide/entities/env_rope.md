@@ -25,4 +25,4 @@ See also: [env_electrified_wire]({{< ref env_electrified_wire >}})
 
 ### Bugfixes
 
-* In Opposing Force player could stuck in brush geometry while on rope. Featureful SDK has additional checks to prevent stucking in the walls.
+* In Opposing Force player could stuck in brush geometry while on rope. Featureful SDK has additional checks to prevent getting stuck in the walls.

@@ -39,7 +39,7 @@ With right parameters this entity can replicate the [gibshooter]({{< ref gibshoo
 * ![](/images/spirit.png) `Framerate (shot)` - sprite framerate. Only for *shots*. Set to 10 or other value for animated sprites.
 * ![](/images/spirit.png) `Bounce friction (shot)` - friction when the projectile touches the ground. Only for *shots*.
 * ![](/images/spirit.png) `Fire on collision (shot) (locus = shot)` - a target to fire on collision, with *shot* acting as an activator.
-* ![](/images/spirit.png) `Fire on collision (shot) (locus = wall)` - a targer to fire on collision, with the collided entity acting as an activator.
+* ![](/images/spirit.png) `Fire on collision (shot) (locus = wall)` - a target to fire on collision, with the collided entity acting as an activator.
 * ![](/images/spirit.png) `Shot size (X Y Z)` - the *shot* size. Must be 3 positive numbers.
 
 ### New spawnflags

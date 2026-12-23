@@ -60,7 +60,7 @@ Wall impact particles spawn when the bullet-based weapon hits the world geometry
 
 ## Gunsmoke
 
-Gunsmoke is a cloud of dust that some weapons spawn upon firing on one of the viewmodel's attachmenets (usually the end of barrel). Whether the weapon is able to produce gunsmoke is controlled by [gunsmoke]({{< ref "weapon-templates/#gunsmoke" >}}) in weapon templates.
+Gunsmoke is a cloud of dust that some weapons spawn upon firing on one of the viewmodel's attachments (usually the end of barrel). Whether the weapon is able to produce gunsmoke is controlled by [gunsmoke]({{< ref "weapon-templates/#gunsmoke" >}}) in weapon templates.
 
 * Gunsmoke is not enabled by default. The user can enable gunsmoke by setting the `cl_gunsmoke` cvar to 1. See [Advanced settings]({{< ref "shipping-your-mod/#advanced-settings" >}}) for exposing the cvar to the settings UI.
 * To enable gunsmoke in the mod by default set the `gunsmoke.enabled_by_default` feature to `true` in **features/featureful_client.cfg**

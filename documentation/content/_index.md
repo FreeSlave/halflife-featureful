@@ -54,9 +54,9 @@ Half-Life Featureful is not just SDK in vacuum. It's a result of working on the 
 * [Half-Life: Military Duty - Operation Firestorm](https://www.moddb.com/mods/military-duty)
 * [X - Conundrum](https://www.moddb.com/mods/x-conundrum) - demo available (the mod branched off to utilize its own gamecode).
 * [Retrograde](https://www.moddb.com/mods/retrograde) (the mod branched off to utilize its own gamecode)
-* [Half-Life: The Shotgun Manifesto](https://www.moddb.com/mods/half-life-the-shotgun-manifesto) - demo avaialble.
+* [Half-Life: The Shotgun Manifesto](https://www.moddb.com/mods/half-life-the-shotgun-manifesto) - demo available.
 * [Half-Life: Sleep-Deprived](https://www.moddb.com/mods/half-life-sleep-deprived) (the mod branched off to utilize its own gamecode)
-* [Half-Life: Static Interference](https://www.moddb.com/mods/half-life-static-interference) - demo avaialble.
+* [Half-Life: Static Interference](https://www.moddb.com/mods/half-life-static-interference) - demo available.
 * [Specific impulse](https://www.moddb.com/mods/specific-impulse) - demo available.
 * [ULTRA-FORCE](https://www.moddb.com/mods/ultra-force) - demo available.
 * [Waterline](https://www.moddb.com/mods/water-level) - demo available.
@@ -75,7 +75,7 @@ Throughout this wiki we use the following icons to mark if the entity, flag, par
 * ![](/images/czeror.png) - entity or feature from *Condition Zero Deleted Scenes*.
 * ![](/images/tfc.png) - weapon or feature from *Team Fortress Classic*.
 
-Read [compatibility]({{< ref "compatibility" >}}) for more detailed overwiew.
+Read [compatibility]({{< ref "compatibility" >}}) for more detailed overview.
 
 ## FAQ
 

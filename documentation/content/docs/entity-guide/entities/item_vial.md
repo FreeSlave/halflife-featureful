@@ -32,7 +32,7 @@ An additional classname for a configurable item. By default it's basically the s
             "allow_overheal": true
         },
         "soundscripts": {
-            "HealhtKit.Pickup": {
+            "HealthKit.Pickup": {
                 "volume": 0.6
             }
         }

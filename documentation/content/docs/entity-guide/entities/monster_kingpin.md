@@ -24,7 +24,7 @@ Kingpin's behavior is based on one from Sven Co-op (the compatible model is expe
 ### Skill variables
 
 * **sk_kingpin_health** - monster's health.
-* **sk_kingpin_shield** - maximum shiled health.
+* **sk_kingpin_shield** - maximum shield health.
 * **sk_kingpin_shield_reserve** - amount of shield extra resource that's getting converted to the shield health when it regenerates.
 * **sk_kingpin_melee** - melee damage.
 * **sk_kingpin_head** - kingpin specific headshot damage multiplier. This must be in range `(0, sk_monster_head]`, otherwise the **sk_monster_head** is used. Default value is 1.25 (kingpin's head is pretty big, thus the low multiplier)

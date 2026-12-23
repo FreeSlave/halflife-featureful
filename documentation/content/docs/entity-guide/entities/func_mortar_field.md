@@ -27,4 +27,4 @@ entityCategory: solid
 ### Visuals
 
 * **Mortar.Beam** - the beam visual representing the trail effect of the mortar strike (from top to bottom).
-* **Mortar.Circle** - the cicle beam visual representing the shock wave from the impact. The sprite for this visual is not defined by default, thus the wave doesn't appear unless the sprite is defined. The rest of parameters use the values left by Valve in the code that was disabled (they might have been thinking the effect doesn't fit, but you can give it a try).
+* **Mortar.Circle** - the circle beam visual representing the shock wave from the impact. The sprite for this visual is not defined by default, thus the wave doesn't appear unless the sprite is defined. The rest of parameters use the values left by Valve in the code that was disabled (they might have been thinking the effect doesn't fit, but you can give it a try).

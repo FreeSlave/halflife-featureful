@@ -1,5 +1,5 @@
 ---
-title: "Activites"
+title: "Activities"
 ---
 
 # {{% param "title" %}}

@@ -11,7 +11,7 @@ This SDK implements all singleplayer Opposing Force features:
 * The Opposing Force campaign is fully playable (if SDK is configured right).
 * Third-party mods may experience some quirks when running on this SDK due to small differences in entity implementations, but should work for the most part.
 * CTF support is **not** implemented.
-* Client and server are **not** interchangable with ones from Opposing Force.
+* Client and server are **not** interchangeable with ones from Opposing Force.
 
 ## ![](/images/bshift.png) Blue Shift
 
