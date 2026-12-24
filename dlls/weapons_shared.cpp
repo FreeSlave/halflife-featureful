@@ -2534,19 +2534,6 @@ void CConfigurableWeapon::PerformReloadSubstitute()
 	if (PerformCooldown(m_chargingAltFire))
 		return;
 
-#if !CLIENT_DLL
-	if (params.reloadSubstitute.suspendLaser.Get(altMode) && m_pLaser)
-	{
-		const float reloadDuration = params.reloadSubstitute.duration.Get(altMode);
-		const float suspendLaserTime = params.reload.suspendLaserSpotTime.Get(altMode, empty);
-		const float suspendDuration = Q_max(reloadDuration, suspendLaserTime);
-		if (suspendDuration > 0.0f)
-		{
-			m_pLaser->Suspend(suspendDuration);
-		}
-	}
-#endif
-
 	const int anim = params.reloadSubstitute.animIndex.Get(altMode);
 	if (anim >= 0)
 	{
@@ -2557,6 +2544,17 @@ void CConfigurableWeapon::PerformReloadSubstitute()
 		m_ForceSendAnimations = false;
 
 		m_flNextReloadSubstitute = endTime;
+
+#if !CLIENT_DLL
+		if (params.reloadSubstitute.suspendLaser.Get(altMode) && m_pLaser)
+		{
+			const float suspendDuration = params.reloadSubstitute.duration.Get(altMode);
+			if (suspendDuration > 0.0f)
+			{
+				m_pLaser->Suspend(suspendDuration);
+			}
+		}
+#endif
 	}
 }
 
