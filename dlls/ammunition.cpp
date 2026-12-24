@@ -30,20 +30,24 @@ void CBasePlayerAmmo::Spawn()
 		pev->nextthink = gpGlobals->time + 0.1f;
 		SetBits(pev->spawnflags, SF_ITEM_FIX_PHYSICS);
 	}
-	if (itemsPhysicsFix == 3 || itemsPhysicsFix == 4)
+	if (itemsPhysicsFix == 3)
 	{
 		SetBits(pev->spawnflags, SF_ITEM_FIX_PHYSICS);
 	}
 
 	if (FBitSet(pev->spawnflags, SF_ITEM_FIX_PHYSICS))
 	{
-		if (itemsPhysicsFix == 4)
-			UTIL_SetSize( pev, VEC_ITEM_HULL_MIN_FIXED, VEC_ITEM_HULL_MAX_FIXED );
-		else
-			UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+		UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
 	}
 	else
+	{
 		SetMySize();
+		if (itemsPhysicsFix == 4 && CheckStuck())
+		{
+			SetBits(pev->spawnflags, SF_ITEM_FIX_PHYSICS);
+			UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+		}
+	}
 	UTIL_SetOrigin( pev, pev->origin );
 
 	SetTouchAndUse();

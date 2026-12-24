@@ -50,6 +50,8 @@ public:
 	int Restore(CRestore &restore) override;
 	static  TYPEDESCRIPTION m_SaveData[];
 
+	bool CheckStuck();
+
 	string_t m_sMaster;
 };
 

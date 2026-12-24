@@ -449,6 +449,13 @@ bool CPickup::IsUsefulToDisplayHint(CBaseEntity* pPlayer)
 	return false;
 }
 
+bool CPickup::CheckStuck()
+{
+	TraceResult tr;
+	TRACE_MONSTER_HULL(edict(), pev->origin, pev->origin, ignore_monsters, edict(), &tr);
+	return tr.fStartSolid || tr.fAllSolid;
+}
+
 TYPEDESCRIPTION CPickup::m_SaveData[] =
 {
 	DEFINE_FIELD(CPickup, m_sMaster, FIELD_STRING),
@@ -486,7 +493,7 @@ void CItem::Spawn()
 
 		instantDrop = false;
 	}
-	if (itemsPhysicsFix == 3 || itemsPhysicsFix == 4)
+	if (itemsPhysicsFix == 3)
 	{
 		SetBits(pev->spawnflags, SF_ITEM_FIX_PHYSICS);
 	}
@@ -494,13 +501,17 @@ void CItem::Spawn()
 	UTIL_SetOrigin( pev, pev->origin );
 	if (FBitSet(pev->spawnflags, SF_ITEM_FIX_PHYSICS))
 	{
-		if (itemsPhysicsFix == 4)
-			UTIL_SetSize( pev, VEC_ITEM_HULL_MIN_FIXED, VEC_ITEM_HULL_MAX_FIXED );
-		else
-			UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+		UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
 	}
 	else
+	{
 		SetMySize();
+		if (itemsPhysicsFix == 4 && CheckStuck())
+		{
+			SetBits(pev->spawnflags, SF_ITEM_FIX_PHYSICS);
+			UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+		}
+	}
 	SetTouch( &CItem::ItemTouch );
 
 	if (pev->movetype == MOVETYPE_TOSS)
