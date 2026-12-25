@@ -611,6 +611,7 @@ void CCineMonster::PossessEntity()
 		{
 		case SCRIPT_MOVE_NO:
 		case SCRIPT_MOVE_FACE:
+		default:
 			pTarget->m_scriptState = CBaseMonster::SCRIPT_WAIT;
 			break;
 		case SCRIPT_MOVE_WALK:
