@@ -6167,7 +6167,7 @@ void CTriggerMotion::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYP
 			}
 			break;
 		case ANGMOD_ROTATE:
-			if (TryCalcLocus_Velocity( this, pActivator, STRING(m_iszVelocity), vecTemp )) {
+			if (TryCalcLocus_Velocity( this, pActivator, STRING(m_iszAngles), vecTemp )) {
 				vecOld = pTarget->pev->angles;
 				pTarget->pev->angles = pTarget->pev->angles + UTIL_VecToAngles( vecTemp );
 				if (debug)
