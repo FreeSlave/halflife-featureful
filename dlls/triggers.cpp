@@ -7640,7 +7640,7 @@ public:
 	{
 		if (FStringNull(m_entity))
 			return;
-		CBaseEntity* pEntity = UTIL_FindEntityByTargetname(NULL, STRING(m_entity), this);
+		CBaseEntity* pEntity = UTIL_FindEntityByTargetname(NULL, STRING(m_entity), pActivator);
 		if (pEntity)
 		{
 			const bool state = pEntity->IsTriggered(pActivator);
