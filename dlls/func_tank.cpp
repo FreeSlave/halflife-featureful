@@ -831,6 +831,10 @@ void CFuncTank::TrackTarget()
 		UpdateSpot();
 		pev->nextthink = pev->ltime + 0.05f;
 
+		// Keep the current direction if there is nothing to aim at. The pitch is inverted below.
+		angles = pev->angles;
+		angles.x = -angles.x;
+
 		if (m_pSequence->m_iTurn == TSEQ_TURN_ENEMY)
 		{
 			CBaseEntity* pSequenceEnemy = m_hSequenceEnemy;
