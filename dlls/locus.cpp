@@ -551,6 +551,19 @@ bool CCalcPosition::CalcPosition( CBaseEntity *pLocus, Vector* outVector )
 
 //=======================================================
 
+// the same as adding or subtracting the range until the value is inside
+static float WrapToRange(float value, float fMin, float fMax)
+{
+	const float range = fMax - fMin;
+	if (!(range > 0.0f))
+		return fMin;
+	if (value < fMin)
+		value += std::ceil((fMin - value) / range) * range;
+	else if (value > fMax)
+		value -= std::ceil((value - fMax) / range) * range;
+	return Q_max(fMin, Q_min(fMax, value));
+}
+
 static bool ClampToMinMax(CBaseEntity* pLocus, float& fBasis, string_t iszMin, string_t iszMax, int clampPolicy)
 {
 	if (!FStringNull(iszMin))
@@ -577,19 +590,12 @@ static bool ClampToMinMax(CBaseEntity* pLocus, float& fBasis, string_t iszMin, s
 					fBasis = fMax;
 				return true;
 			case 1:
-				while (fBasis < fMin)
-					fBasis += fMax - fMin;
-				while (fBasis > fMax)
-					fBasis -= fMax - fMin;
+				fBasis = WrapToRange(fBasis, fMin, fMax);
 				return true;
 			case 2:
-				while (fBasis < fMin || fBasis > fMax)
-				{
-					if (fBasis < fMin)
-						fBasis = fMin + fMax - fBasis;
-					else
-						fBasis = fMax + fMax - fBasis;
-				}
+				if (fBasis > fMax)
+					fBasis = fMax + fMax - fBasis;
+				fBasis = WrapToRange(fBasis, fMin, fMax);
 				return true;
 			}
 		}
