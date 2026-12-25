@@ -429,7 +429,7 @@ Possible values for blood colors:
 If it's an object, it has the following properties:
 
 * `"color"` - same as a string form. Just the blood color.
-* `"by_hitgroup"` - an array that allows to set different blood colors depending on the hitbox type that was hit. Each item in the array is an object of the following properties:
+* `"by_hitgroup"` - an array that allows to set different blood colors depending on the [hitgroup]({{< ref hitgroups >}}) that was hit. Each item in the array is an object of the following properties:
     - `"hitgroup"` - an integer or a string representing a [standard hitgroup](#hitgroup).
     - `"color"` - the name of the blood color for this hitgroup.
 
@@ -1115,7 +1115,7 @@ The trace attack rules provided in the entity template completely replace the "n
 
 #### conditions
 
-Has same properties as conditions of [take_damage](#take_damage), but also has hitgroup related checks:
+Has same properties as conditions of [take_damage](#take_damage), but also has [hitgroup]({{< ref hitgroups >}}) related checks:
 
 * `"hitgroup"` - a single entry or array of hitgroups to test against. Entries can be numbers representing the hitgroup value in the model (e.g. stomach hitgroup has a number 3) or they can be strings corresponding to the [standard hitgroups](#hitgroup).
 * `"invert_hitgroup_check"` - a boolean. Whether to invert the hitgroup check, i.e. instead of testing whether the hitgroup is from specified the set, test that the hitgroup is not in the set.
@@ -2437,6 +2437,8 @@ Standard hitgroup names used by various objects:
 * `"right leg"` (7)
 
 Custom hitgroups must be referred by a number (e.g. armor hitgroup is usually implemented via hitgroup 10).
+
+See also: [Hitgroups]({{< ref hitgroups >}}).
 
 ### radius_damage_info
 
