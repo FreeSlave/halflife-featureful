@@ -424,16 +424,12 @@ struct ClassnameAndEntTemplate
 	}
 	bool operator<(const ClassnameAndEntTemplate& other) const
 	{
-		if (strcmp(classname, other.classname) < 0)
-			return true;
-		if (entTemplate)
-		{
-			if (other.entTemplate)
-			{
-				return strcmp(entTemplate, other.entTemplate) < 0;
-			}
-		}
-		return false;
+		const int classnameOrder = strcmp(classname, other.classname);
+		if (classnameOrder != 0)
+			return classnameOrder < 0;
+		if (!entTemplate || !other.entTemplate)
+			return !entTemplate && other.entTemplate;
+		return strcmp(entTemplate, other.entTemplate) < 0;
 	}
 };
 
