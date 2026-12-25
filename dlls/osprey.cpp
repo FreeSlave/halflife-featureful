@@ -57,6 +57,8 @@ public:
 	Vector DefaultMaxHullSize() override { return Vector( 400, 400, 32 ); }
 
 	void UpdateGoal(bool restart = false);
+	void HoldPosition();
+	CBaseEntity* NextGoal();
 	bool HasDead();
 	void EXPORT FlyThink();
 	void EXPORT NullThink();
@@ -768,7 +770,10 @@ void COsprey::UpdateGoal(bool restart)
 		{
 			m_startTime = m_startTime + m_dTime;
 		}
-		m_dTime = 2.0f * ( m_pos1 - m_pos2 ).Length() / ( m_vel1.Length() + m_pGoalEnt->pev->speed );
+
+		// Two stops in a row have no speed at all, but Flight divides by the time
+		const float speedSum = m_vel1.Length() + m_pGoalEnt->pev->speed;
+		m_dTime = Q_max( 0.1f, 2.0f * ( m_pos1 - m_pos2 ).Length() / ( speedSum >= 1.0f ? speedSum : 200.0f ) );
 
 		if( m_ang1.y - m_ang2.y < -180 )
 		{
@@ -790,6 +795,42 @@ void COsprey::UpdateGoal(bool restart)
 	}
 }
 
+// Stay in the air at the last position
+void COsprey::HoldPosition()
+{
+	m_pos1 = m_pos2;
+	m_ang1 = m_ang2;
+	m_vel1 = m_vel2 = g_vecZero;
+	m_startTime = gpGlobals->time;
+	m_dTime = 1.0f;
+}
+
+// The next corner of the path or NULL at its end.
+// Slow corners are for landing troops, they are skipped as long as nobody has to be replaced.
+CBaseEntity* COsprey::NextGoal()
+{
+	const int maxSkippedCorners = 64; // all corners of a closed path can be slow
+	CBaseEntity* pFirst = NULL;
+	CBaseEntity* pGoal = m_pGoalEnt;
+
+	for( int i = 0; i < maxSkippedCorners; i++ )
+	{
+		if( FStringNull( pGoal->pev->target ) )
+			break;
+
+		pGoal = UTIL_FindEntityByTargetname( NULL, STRING( pGoal->pev->target ) );
+		if( !pGoal )
+			break;
+
+		if( FBitSet( pev->spawnflags, SF_OSPREY_DONT_DEPLOY ) || pGoal->pev->speed >= 400 || HasDead() )
+			return pGoal;
+
+		if( !pFirst )
+			pFirst = pGoal;
+	}
+	return pFirst;
+}
+
 void COsprey::FlyThink()
 {
 	StudioFrameAdvance();
@@ -797,13 +838,16 @@ void COsprey::FlyThink()
 
 	if( m_pGoalEnt == NULL && !FStringNull( pev->target) )// this monster has a target
 	{
-		m_pGoalEnt = CBaseEntity::Instance( FIND_ENTITY_BY_TARGETNAME( NULL, STRING( pev->target ) ) );
+		m_pGoalEnt = UTIL_FindEntityByTargetname( NULL, STRING( pev->target ) );
+		if( !m_pGoalEnt )
+			pev->target = iStringNull; // report it only once
 		UpdateGoal();
 	}
 
 	if( gpGlobals->time > m_startTime + m_dTime )
 	{
 		CBaseEntity* pPrevGoalEnt = m_pGoalEnt;
+		CBaseEntity* pNextGoalEnt = NULL;
 
 		if( m_pGoalEnt )
 		{
@@ -812,23 +856,26 @@ void COsprey::FlyThink()
 				SetThink( &COsprey::DeployThink );
 			}
 
-			if (FBitSet(pev->spawnflags, SF_OSPREY_DONT_DEPLOY))
-			{
-				m_pGoalEnt = CBaseEntity::Instance( FIND_ENTITY_BY_TARGETNAME( NULL, STRING( m_pGoalEnt->pev->target ) ) );
-			}
-			else
-			{
-				do {
-					m_pGoalEnt = CBaseEntity::Instance( FIND_ENTITY_BY_TARGETNAME( NULL, STRING( m_pGoalEnt->pev->target ) ) );
-				} while( m_pGoalEnt->pev->speed < 400 && !HasDead() );
-			}
+			pNextGoalEnt = NextGoal();
 
 			if (pPrevGoalEnt && !FStringNull(pPrevGoalEnt->pev->message))
 			{
 				FireTargets(STRING(pPrevGoalEnt->pev->message), this, this);
 			}
 		}
-		UpdateGoal();
+
+		if( pNextGoalEnt )
+		{
+			m_pGoalEnt = pNextGoalEnt;
+			UpdateGoal();
+		}
+		else
+		{
+			// The end of the path, do not trigger or deploy at the last corner again
+			m_pGoalEnt = NULL;
+			pev->target = iStringNull;
+			HoldPosition();
+		}
 	}
 
 	Flight();
