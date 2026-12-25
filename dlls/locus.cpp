@@ -11,6 +11,7 @@
 #include "locus.h"
 #include "effects.h"
 #include "decals.h"
+#include <string>
 
 bool IsLikelyNumber(const char* szText)
 {
@@ -129,12 +130,10 @@ bool TryCalcLocus_Ratio(CBaseEntity *pLocus, const char *szText, float& result, 
 	{
 		if (szText[i] == '.' && szText[i + 1] == '.')
 		{
-			char szComponentName[128];
-			strncpy(szComponentName, szText, i);
-			szComponentName[i] = '\0';
+			const std::string componentName(szText, i);
 
 			float A, B;
-			bool bA = TryCalcLocus_RatioNonRandom(pLocus, szComponentName, A, showError);
+			bool bA = TryCalcLocus_RatioNonRandom(pLocus, componentName.c_str(), A, showError);
 			bool bB = TryCalcLocus_RatioNonRandom(pLocus, &szText[i + 2], B, showError);
 
 			if (bA && bB)
