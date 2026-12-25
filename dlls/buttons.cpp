@@ -486,6 +486,7 @@ protected:
 	byte m_rightFallback;
 	string_t m_fireWhenFalse;
 	string_t m_fireWhenTrue;
+	bool m_isCalculating; // not saved, only set while it asks its operands
 };
 
 TYPEDESCRIPTION CCalcState::m_SaveData[] =
@@ -551,6 +552,12 @@ void CCalcState::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 
 bool CCalcState::CalcState(CBaseEntity* pActivator, bool isUse)
 {
+	if (m_isCalculating)
+	{
+		ALERT(at_error, "%s \"%s\" refers to itself\n", STRING(pev->classname), STRING(pev->targetname));
+		return false;
+	}
+
 	if (FStringNull(m_left) || FStringNull(m_right))
 	{
 		ALERT(at_error, "%s needs both left and right operands defined\n", STRING(pev->classname));
@@ -564,7 +571,9 @@ bool CCalcState::CalcState(CBaseEntity* pActivator, bool isUse)
 
 	if (pLeft)
 	{
+		m_isCalculating = true;
 		leftOp = pLeft->IsTriggered(pActivator);
+		m_isCalculating = false;
 	}
 	else
 	{
@@ -589,7 +598,9 @@ bool CCalcState::CalcState(CBaseEntity* pActivator, bool isUse)
 
 	if (pRight)
 	{
+		m_isCalculating = true;
 		rightOp = pRight->IsTriggered(pActivator);
+		m_isCalculating = false;
 	}
 	else
 	{
