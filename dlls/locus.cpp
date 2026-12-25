@@ -17,6 +17,35 @@ bool IsLikelyNumber(const char* szText)
 	return (*szText >= '0' && *szText <= '9') || *szText == '-';
 }
 
+enum { CALC_POSITION, CALC_VELOCITY, CALC_RATIO };
+
+// The entities that are being asked at the moment. If one of them is asked again, it refers to itself
+class CCalcChain
+{
+public:
+	CCalcChain(CBaseEntity* pCalc, int type) : m_pCalc(pCalc), m_type(type), m_pPrevious(s_pLast) { s_pLast = this; }
+	~CCalcChain() { s_pLast = m_pPrevious; }
+	bool IsRecursion() const
+	{
+		for (const CCalcChain* p = m_pPrevious; p; p = p->m_pPrevious)
+		{
+			if (p->m_pCalc == m_pCalc && p->m_type == m_type)
+			{
+				ALERT(at_error, "%s \"%s\" refers to itself\n", STRING(m_pCalc->pev->classname), STRING(m_pCalc->pev->targetname));
+				return true;
+			}
+		}
+		return false;
+	}
+private:
+	CBaseEntity* m_pCalc;
+	int m_type;
+	const CCalcChain* m_pPrevious;
+	static const CCalcChain* s_pLast;
+};
+
+const CCalcChain* CCalcChain::s_pLast = nullptr;
+
 bool TryCalcLocus_Position(CBaseEntity *pEntity, CBaseEntity *pLocus, const char *szText, Vector& result, bool showError, CBaseEntity** pFoundEntity)
 {
 	if (IsLikelyNumber(szText))
@@ -32,7 +61,8 @@ bool TryCalcLocus_Position(CBaseEntity *pEntity, CBaseEntity *pLocus, const char
 	{
 		if (pFoundEntity)
 			*pFoundEntity = pCalc;
-		return pCalc->CalcPosition( pLocus, &result );
+		CCalcChain chain(pCalc, CALC_POSITION);
+		return !chain.IsRecursion() && pCalc->CalcPosition( pLocus, &result );
 	}
 
 	if (showError)
@@ -57,7 +87,8 @@ bool TryCalcLocus_Velocity(CBaseEntity *pEntity, CBaseEntity *pLocus, const char
 	CBaseEntity *pCalc = UTIL_FindEntityByTargetname(NULL, szText, pLocus);
 	if (pCalc != NULL)
 	{
-		return pCalc->CalcVelocity( pLocus, &result );
+		CCalcChain chain(pCalc, CALC_VELOCITY);
+		return !chain.IsRecursion() && pCalc->CalcVelocity( pLocus, &result );
 	}
 
 	if (showError)
@@ -81,7 +112,8 @@ bool TryCalcLocus_RatioNonRandom(CBaseEntity *pLocus, const char *szText, float&
 
 	if (pCalc != NULL)
 	{
-		return pCalc->CalcRatio( pLocus, &result );
+		CCalcChain chain(pCalc, CALC_RATIO);
+		return !chain.IsRecursion() && pCalc->CalcRatio( pLocus, &result );
 	}
 
 	if (showError)
@@ -536,8 +568,11 @@ bool CCalcPosition::CalcPosition( CBaseEntity *pLocus, Vector* outVector )
 			ALERT(at_warning, "Recursion: %s refers to its own CalcPosition\n", STRING(pev->targetname));
 			return false;
 		}
-		if (!pSubject->CalcPosition(pLocus, outVector))
+	{
+		CCalcChain chain(pSubject, CALC_POSITION);
+		if (chain.IsRecursion() || !pSubject->CalcPosition(pLocus, outVector))
 			return false;
+	}
 		break;
 	case 11:
 		*outVector = vecOffset + pSubject->BodyTarget(pSubject->pev->origin);
@@ -1006,7 +1041,8 @@ bool CCalcSubVelocity::CalcVelocity( CBaseEntity *pLocus, Vector* outResult )
 			return false;
 		}
 		Vector calcedVelocity;
-		if (!pLocus->CalcVelocity(pLocus, &calcedVelocity))
+		CCalcChain chain(pLocus, CALC_VELOCITY);
+		if (chain.IsRecursion() || !pLocus->CalcVelocity(pLocus, &calcedVelocity))
 			return false;
 		return Convert( pLocus, calcedVelocity, outResult );
 	}
