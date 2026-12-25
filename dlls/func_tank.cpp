@@ -1937,6 +1937,10 @@ void CTankSequence::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 				pTank->m_hSequenceEnemy = pEnemy;
 				pTank->StartSequence(this);
 			}
+			else
+			{
+				return;
+			}
 		}
 		else
 		{
