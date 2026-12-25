@@ -1118,9 +1118,9 @@ bool CCalcVelocityPath::CalcVelocity( CBaseEntity *pLocus, Vector* outVector )
 	}
 //	ALERT(at_console, "vecOffs %f %f %f\n", vecOffs.x, vecOffs.y, vecOffs.z);
 
-	if (pev->health)
+	const float len = vecOffs.Length();
+	if (pev->health && len > 0)
 	{
-		float len = vecOffs.Length();
 		switch ((int)pev->health)
 		{
 		case 1:
