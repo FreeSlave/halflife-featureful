@@ -572,6 +572,7 @@ bool CCalcPosition::CalcPosition( CBaseEntity *pLocus, Vector* outVector )
 		CCalcChain chain(pSubject, CALC_POSITION);
 		if (chain.IsRecursion() || !pSubject->CalcPosition(pLocus, outVector))
 			return false;
+		*outVector = *outVector + vecOffset;
 	}
 		break;
 	case 11:
