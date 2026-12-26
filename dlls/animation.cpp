@@ -194,6 +194,8 @@ void GetSequenceInfo( void *pmodel, entvars_t *pev, float *pflFrameRate, float *
 const char *GetSequenceName( void *pmodel, int iSequence )
 {
 	studiohdr_t *pstudiohdr = (studiohdr_t *)pmodel;
+	if (!pstudiohdr || pstudiohdr->ident != IDSTUDIOHEADER)
+		return nullptr;
 	if (!pstudiohdr || iSequence < 0 || iSequence >= pstudiohdr->numseq)
 	{
 		if (pstudiohdr)
