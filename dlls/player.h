@@ -99,6 +99,13 @@ typedef enum
 	PLAYER_GRAPPLE,
 } PLAYER_ANIM;
 
+enum class PlayerRestored : unsigned char
+{
+	No = 0,
+	Save,
+	Changelevel
+};
+
 #define MAX_ID_RANGE 2048
 #define SBAR_STRING_SIZE 128
 
@@ -521,6 +528,7 @@ public:
 	bool m_bConnected;
 	bool m_bSentMessages;
 	bool m_bSentVisibilityMessages;
+	PlayerRestored m_playerRestored;
 
 	bool m_bIsClimbing;
 	float m_flLastClimbTime;

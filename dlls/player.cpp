@@ -4589,6 +4589,16 @@ int CBasePlayer::Restore( CRestore &restore )
 
 	m_nCustomSprayFrames = -1;
 
+	if (FStrEq(STRING(gpGlobals->mapname), pSaveData->szCurrentMapName))
+	{
+		m_playerRestored = PlayerRestored::Save;
+	}
+	else
+	{
+		m_playerRestored = PlayerRestored::Changelevel;
+		ALERT(at_console, "CBasePlayer::Restore: restored through changelevel\n");
+	}
+
 	return status;
 }
 
