@@ -20,6 +20,7 @@
 
 */
 
+#include <cfloat>
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
@@ -5391,7 +5392,7 @@ LINK_ENTITY_TO_CLASS(info_displacer_earth_target, CDisplacerTarget)
 
 CBaseEntity* GetDisplacerEarthTarget(CBaseEntity* pOther)
 {
-	float flMinDist = 8192;
+	float flMinDist = FLT_MAX;	// the nearest one, however far it is
 	CBaseEntity* pEarthTarget = nullptr;
 	CBasePlayer* pPlayer = nullptr;
 	if (pOther && pOther->IsPlayer())
