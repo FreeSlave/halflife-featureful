@@ -776,7 +776,7 @@ cvar_t npc_checklocalmove_tracehull = {"npc_checklocalmove_tracehull", "0", FCVA
 cvar_t npc_extra_combat_sounds = {"npc_extra_combat_sounds", "0", FCVAR_SERVER};
 cvar_t npc_fall_off_ledges = {"npc_fall_off_ledges", "0", FCVAR_SERVER};
 cvar_t npc_moveaway_running = {"npc_moveaway_running", "0", FCVAR_SERVER};
-cvar_t npc_wait_trigger_duration = {"npc_wait_trigger_duration", "0.2", FCVAR_SERVER};
+cvar_t npc_wait_trigger_duration = {"npc_wait_trigger_duration", "1.5", FCVAR_SERVER};
 
 cvar_t mp_chattime	= { "mp_chattime","10", FCVAR_SERVER };
 
