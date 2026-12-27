@@ -33,7 +33,7 @@ Task_t tlFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT, (float)2 },
+	{ TASK_WAIT_FAIL, 0.0f },
 	{ TASK_WAIT_PVS, (float)0 },
 };
 
@@ -41,8 +41,8 @@ Schedule_t slFail[] =
 {
 	{
 		tlFail,
-		ARRAYSIZE( tlFail ),
-		bits_COND_CAN_ATTACK,
+		bits_COND_CAN_ATTACK |
+		bits_COND_NEW_ENEMY,
 		0,
 		"Fail"
 	},
@@ -52,7 +52,7 @@ Task_t tlCombatFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT_FACE_ENEMY, (float)2 },
+	{ TASK_WAIT_FAIL_FACE_ENEMY, (float)0 },
 	{ TASK_WAIT_PVS, (float)0 },
 };
 
@@ -60,8 +60,8 @@ Schedule_t slCombatFail[] =
 {
 	{
 		tlCombatFail,
-		ARRAYSIZE( tlCombatFail ),
-		bits_COND_CAN_ATTACK,
+		bits_COND_CAN_ATTACK |
+		bits_COND_NEW_ENEMY,
 		0,
 		"CombatFail"
 	},
@@ -71,7 +71,6 @@ Schedule_t slScriptMoveFail[] =
 {
 	{
 		tlFail,
-		ARRAYSIZE( tlFail ),
 		bits_COND_CAN_ATTACK|
 		SCRIPT_BREAK_CONDITIONS,
 		0,
@@ -93,7 +92,6 @@ Schedule_t slIdleStand[] =
 {
 	{
 		tlIdleStand1,
-		ARRAYSIZE( tlIdleStand1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_FEAR |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -127,7 +125,6 @@ Schedule_t slIdlePatrolTurning[] =
 {
 	{
 		tlIdlePatrolTurning,
-		ARRAYSIZE( tlIdlePatrolTurning ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_FEAR |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -150,11 +147,17 @@ Schedule_t slIdlePatrolTurning[] =
 	},
 };
 
+Task_t tlIdleTrigger[] =
+{
+	{ TASK_STOP_MOVING, 0 },
+	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
+	{ TASK_WAIT_TRIGGER, (float)0 },
+};
+
 Schedule_t slIdleTrigger[] =
 {
 	{
-		tlIdleStand1,
-		ARRAYSIZE( tlIdleStand1 ),
+		tlIdleTrigger,
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE,
@@ -173,7 +176,6 @@ Schedule_t slIdleWalk[] =
 {
 	{
 		tlIdleWalk1,
-		ARRAYSIZE( tlIdleWalk1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -203,7 +205,6 @@ Schedule_t slIdleRun[] =
 {
 	{
 		tlIdleRun,
-		ARRAYSIZE( tlIdleRun ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -238,7 +239,6 @@ Schedule_t slAmbush[] =
 {
 	{
 		tlAmbush,
-		ARRAYSIZE( tlAmbush ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -277,7 +277,6 @@ Schedule_t slActiveIdle[] =
 {
 	{
 		tlActiveIdle,
-		ARRAYSIZE( tlActiveIdle ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -307,7 +306,6 @@ Schedule_t slWakeAngry[] =
 {
 	{
 		tlWakeAngry1,
-		ARRAYSIZE( tlWakeAngry1 ),
 		0,
 		0,
 		"Wake Angry"
@@ -328,7 +326,6 @@ Schedule_t slAlertFace[] =
 {
 	{
 		tlAlertFace1,
-		ARRAYSIZE( tlAlertFace1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_FEAR |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -356,7 +353,6 @@ Schedule_t slAlertSmallFlinch[] =
 {
 	{
 		tlAlertSmallFlinch,
-		ARRAYSIZE( tlAlertSmallFlinch ),
 		0,
 		0,
 		"Alert Small Flinch"
@@ -378,7 +374,6 @@ Schedule_t slAlertStand[] =
 {
 	{
 		tlAlertStand1,
-		ARRAYSIZE( tlAlertStand1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_ENEMY |
 		bits_COND_SEE_FEAR |
@@ -424,7 +419,6 @@ Schedule_t slInvestigateSound[] =
 {
 	{
 		tlInvestigateSound,
-		ARRAYSIZE( tlInvestigateSound ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_FEAR |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -456,7 +450,6 @@ Schedule_t slInvestigateSpot[] =
 {
 	{
 		tlInvestigateSpot,
-		ARRAYSIZE( tlInvestigateSpot ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_FEAR |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -482,7 +475,6 @@ Schedule_t slMoveToSpot[] =
 {
 	{
 		tlMoveToSpot,
-		ARRAYSIZE( tlMoveToSpot ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_FEAR |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -508,7 +500,6 @@ Schedule_t slCombatStand[] =
 {
 	{
 		tlCombatStand1,
-		ARRAYSIZE( tlCombatStand1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -534,7 +525,6 @@ Schedule_t slCombatFace[] =
 {
 	{ 
 		tlCombatFace1,
-		ARRAYSIZE( tlCombatFace1 ),
 		bits_COND_CAN_ATTACK |
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
@@ -560,7 +550,6 @@ Schedule_t slStandoff[] =
 {
 	{
 		tlStandoff,
-		ARRAYSIZE( tlStandoff ),
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_RANGE_ATTACK2 |
 		bits_COND_ENEMY_DEAD |
@@ -585,7 +574,6 @@ Schedule_t slArmWeapon[] =
 {
 	{
 		tlArmWeapon,
-		ARRAYSIZE( tlArmWeapon ),
 		0,
 		0,
 		"Arm Weapon"
@@ -605,7 +593,6 @@ Schedule_t slReload[] =
 {
 	{
 		tlReload,
-		ARRAYSIZE( tlReload ),
 		bits_COND_HEAVY_DAMAGE,
 		0,
 		"Reload"
@@ -616,7 +603,6 @@ Schedule_t slReloadNotEmpty[] =
 {
 	{
 		tlReload,
-		ARRAYSIZE( tlReload ),
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_NEW_ENEMY |
 		bits_COND_HEAR_SOUND,
@@ -641,7 +627,6 @@ Schedule_t slRangeAttack1[] =
 {
 	{
 		tlRangeAttack1,
-		ARRAYSIZE( tlRangeAttack1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -667,7 +652,6 @@ Schedule_t slRangeAttack2[] =
 {
 	{
 		tlRangeAttack2,
-		ARRAYSIZE( tlRangeAttack2 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -692,7 +676,6 @@ Schedule_t slPrimaryMeleeAttack[] =
 {
 	{
 		tlPrimaryMeleeAttack1,
-		ARRAYSIZE( tlPrimaryMeleeAttack1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -716,7 +699,6 @@ Schedule_t slSecondaryMeleeAttack[] =
 {
 	{
 		tlSecondaryMeleeAttack1,
-		ARRAYSIZE( tlSecondaryMeleeAttack1 ), 
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -740,7 +722,6 @@ Schedule_t slSpecialAttack1[] =
 {
 	{
 		tlSpecialAttack1,
-		ARRAYSIZE( tlSpecialAttack1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -766,7 +747,6 @@ Schedule_t slSpecialAttack2[] =
 {
 	{
 		tlSpecialAttack2,
-		ARRAYSIZE( tlSpecialAttack2 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -793,7 +773,6 @@ Schedule_t slChaseEnemy[] =
 {
 	{
 		tlChaseEnemy1,
-		ARRAYSIZE( tlChaseEnemy1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_CAN_RANGE_ATTACK1 |
@@ -813,7 +792,7 @@ Task_t tlChaseEnemyFailed[] =
 {
 	{ TASK_STOP_MOVING, (float)0 },
 	{ TASK_WAIT, (float)0.1 },
-	{ TASK_FIND_SPOT_AWAY_FROM_ENEMY, (float)0 },
+	{ TASK_RETREAT_FROM_ENEMY, (float)0 },
 	{ TASK_RUN_PATH, (float)0 },
 	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
 	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
@@ -826,7 +805,6 @@ Schedule_t slChaseEnemyFailed[] =
 {
 	{
 		tlChaseEnemyFailed,
-		ARRAYSIZE( tlChaseEnemyFailed ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_MELEE_ATTACK1 |
@@ -852,7 +830,6 @@ Schedule_t slSmallFlinch[] =
 {
 	{
 		tlSmallFlinch,
-		ARRAYSIZE( tlSmallFlinch ),
 		0,
 		0,
 		"Small Flinch"
@@ -873,7 +850,6 @@ Schedule_t slDie[] =
 {
 	{
 		tlDie1,
-		ARRAYSIZE( tlDie1 ),
 		0,
 		0,
 		"Die"
@@ -894,7 +870,6 @@ Schedule_t slVictoryDance[] =
 {
 	{
 		tlVictoryDance,
-		ARRAYSIZE( tlVictoryDance ),
 		0,
 		0,
 		"Victory Dance"
@@ -918,7 +893,6 @@ Schedule_t slBarnacleVictimGrab[] =
 {
 	{
 		tlBarnacleVictimGrab,
-		ARRAYSIZE( tlBarnacleVictimGrab ),
 		0,
 		0,
 		"Barnacle Victim"
@@ -942,7 +916,6 @@ Schedule_t slBarnacleVictimChomp[] =
 {
 	{
 		tlBarnacleVictimChomp,
-		ARRAYSIZE( tlBarnacleVictimChomp ),
 		0,
 		0,
 		"Barnacle Chomp"
@@ -960,7 +933,6 @@ Schedule_t slError[] =
 {
 	{
 		tlError,
-		ARRAYSIZE( tlError ),
 		0,
 		0,
 		"Error"
@@ -984,7 +956,6 @@ Schedule_t slWalkToScript[] =
 {
 	{
 		tlScriptedWalk,
-		ARRAYSIZE( tlScriptedWalk ),
 		SCRIPT_BREAK_CONDITIONS,
 		0,
 		"WalkToScript"
@@ -1006,7 +977,6 @@ Schedule_t slWalkToScriptRadius[] =
 {
 	{
 		tlScriptedWalkToRadius,
-		ARRAYSIZE( tlScriptedWalkToRadius ),
 		SCRIPT_BREAK_CONDITIONS,
 		0,
 		"WalkToScriptRadius"
@@ -1030,7 +1000,6 @@ Schedule_t slRunToScript[] =
 {
 	{
 		tlScriptedRun,
-		ARRAYSIZE( tlScriptedRun ),
 		SCRIPT_BREAK_CONDITIONS,
 		0,
 		"RunToScript"
@@ -1052,7 +1021,6 @@ Schedule_t slRunToScriptRadius[] =
 {
 	{
 		tlScriptedRunToRadius,
-		ARRAYSIZE( tlScriptedRunToRadius ),
 		SCRIPT_BREAK_CONDITIONS,
 		0,
 		"RunToScriptRadius"
@@ -1070,7 +1038,6 @@ Schedule_t slWaitScript[] =
 {
 	{
 		tlScriptedWait,
-		ARRAYSIZE( tlScriptedWait ),
 		SCRIPT_BREAK_CONDITIONS,
 		0,
 		"WaitForScript"
@@ -1090,7 +1057,6 @@ Schedule_t slFaceScript[] =
 {
 	{
 		tlScriptedFace,
-		ARRAYSIZE( tlScriptedFace ),
 		SCRIPT_BREAK_CONDITIONS,
 		0,
 		"FaceScript"
@@ -1111,7 +1077,6 @@ Schedule_t slTeleportToScript[] =
 {
 	{
 		tlScriptedTeleport,
-		ARRAYSIZE ( tlScriptedTeleport ),
 		SCRIPT_BREAK_CONDITIONS,
 		0,
 		"TeleportToScript"
@@ -1131,7 +1096,6 @@ Schedule_t slForcedTeleportToScript[] =
 {
 	{
 		tlScriptedForcedTeleport,
-		ARRAYSIZE ( tlScriptedForcedTeleport ),
 		SCRIPT_BREAK_CONDITIONS,
 		0,
 		"Forced Teleport To Script"
@@ -1152,55 +1116,9 @@ Schedule_t slCower[] =
 {
 	{
 		tlCower,
-		ARRAYSIZE( tlCower ),
 		0,
 		0,
 		"Cower"
-	},
-};
-
-//=========================================================
-// move away from where you're currently standing. 
-//=========================================================
-Task_t tlTakeCoverFromOrigin[] =
-{
-	{ TASK_STOP_MOVING, (float)0 },
-	{ TASK_FIND_COVER_FROM_ORIGIN, (float)0 },
-	{ TASK_RUN_PATH, (float)0 },
-	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
-	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
-	{ TASK_TURN_LEFT, (float)179 },
-};
-
-Schedule_t slTakeCoverFromOrigin[] =
-{
-	{
-		tlTakeCoverFromOrigin,
-		ARRAYSIZE( tlTakeCoverFromOrigin ),
-		bits_COND_NEW_ENEMY,
-		0,
-		"TakeCoverFromOrigin"
-	},
-};
-
-Task_t tlTakeCoverFromSpot[] =
-{
-	{ TASK_STOP_MOVING, (float)0 },
-	{ TASK_FIND_COVER_FROM_SPOT, (float)0 },
-	{ TASK_RUN_OR_WALK_PATH, (float)0 },
-	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
-	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
-	{ TASK_TURN_LEFT, (float)179 },
-};
-
-Schedule_t slTakeCoverFromSpot[] =
-{
-	{
-		tlTakeCoverFromSpot,
-		ARRAYSIZE( tlTakeCoverFromSpot ),
-		bits_COND_NEW_ENEMY,
-		0,
-		"TakeCoverFromSpot"
 	},
 };
 
@@ -1221,7 +1139,6 @@ Schedule_t slTakeCoverFromBestSound[] =
 {
 	{
 		tlTakeCoverFromBestSound,
-		ARRAYSIZE( tlTakeCoverFromBestSound ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"TakeCoverFromBestSound"
@@ -1249,18 +1166,18 @@ Schedule_t slTakeCoverFromEnemy[] =
 {
 	{
 		tlTakeCoverFromEnemy,
-		ARRAYSIZE( tlTakeCoverFromEnemy ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"Take Cover From Enemy"
 	},
 };
+
 Task_t tlRetreatFromEnemy[] =
 {
 	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_RETREAT_FROM_ENEMY_FAILED },
 	{ TASK_STOP_MOVING, (float)0 },
 	{ TASK_WAIT, (float)0.1 },
-	{ TASK_FIND_SPOT_AWAY_FROM_ENEMY, (float)0 },
+	{ TASK_RETREAT_FROM_ENEMY, (float)0 },
 	{ TASK_RUN_PATH, (float)0 },
 	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
 	{ TASK_FACE_ENEMY, (float)0 },
@@ -1271,16 +1188,98 @@ Schedule_t slRetreatFromEnemy[] =
 {
 	{
 		tlRetreatFromEnemy,
-		ARRAYSIZE( tlRetreatFromEnemy ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"Retreat From Enemy"
 	},
 };
 
+//=========================================================
+// move away from where you're currently standing.
+//=========================================================
+Task_t tlTakeCoverFromOrigin[] =
+{
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_FIND_COVER_FROM_ORIGIN, (float)0 },
+	{ TASK_RUN_PATH, (float)0 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
+	{ TASK_TURN_LEFT, (float)179 },
+};
+
+Schedule_t slTakeCoverFromOrigin[] =
+{
+	{
+		tlTakeCoverFromOrigin,
+		bits_COND_NEW_ENEMY,
+		0,
+		"Take Cover From Origin"
+	},
+};
+
+Task_t tlRetreatFromOrigin[] =
+{
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_RETREAT_FROM_ORIGIN, (float)0 },
+	{ TASK_RUN_PATH, (float)0 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
+	{ TASK_TURN_LEFT, (float)179 },
+};
+
+Schedule_t slRetreatFromOrigin[] =
+{
+	{
+		tlRetreatFromOrigin,
+		bits_COND_NEW_ENEMY,
+		0,
+		"Retreat From Origin"
+	},
+};
+
+Task_t tlTakeCoverFromSpot[] =
+{
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_FIND_COVER_FROM_SPOT, (float)0 },
+	{ TASK_RUN_OR_WALK_PATH, (float)0 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
+	{ TASK_TURN_LEFT, (float)179 },
+};
+
+Schedule_t slTakeCoverFromSpot[] =
+{
+	{
+		tlTakeCoverFromSpot,
+		bits_COND_NEW_ENEMY,
+		0,
+		"Take Cover From Spot"
+	},
+};
+
 Task_t tlRetreatFromSpot[] =
 {
-	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_RETREAT_FROM_SPOT_FAILED },
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_RETREAT_FROM_SPOT, (float)0 },
+	{ TASK_RUN_OR_WALK_PATH, (float)0 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
+	{ TASK_TURN_LEFT, (float)179 },
+};
+
+Schedule_t slRetreatFromSpot[] =
+{
+	{
+		tlRetreatFromSpot,
+		bits_COND_NEW_ENEMY,
+		0,
+		"Retreat From Spot"
+	},
+};
+
+Task_t tlMoveAwayFromSpot[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_MOVE_AWAY_FROM_SPOT_FAILED },
 	{ TASK_STOP_MOVING, (float)0 },
 	{ TASK_WAIT, (float)0.1 },
 	{ TASK_FIND_SPOT_AWAY, (float)0 },
@@ -1288,11 +1287,10 @@ Task_t tlRetreatFromSpot[] =
 	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
 };
 
-Schedule_t slRetreatFromSpot[] =
+Schedule_t slMoveAwayFromSpot[] =
 {
 	{
-		tlRetreatFromSpot,
-		ARRAYSIZE( tlRetreatFromSpot ),
+		tlMoveAwayFromSpot,
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -1320,7 +1318,6 @@ Schedule_t slFreeroam[] =
 {
 	{
 		tlFreeroam,
-		ARRAYSIZE( tlFreeroam ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -1336,7 +1333,6 @@ Schedule_t slFreeroamAlert[] =
 {
 	{
 		tlFreeroam,
-		ARRAYSIZE( tlFreeroam ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -1365,7 +1361,6 @@ Schedule_t slFreeroamCombat[] =
 {
 	{
 		tlFreeroamCombat,
-		ARRAYSIZE( tlFreeroamCombat ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -1394,7 +1389,6 @@ Schedule_t slRunToSide[] =
 {
 	{
 		tlRunToSide,
-		ARRAYSIZE( tlRunToSide ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -1419,7 +1413,6 @@ Schedule_t slMoveToEnemyLKP[] =
 {
 	{
 		tlMoveToEnemyLKP,
-		ARRAYSIZE( tlMoveToEnemyLKP ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -1442,7 +1435,6 @@ Schedule_t slIdleFace[] =
 {
 	{
 		tlIdleFace,
-		ARRAYSIZE( tlIdleFace ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_FEAR |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -1466,7 +1458,6 @@ Schedule_t slRegen[] =
 {
 	{
 		tlRegen,
-		ARRAYSIZE(tlRegen),
 		bits_COND_HEAVY_DAMAGE|
 		bits_COND_HEAR_SOUND,
 		bits_SOUND_DANGER,
@@ -1487,7 +1478,6 @@ Schedule_t slRepelLand[] =
 {
 	{
 		tlRepelLand,
-		ARRAYSIZE( tlRepelLand ),
 		bits_COND_SEE_ENEMY |
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
@@ -1514,7 +1504,6 @@ Schedule_t slRepelLandAndMove[] =
 {
 	{
 		tlRepelLandAndMove,
-		ARRAYSIZE( tlRepelLandAndMove ),
 		bits_COND_SEE_ENEMY |
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
@@ -1538,7 +1527,6 @@ Schedule_t slJumpChase[] =
 {
 	{
 		tlJumpChase,
-		ARRAYSIZE( tlJumpChase ),
 		0,
 		0,
 		"JumpChase"
@@ -1588,17 +1576,20 @@ Schedule_t *CBaseMonster::m_scheduleList[] =
 	slTeleportToScript,
 	slForcedTeleportToScript,
 	slCower,
-	slTakeCoverFromOrigin,
-	slTakeCoverFromSpot,
 	slTakeCoverFromBestSound,
 	slTakeCoverFromEnemy,
+	slTakeCoverFromOrigin,
+	slTakeCoverFromSpot,
+	slRetreatFromEnemy,
+	slRetreatFromOrigin,
+	slRetreatFromSpot,
 	slFreeroam,
 	slFreeroamAlert,
 	slFreeroamCombat,
 	slRunToSide,
 	slMoveToEnemyLKP,
 	slRetreatFromEnemy,
-	slRetreatFromSpot,
+	slMoveAwayFromSpot,
 	slIdleFace,
 	slRegen,
 	slRepelLand,
@@ -1823,14 +1814,14 @@ Schedule_t* CBaseMonster::GetScheduleOfType( int Type )
 		{
 			return &slTakeCoverFromBestSound[0];
 		}
-	case SCHED_TAKE_COVER_FROM_ENEMY:
-		{
-			return &slTakeCoverFromEnemy[0];
-		}
-	case SCHED_COWER:
-		{
-			return &slCower[0];
-		}
+	case SCHED_TAKE_COVER_FROM_ENEMY: return slTakeCoverFromEnemy;
+	case SCHED_TAKE_COVER_FROM_ORIGIN: return slTakeCoverFromOrigin;
+	case SCHED_TAKE_COVER_FROM_SPOT: return slTakeCoverFromSpot;
+	case SCHED_RETREAT_FROM_ENEMY: return slRetreatFromEnemy;
+	case SCHED_RETREAT_FROM_ORIGIN: return slRetreatFromOrigin;
+	case SCHED_RETREAT_FROM_SPOT: return slRetreatFromSpot;
+	case SCHED_COWER: return slCower;
+	case SCHED_RETREAT_FROM_ENEMY_FAILED: return GetScheduleOfType(SCHED_FAIL);
 	case SCHED_AMBUSH:
 		{
 			return &slAmbush[0];
@@ -1859,14 +1850,6 @@ Schedule_t* CBaseMonster::GetScheduleOfType( int Type )
 		{
 			return &slDie[0];
 		}
-	case SCHED_TAKE_COVER_FROM_ORIGIN:
-		{
-			return &slTakeCoverFromOrigin[0];
-		}
-	case SCHED_TAKE_COVER_FROM_SPOT:
-		{
-			return &slTakeCoverFromSpot[0];
-		}
 	case SCHED_VICTORY_DANCE:
 		{
 			return &slVictoryDance[0];
@@ -1893,19 +1876,11 @@ Schedule_t* CBaseMonster::GetScheduleOfType( int Type )
 		{
 			return slMoveToEnemyLKP;
 		}
-	case SCHED_RETREAT_FROM_ENEMY:
+	case SCHED_MOVE_AWAY_FROM_SPOT:
 		{
-			return slRetreatFromEnemy;
+			return slMoveAwayFromSpot;
 		}
-	case SCHED_RETREAT_FROM_ENEMY_FAILED:
-		{
-			return GetScheduleOfType(SCHED_FAIL);
-		}
-	case SCHED_RETREAT_FROM_SPOT:
-		{
-			return slRetreatFromSpot;
-		}
-	case SCHED_RETREAT_FROM_SPOT_FAILED:
+	case SCHED_MOVE_AWAY_FROM_SPOT_FAILED:
 		{
 			MakeMyBlockerMoveAway();
 			return GetScheduleOfType(SCHED_FAIL);

@@ -58,6 +58,8 @@ int JSONStringSetToFlags(const rapidjson::Value& value, F f)
 optional<FloatRange> FloatRangeFromJSON(const rapidjson::Value& jsonValue);
 optional<IntRange> IntRangeFromJSON(const rapidjson::Value& jsonValue);
 
+SkillBasedValue SkillBasedValueFromJSON(const rapidjson::Value& value);
+
 template<size_t N>
 bool UpdatePropertyFromJson(fixed_string<N>& str, const rapidjson::Value& jsonValue, const char* key)
 {

@@ -22,6 +22,8 @@
 #include "common_limits.h"
 #include "player_items.h"
 
+#define MOVE_EPSILON 0.03125f
+
 #define	HIDEHUD_WEAPONS		( 1<<0 )
 #define	HIDEHUD_FLASHLIGHT	( 1<<1 )
 #define	HIDEHUD_ALL		( 1<<2 )

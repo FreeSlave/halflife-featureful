@@ -53,6 +53,7 @@ add_executable(test
 	../game_shared/weapon_templates.cpp
 	../public/safe_snprintf.c
 	../cl_dll/bucket_preferences.cpp
+	../cl_dll/followers_hud.cpp
 	../cl_dll/inventory_hud.cpp
 	../cl_dll/hl_palette.cpp
 	../cl_dll/journal_config.cpp

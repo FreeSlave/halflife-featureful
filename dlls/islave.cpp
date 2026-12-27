@@ -1040,6 +1040,8 @@ void CISlave::HandleAnimEvent( MonsterEvent_t *pEvent )
 			SoundScriptParamOverride params;
 			params.OverridePitchShifted(m_iBeams * 10);
 			EmitSoundScript(zapPowerupSoundScript, params);
+
+			InsertExtraCombatSound();
 		}
 			break;
 		case ISLAVE_AE_ZAP_SHOOT:
@@ -1707,9 +1709,8 @@ Task_t	tlSlaveAttack1[] =
 
 Schedule_t	slSlaveAttack1[] =
 {
-	{ 
+	{
 		tlSlaveAttack1,
-		ARRAYSIZE ( tlSlaveAttack1 ), 
 		//bits_COND_CAN_MELEE_ATTACK1 | // don't interrupt electro attack by melee attack if enemy is close enough for melee attack
 		bits_COND_HEAR_SOUND |
 		bits_COND_HEAVY_DAMAGE, 
@@ -1730,9 +1731,8 @@ Task_t tlSlaveHealOrReviveAttack[] =
 
 Schedule_t	slSlaveHealOrReviveAttack[] =
 {
-	{ 
+	{
 		tlSlaveHealOrReviveAttack,
-		ARRAYSIZE ( tlSlaveHealOrReviveAttack ), 
 		bits_COND_CAN_MELEE_ATTACK1 |
 		bits_COND_HEAR_SOUND |
 		bits_COND_NEW_ENEMY |
@@ -1755,7 +1755,6 @@ Schedule_t	slSlaveHealOrReviveAttackNear[] =
 {
 	{
 		tlSlaveHealOrReviveAttackNear,
-		ARRAYSIZE ( tlSlaveHealOrReviveAttackNear ),
 		bits_COND_CAN_MELEE_ATTACK1 |
 		bits_COND_HEAR_SOUND |
 		bits_COND_NEW_ENEMY |
@@ -1770,7 +1769,7 @@ Task_t tlSlaveCoverAndSummon[] =
 {
 	{ TASK_STOP_MOVING, (float)0 },
 	{ TASK_WAIT, (float)0.1 },
-	{ TASK_FIND_SPOT_AWAY_FROM_ENEMY, (float)0 },
+	{ TASK_RETREAT_FROM_ENEMY, (float)0 },
 	{ TASK_RUN_PATH, (float)0 },
 	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
 	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
@@ -1782,7 +1781,6 @@ Schedule_t slSlaveCoverAndSummon[] =
 {
 	{
 		tlSlaveCoverAndSummon,
-		ARRAYSIZE( tlSlaveCoverAndSummon ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"Slave Run Away and Summon"
@@ -1800,7 +1798,6 @@ Schedule_t slSlaveSummon[] =
 {
 	{
 		tlSlaveSummon,
-		ARRAYSIZE( tlSlaveSummon ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"Slave Summon"
@@ -1824,7 +1821,6 @@ Schedule_t slSlaveGiveArmor[] =
 {
 	{
 		tlSlaveGiveArmor,
-		ARRAYSIZE( tlSlaveGiveArmor ),
 		bits_COND_NEW_ENEMY|
 		bits_COND_HEAVY_DAMAGE,
 		0,

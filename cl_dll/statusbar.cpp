@@ -41,7 +41,7 @@ int CHudStatusBar::Init()
 
 	Reset();
 
-	CVAR_CREATE( "hud_centerid", "0", FCVAR_ARCHIVE );
+	hudcenter_id = CVAR_CREATE( "hud_centerid", "0", FCVAR_ARCHIVE );
 
 	return 1;
 }
@@ -80,6 +80,7 @@ void CHudStatusBar::ParseStatusString( int line_num )
 	char *dst = m_szStatusBar[line_num];
 
 	char *src_start = src, *dst_start = dst;
+	char *dst_end = dst_start + MAX_STATUSTEXT_LENGTH - 1;
 
 	while( *src != 0 )
 	{
@@ -106,19 +107,23 @@ void CHudStatusBar::ParseStatusString( int line_num )
 				if( *src != '%' )
 				{
 					// just copy the character
-					*dst = *src;
-					dst++, src++;
+					if( dst < dst_end )
+						*dst++ = *src;
+					src++;
 				}
 				else
 				{
 					// get the descriptor
 					char valtype = *(++src); // move over %
+					if (valtype == 0)
+						break;
 
 					// if it's a %, draw a % sign
 					if ( valtype == '%' )
 					{
-						*dst = valtype;
-						dst++, src++;
+						if( dst < dst_end )
+							*dst++ = valtype;
+						src++;
 						continue;
 					}
 
@@ -136,6 +141,12 @@ void CHudStatusBar::ParseStatusString( int line_num )
 						switch( valtype )
 						{
 						case 'p':  // player name
+							if( indexval < 1 || indexval > MAX_PLAYERS )
+							{
+								strcpy( szRepString, "******" );
+								break;
+							}
+
 							GetPlayerInfo( indexval, &g_PlayerInfoList[indexval] );
 							if( g_PlayerInfoList[indexval].name != NULL )
 							{
@@ -154,7 +165,7 @@ void CHudStatusBar::ParseStatusString( int line_num )
 							szRepString[0] = 0;
 						}
 
-						for( char *cp = szRepString; *cp != 0 && ( ( dst - dst_start ) < MAX_STATUSTEXT_LENGTH ); cp++, dst++ )
+						for( char *cp = szRepString; *cp != 0 && dst < dst_end; cp++, dst++ )
 							*dst = *cp;
 					}
 				}
@@ -193,10 +204,10 @@ int CHudStatusBar::Draw( float fTime )
 		int y = Y_START - ( 4 + TextHeight * i ); // draw along bottom of screen
 
 		// let user set status ID bar centering
-		if( ( i == STATUSBAR_ID_LINE ) && CVAR_GET_FLOAT( "hud_centerid" ) )
+		if( ( i == STATUSBAR_ID_LINE ) && hudcenter_id->value )
 		{
 			x = Q_max( 0, Q_max( 2, ( ScreenWidth - TextWidth ) ) / 2 );
-			y = ( ScreenHeight / 2 ) + ( TextHeight * CVAR_GET_FLOAT( "hud_centerid" ) );
+			y = ( ScreenHeight / 2 ) + ( TextHeight * hudcenter_id->value );
 		}
 
 		if( m_pflNameColors[i] )

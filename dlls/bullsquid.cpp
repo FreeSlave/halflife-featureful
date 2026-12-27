@@ -773,6 +773,7 @@ void CBullsquid::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 				ProjectileParameters params(toxicSpit ? "squidtoxicspit" : "squidspit", vecSpitOrigin, UTIL_VecToAngles(vecSpitDir), vecSpitDir, this, GetProjectileOverrides());
 				CreateAndLaunchAsProjectile(params);
+				InsertExtraCombatSound();
 			}
 			break;
 		case BSQUID_AE_BITE:
@@ -974,7 +975,6 @@ Schedule_t slSquidRangeAttack1[] =
 {
 	{
 		tlSquidRangeAttack1,
-		ARRAYSIZE( tlSquidRangeAttack1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -999,7 +999,6 @@ Schedule_t slSquidChaseEnemy[] =
 {
 	{
 		tlSquidChaseEnemy1,
-		ARRAYSIZE( tlSquidChaseEnemy1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -1027,7 +1026,6 @@ Schedule_t slSquidHurtHop[] =
 {
 	{
 		tlSquidHurtHop,
-		ARRAYSIZE( tlSquidHurtHop ),
 		0,
 		0,
 		"SquidHurtHop"
@@ -1046,7 +1044,6 @@ Schedule_t slSquidSeeCrab[] =
 {
 	{
 		tlSquidSeeCrab,
-		ARRAYSIZE( tlSquidSeeCrab ),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE,
 		0,
@@ -1080,7 +1077,6 @@ Schedule_t slSquidEat[] =
 {
 	{
 		tlSquidEat,
-		ARRAYSIZE( tlSquidEat ),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_NEW_ENEMY,
@@ -1120,7 +1116,6 @@ Schedule_t slSquidSniffAndEat[] =
 {
 	{
 		tlSquidSniffAndEat,
-		ARRAYSIZE( tlSquidSniffAndEat ),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_NEW_ENEMY,
@@ -1153,7 +1148,6 @@ Schedule_t slSquidWallow[] =
 {
 	{
 		tlSquidWallow,
-		ARRAYSIZE( tlSquidWallow ),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -1193,7 +1187,6 @@ Schedule_t slSquidVictoryDance[] =
 {
 	{
 		tlSquidVictoryDance,
-		ARRAYSIZE( tlSquidVictoryDance ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE,

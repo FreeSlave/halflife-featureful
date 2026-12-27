@@ -707,6 +707,8 @@ void CVoltigore::HandleAnimEvent(MonsterEvent_t *pEvent)
 			params.direction = direction;
 			pChargedBolt->LaunchAsProjectile(params);
 
+			InsertExtraCombatSound();
+
 			//We no longer have to manage the bolt now
 			m_pChargedBolt = 0;
 
@@ -875,7 +877,6 @@ Schedule_t	slVoltigoreRangeAttack1[] =
 {
 	{
 		tlVoltigoreRangeAttack1,
-		ARRAYSIZE(tlVoltigoreRangeAttack1),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -912,7 +913,6 @@ Schedule_t slVoltigoreVictoryDance[] =
 {
 	{
 		tlVoltigoreVictoryDance,
-		ARRAYSIZE( tlVoltigoreVictoryDance ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |

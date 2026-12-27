@@ -54,11 +54,15 @@ typedef enum
 		SCHED_TARGET_FACE,
 		SCHED_TARGET_CHASE,
 		SCHED_SMALL_FLINCH,
-		SCHED_TAKE_COVER_FROM_ENEMY,
 		SCHED_TAKE_COVER_FROM_BEST_SOUND,
+		SCHED_TAKE_COVER_FROM_ENEMY,
 		SCHED_TAKE_COVER_FROM_ORIGIN,
 		SCHED_TAKE_COVER_FROM_SPOT,
+		SCHED_RETREAT_FROM_ENEMY,
+		SCHED_RETREAT_FROM_ORIGIN,
+		SCHED_RETREAT_FROM_SPOT,
 		SCHED_COWER, // usually a last resort!
+		SCHED_RETREAT_FROM_ENEMY_FAILED,
 		SCHED_MELEE_ATTACK1,
 		SCHED_MELEE_ATTACK2,
 		SCHED_RANGE_ATTACK1,
@@ -84,10 +88,8 @@ typedef enum
 		SCHED_FREEROAM_ALERT,
 		SCHED_FREEROAM_COMBAT,
 		SCHED_MOVE_TO_ENEMY_LKP,
-		SCHED_RETREAT_FROM_ENEMY,
-		SCHED_RETREAT_FROM_ENEMY_FAILED,
-		SCHED_RETREAT_FROM_SPOT,
-		SCHED_RETREAT_FROM_SPOT_FAILED,
+		SCHED_MOVE_AWAY_FROM_SPOT,
+		SCHED_MOVE_AWAY_FROM_SPOT_FAILED,
 		SCHED_IDLE_FACE,
 		SCHED_REGENERATION,
 		SCHED_RELOAD_NOT_EMPTY,
@@ -107,6 +109,9 @@ typedef enum
 		TASK_WAIT,
 		TASK_WAIT_FACE_ENEMY,
 		TASK_WAIT_PVS,
+		TASK_WAIT_FAIL,
+		TASK_WAIT_FAIL_FACE_ENEMY,
+		TASK_WAIT_TRIGGER,
 		TASK_SUGGEST_STATE,
 		TASK_WALK_TO_SCRIPT,
 		TASK_RUN_TO_SCRIPT,
@@ -174,13 +179,15 @@ typedef enum
 		TASK_SOUND_PAIN,
 		TASK_SOUND_DIE,
 		TASK_FIND_COVER_FROM_BEST_SOUND,// tries lateral cover first, then node cover
-		TASK_FIND_COVER_FROM_ENEMY,// tries lateral cover first, then node cover
-		TASK_FIND_LATERAL_COVER_FROM_ENEMY,
 		TASK_FIND_NODE_COVER_FROM_ENEMY,
 		TASK_FIND_NEAR_NODE_COVER_FROM_ENEMY,// data for this one is the MAXIMUM acceptable distance to the cover.
 		TASK_FIND_FAR_NODE_COVER_FROM_ENEMY,// data for this one is there MINIMUM aceptable distance to the cover.
+		TASK_FIND_COVER_FROM_ENEMY,
 		TASK_FIND_COVER_FROM_ORIGIN,
 		TASK_FIND_COVER_FROM_SPOT,
+		TASK_RETREAT_FROM_ENEMY,
+		TASK_RETREAT_FROM_ORIGIN,
+		TASK_RETREAT_FROM_SPOT,
 		TASK_FIND_LATERAL_SPOT,
 		TASK_EAT,
 		TASK_DIE,
@@ -252,6 +259,15 @@ struct Task_t
 
 struct Schedule_t
 {
+	template <size_t N>
+	Schedule_t(Task_t (&taskList)[N], int interruptionMask, int soundMask, const char* name):
+		pTasklist(taskList),
+		cTasks(int(N)),
+		iInterruptMask(interruptionMask),
+		iSoundMask(soundMask),
+		pName(name)
+	{}
+
 	Task_t	*pTasklist;
 	int		cTasks;	 
 	int		iInterruptMask;// a bit mask of conditions that can interrupt this schedule 

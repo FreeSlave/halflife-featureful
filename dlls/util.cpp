@@ -699,22 +699,19 @@ CBaseEntity *UTIL_FindEntityByTargetname( CBaseEntity *pStartEntity, const char 
 
 CBaseEntity *UTIL_FindEntityGeneric( const char *szWhatever, Vector &vecSrc, float flRadius )
 {
-	CBaseEntity *pEntity = NULL;
-
-	pEntity = UTIL_FindEntityByTargetname( NULL, szWhatever );
-	if( pEntity )
+	CBaseEntity *pEntity = UTIL_FindEntityByTargetname( NULL, szWhatever );
+	if (pEntity)
 		return pEntity;
 
 	CBaseEntity *pSearch = NULL;
-	float flMaxDist2 = flRadius * flRadius;
+	float flMaxDistSqr = flRadius * flRadius;
 	while( ( pSearch = UTIL_FindEntityByClassname( pSearch, szWhatever ) ) != NULL )
 	{
-		float flDist2 = ( pSearch->pev->origin - vecSrc ).Length();
-		flDist2 = flDist2 * flDist2;
-		if( flMaxDist2 > flDist2 )
+		const float flDistSqr = ( pSearch->pev->origin - vecSrc ).LengthSqr();
+		if( flMaxDistSqr > flDistSqr )
 		{
 			pEntity = pSearch;
-			flMaxDist2 = flDist2;
+			flMaxDistSqr = flDistSqr;
 		}
 	}
 	return pEntity;
@@ -1093,37 +1090,24 @@ void UTIL_ShowCaption(const char *messageId, int holdTime, bool radio)
 }
 				 
 extern int gmsgTextMsg, gmsgSayText;
-void UTIL_ClientPrintAll( int msg_dest, const char *msg_name, const char *param1, const char *param2, const char *param3, const char *param4 )
+void UTIL_ClientPrintAll( int msg_dest, const char *msg_name )
 {
 	MESSAGE_BEGIN( MSG_ALL, gmsgTextMsg );
 		WRITE_BYTE( msg_dest );
 		WRITE_STRING( msg_name );
-
-		if( param1 )
-			WRITE_STRING( param1 );
-		if( param2 )
-			WRITE_STRING( param2 );
-		if( param3 )
-			WRITE_STRING( param3 );
-		if( param4 )
-			WRITE_STRING( param4 );
 	MESSAGE_END();
 }
 
-void ClientPrint( entvars_t *client, int msg_dest, const char *msg_name, const char *param1, const char *param2, const char *param3, const char *param4 )
+void UTIL_CenterPrintAll( const char *msg_name )
+{
+	UTIL_ClientPrintAll( HUD_PRINTCENTER, msg_name );
+}
+
+void ClientPrint( entvars_t *client, int msg_dest, const char *msg_name )
 {
 	MESSAGE_BEGIN( MSG_ONE, gmsgTextMsg, NULL, client );
 		WRITE_BYTE( msg_dest );
 		WRITE_STRING( msg_name );
-
-		if( param1 )
-			WRITE_STRING( param1 );
-		if( param2 )
-			WRITE_STRING( param2 );
-		if( param3 )
-			WRITE_STRING( param3 );
-		if( param4 )
-			WRITE_STRING( param4 );
 	MESSAGE_END();
 }
 
@@ -1273,7 +1257,7 @@ char *UTIL_VarArgs( const char *format, ... )
 	static char string[1024];
 
 	va_start( argptr, format );
-	vsprintf( string, format, argptr );
+	vsnprintf( string, sizeof(string), format, argptr );
 	va_end( argptr );
 
 	return string;
@@ -1905,7 +1889,7 @@ bool UTIL_PrecacheAmmoEntity( const char *szClassname, int& amount, EntityOverri
 	return false;
 }
 
-bool UTIL_PrecacheMonster(const char *szClassname, bool reverseRelationship, Vector* vecMin, Vector* vecMax, EntityOverrides entityOverrides, string_t* keys, string_t* values, int keyValueCount)
+bool UTIL_PrecacheMonster(const char *szClassname, bool reverseRelationship, Vector* vecMin, Vector* vecMax, EntityOverrides entityOverrides, string_t* keys, string_t* values, int keyValueCount, int weapons)
 {
 	CBaseEntity *pEntity = UTIL_CreateInstanceForPrecache(szClassname, "UTIL_PrecacheMonster");
 	if (pEntity)
@@ -1914,6 +1898,7 @@ bool UTIL_PrecacheMonster(const char *szClassname, bool reverseRelationship, Vec
 		if (enabled)
 		{
 			pEntity->AssignEntityOverrides(entityOverrides);
+			pEntity->pev->weapons = weapons;
 			pEntity->FillKeyValues(keys, values, keyValueCount);
 
 			CBaseMonster *pMonster = pEntity->MyMonsterPointer();
@@ -1942,7 +1927,7 @@ void UTIL_LogPrintf( const char *fmt, ... )
 	static char	string[1024];
 	
 	va_start( argptr, fmt );
-	vsprintf( string, fmt, argptr );
+	vsnprintf( string, sizeof(string), fmt, argptr );
 	va_end( argptr );
 
 	// Print to server console
@@ -2239,7 +2224,7 @@ void CSave::WriteString( const char *pname, const char *pdata )
 #endif
 }
 
-void CSave::WriteString( const char *pname, const int *stringId, int count )
+void CSave::WriteString( const char *pname, const string_t *stringId, int count )
 {
 	int i, size;
 #if TOKENIZE

@@ -396,8 +396,15 @@ void W_Precache( CBaseEntity* pWorld )
 
 			if (!params.toolIcon.empty())
 			{
-				params.toolIndex = toolIndex;
-				toolIndex++;
+				if (toolIndex >= MAX_TOOL_WEAPONS)
+				{
+					ALERT(at_error, "Too many tool weapons. Refusing to register %s as a tool\n", info.classname);
+				}
+				else
+				{
+					params.toolIndex = toolIndex;
+					toolIndex++;
+				}
 			}
 
 			for (auto& ammo : ammoEnabledList)

@@ -133,13 +133,6 @@ const char *CHudTextMessage::LookupString( const char *msg, int *msg_dest )
 	}
 }
 
-void StripEndNewlineFromString( char *str )
-{
-	int s = strlen( str ) - 1;
-	if( str[s] == '\n' || str[s] == '\r' )
-		str[s] = 0;
-}
-
 // converts all '\r' characters to '\n', so that the engine can deal with the properly
 // returns a pointer to str
 char* ConvertCRtoNL( char *str )
@@ -150,37 +143,24 @@ char* ConvertCRtoNL( char *str )
 	return str;
 }
 
+#define MSG_BUF_SIZE 128
+
 // Message handler for text messages
 // displays a string, looking them up from the titles.txt file, which can be localised
 // parameters:
 //   byte:   message direction  ( HUD_PRINTCONSOLE, HUD_PRINTNOTIFY, HUD_PRINTCENTER, HUD_PRINTTALK )
 //   string: message
-// optional parameters:
-//   string: message parameter 1
-//   string: message parameter 2
-//   string: message parameter 3
-//   string: message parameter 4
 // any string that starts with the character '#' is a message name, and is used to look up the real message in titles.txt
-// the next (optional) one to four strings are parameters for that string (which can also be message names if they begin with '#')
 int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
 
 	int msg_dest = READ_BYTE();
 
-#define MSG_BUF_SIZE 128
-	char szBuf[6][MSG_BUF_SIZE];
+	char szBuf[MSG_BUF_SIZE];
+	strncpyEnsureTermination( szBuf, LookupString( READ_STRING(), &msg_dest ) );
 
-	strncpyEnsureTermination( szBuf[0], LookupString( READ_STRING(), &msg_dest ) );
-
-	for( int i = 1; i <= 4; i++ )
-	{
-		// keep reading strings and using C format strings for subsituting the strings into the localised text string
-		strncpyEnsureTermination( szBuf[i], LookupString( READ_STRING() ) );
-		StripEndNewlineFromString( szBuf[i] ); // these strings are meant for subsitution into the main strings, so cull the automatic end newlines
-	}
-
-	char *psz = szBuf[5];
+	char *psz = szBuf;
 
 	if( gViewPort && !gViewPort->AllowedToPrintText() )
 		return 1;
@@ -188,23 +168,55 @@ int CHudTextMessage::MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf
 	switch( msg_dest )
 	{
 	case HUD_PRINTCENTER:
-		safe_snprintf( psz, MSG_BUF_SIZE, szBuf[0], szBuf[1], szBuf[2], szBuf[3], szBuf[4] );
 		CenterPrint( ConvertCRtoNL( psz ) );
 		break;
 	case HUD_PRINTNOTIFY:
-		psz[0] = 1;  // mark this message to go into the notify buffer
-		safe_snprintf( psz + 1, MSG_BUF_SIZE - 1, szBuf[0], szBuf[1], szBuf[2], szBuf[3], szBuf[4] );
-		ConsolePrint( ConvertCRtoNL( psz ) );
+	{
+		char notifyBuf[MSG_BUF_SIZE + 1];
+		notifyBuf[0] = 1;  // mark this message to go into the notify buffer
+		strncpy(notifyBuf + 1, szBuf, MSG_BUF_SIZE);
+		ConsolePrint( ConvertCRtoNL( notifyBuf ) );
+	}
 		break;
 	case HUD_PRINTTALK:
-		safe_snprintf( psz, MSG_BUF_SIZE, szBuf[0], szBuf[1], szBuf[2], szBuf[3], szBuf[4] );
 		gHUD.m_SayText.SayTextPrint( ConvertCRtoNL( psz ), MSG_BUF_SIZE );
 		break;
 	case HUD_PRINTCONSOLE:
-		safe_snprintf( psz, MSG_BUF_SIZE, szBuf[0], szBuf[1], szBuf[2], szBuf[3], szBuf[4] );
 		ConsolePrint( ConvertCRtoNL( psz ) );
 		break;
 	}
 
 	return 1;
+}
+
+void CHudTextMessage::LocalPrint(int msg_dest, const char *text)
+{
+	if (!text)
+		return;
+
+	if (gViewPort && !gViewPort->AllowedToPrintText())
+		return;
+
+	char szBuf[MSG_BUF_SIZE];
+
+	switch(msg_dest)
+	{
+	case HUD_PRINTCENTER:
+		strncpyEnsureTermination(szBuf, text);
+		CenterPrint(ConvertCRtoNL(szBuf));
+		break;
+	case HUD_PRINTNOTIFY:
+		szBuf[0] = 1;
+		strncpyEnsureTermination(szBuf + 1, text, sizeof(szBuf) - 1);
+		ConsolePrint(ConvertCRtoNL(szBuf));
+		break;
+	case HUD_PRINTTALK:
+		strncpyEnsureTermination(szBuf, text);
+		gHUD.m_SayText.SayTextPrint(ConvertCRtoNL(szBuf), MSG_BUF_SIZE);
+		break;
+	case HUD_PRINTCONSOLE:
+		strncpyEnsureTermination(szBuf, text);
+		ConsolePrint(ConvertCRtoNL(szBuf));
+		break;
+	}
 }

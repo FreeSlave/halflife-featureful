@@ -49,6 +49,7 @@
 #include "fixed_vector.h"
 
 #include "hud_renderer.h"
+#include "followers_hud.h"
 #include "inventory_hud.h"
 #include "objecthint_manager.h"
 #include "message_strings.h"
@@ -472,6 +473,8 @@ protected:
 
 	// an array of colors...one color for each line
 	float *m_pflNameColors[MAX_STATUSBAR_LINES];
+
+	cvar_t* hudcenter_id;
 };
 
 struct extra_player_info_t
@@ -698,6 +701,7 @@ public:
 	static char *BufferedLocaliseTextString( const char *msg );
 	const char *LookupString( const char *msg_name, int *msg_dest = NULL );
 	int MsgFunc_TextMsg( const char *pszName, int iSize, void *pbuf );
+	void LocalPrint(int msg_dest, const char* text);
 };
 
 //
@@ -792,7 +796,6 @@ private:
 //
 //-----------------------------------------------------
 //
-#define MAX_SPRITE_NAME_LENGTH	24
 
 struct inventory_t
 {
@@ -1061,7 +1064,7 @@ struct ClientFeatures
 
 	FlashlightFeatures flashlight;
 
-	ConfigurableBooleanValue view_bob;
+	ConfigurableIntegerValue view_bob;
 	ConfigurableBooleanValue viewmodel_lag;
 	ConfigurableFloatValue rollangle;
 	ConfigurableBooleanValue weapon_wallpuff;
@@ -1281,6 +1284,7 @@ public:
 		return m_iWeaponBits != 0;
 	}
 	bool ViewBobEnabled();
+	int ViewBobStyle();
 	bool ViewModelLagEnabled();
 	int CalcMinHUDAlpha();
 	bool DrawArmorNearHealth();
@@ -1430,6 +1434,7 @@ public:
 
 	bool m_bFlashlight;
 
+	FollowerHud m_followersSpec;
 	InventoryHudSpec m_inventorySpec;
 	MessageStrings m_messageStrings;
 	DisplayNames m_displayNames;

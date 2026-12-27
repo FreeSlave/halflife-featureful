@@ -118,6 +118,32 @@ Both `"interaction"` and `"scan"` has 3 properties to refer to visual hints that
 
 `"pickup_mapping"` allows to map the inventory item name to the hint template. This is similar to `"entity_mapping"` but used for `item_pickup` entities only. This way you can easily configure different hints for different inventory items.
 
+### Mapping between entity category and hint templates
+
+`"category_mapping"` allows to map the entity category to the hint template. This makes it easier to define hints for the whole category - you can define it once per category, instead of defining per each entity classname.
+
+Currently supported categories:
+
+* `"ammo"` - any pickable [ammo entity]({{< ref ammo-entities >}}) (`ammo_spore` is not included).
+* `"weapon"` - any weapon entity.
+
+You still can define hint templates for individual ammo or weapon entity classname in `"entity_mapping"` - this will take priority over the category.
+
+```json
+{
+    "visuals": {
+        //...
+    },
+    "templates": {
+        //...
+    },
+    "category_mapping": {
+        "ammo": "ammo_hint_template",
+        "weapon": "weapon_hint_template"
+    }
+}
+````
+
 ## Setting hint template for the specific entity
 
 Entities have the "Object Hint Template" (*objecthint*) property that allows to set a custom hint template for the entity. For example, you have "func_button" in the `"entity_mapping"` referring to some template. But for the specific button on the map you want to show a different kind of hint. This is where you can set the name of another hint template in the entity properties. Note that the template should be defined in the **templates/objecthint.json** file like others.

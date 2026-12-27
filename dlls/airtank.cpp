@@ -23,7 +23,10 @@ class CAirtank : public CGrenade
 {
 	void Spawn() override;
 	void Precache() override;
+	void KeyValue(KeyValueData *pkvd) override;
 	const char* DefaultModel() override { return "models/w_oxygen.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector(-16, -16, 0); }
+	Vector DefaultMaxHullSize() override { return Vector(16, 16, 36); }
 	float DefaultHealth() override { return 20; }
 	const char* DefaultDisplayName() override { return "Airtank"; }
 	void EXPORT TankThink();
@@ -42,8 +45,12 @@ class CAirtank : public CGrenade
 	int m_state;
 	float m_denySoundTime;
 
+	string_t m_szTriggerOnConsume;
+	string_t m_szTriggerOnRefill;
+
 	static const NamedSoundScript supplySoundScript;
 	static const NamedSoundScript denySoundScript;
+	static const NamedSoundScript refillSoundScript;
 };
 
 LINK_ENTITY_TO_CLASS( item_airtank, CAirtank )
@@ -51,6 +58,8 @@ LINK_ENTITY_TO_CLASS( item_airtank, CAirtank )
 TYPEDESCRIPTION	CAirtank::m_SaveData[] =
 {
 	DEFINE_FIELD( CAirtank, m_state, FIELD_INTEGER ),
+	DEFINE_FIELD( CAirtank, m_szTriggerOnConsume, FIELD_STRING ),
+	DEFINE_FIELD( CAirtank, m_szTriggerOnRefill, FIELD_STRING ),
 };
 
 IMPLEMENT_SAVERESTORE( CAirtank, CGrenade )
@@ -67,6 +76,12 @@ const NamedSoundScript CAirtank::denySoundScript = {
 	"AirTank.Deny"
 };
 
+const NamedSoundScript CAirtank::refillSoundScript = {
+	CHAN_ITEM,
+	{},
+	"AirTank.Refill"
+};
+
 void CAirtank::Spawn()
 {
 	Precache();
@@ -75,7 +90,7 @@ void CAirtank::Spawn()
 	pev->solid = SOLID_BBOX;
 
 	SetMyModel();
-	UTIL_SetSize( pev, Vector( -16, -16, 0), Vector( 16, 16, 36 ) );
+	SetMySize();
 	UTIL_SetOrigin( pev, pev->origin );
 
 	SetTouch( &CAirtank::TankTouch );
@@ -86,6 +101,8 @@ void CAirtank::Spawn()
 	SetMyHealth();
 	pev->max_health = pev->health;
 	m_state = 1;
+
+	InitLootRandomSeed();
 }
 
 void CAirtank::Precache()
@@ -94,6 +111,25 @@ void CAirtank::Precache()
 	PrecacheEntityResources();
 	RegisterAndPrecacheSoundScript(supplySoundScript);
 	RegisterAndPrecacheSoundScript(denySoundScript);
+	RegisterAndPrecacheSoundScript(refillSoundScript);
+}
+
+void CAirtank::KeyValue(KeyValueData *pkvd)
+{
+	if (FStrEq(pkvd->szKeyName, "target_on_consume"))
+	{
+		m_szTriggerOnConsume = ALLOC_STRING(pkvd->szValue);
+		pkvd->fHandled = true;
+	}
+	else if (FStrEq(pkvd->szKeyName, "target_on_refill"))
+	{
+		m_szTriggerOnRefill = ALLOC_STRING(pkvd->szValue);
+		pkvd->fHandled = true;
+	}
+	else
+	{
+		CGrenade::KeyValue(pkvd);
+	}
 }
 
 KilledResult CAirtank::Killed( entvars_t *pevInflictor, entvars_t *pevAttacker, int iGib )
@@ -111,6 +147,11 @@ void CAirtank::TankThink()
 	// Fire trigger
 	m_state = 1;
 	SUB_UseTargets( this, USE_TOGGLE, 0 );
+
+	if (m_szTriggerOnRefill)
+		FireTargets(STRING(m_szTriggerOnRefill), this, this);
+
+	EmitSoundScript(refillSoundScript);
 }
 
 void CAirtank::TankTouch( CBaseEntity *pOther )
@@ -129,14 +170,49 @@ void CAirtank::TankTouch( CBaseEntity *pOther )
 		return;
 	}
 
-	// give player 12 more seconds of air
-	pOther->pev->air_finished = gpGlobals->time + 12;
+	bool supplied = false;
 
-	// suit recharge sound
-	EmitSoundScript(supplySoundScript);
+	CBasePlayer* pPlayer = (CBasePlayer*)pOther;
+	auto handled = pPlayer->HandleCustomSupplyFrom(this);
+	if (handled.has_value())
+	{
+		supplied = *handled;
+	}
+	else
+	{
+		float airTime = AIRTIME;
 
-	// recharge airtank in 30 seconds
-	pev->nextthink = gpGlobals->time + 30;
-	m_state = 0;
-	SUB_UseTargets( this, USE_TOGGLE, 1 );
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate)
+		{
+			const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+			if (supply.base.IsDefined())
+			{
+				airTime = GetSkillValueSupply(supply.base);
+			}
+		}
+
+		const float nextAirFinished = gpGlobals->time + airTime;
+		if (nextAirFinished > pOther->pev->air_finished)
+		{
+			// give player more seconds of air
+			pOther->pev->air_finished = nextAirFinished;
+			supplied = true;
+		}
+	}
+
+	if (supplied)
+	{
+		// suit recharge sound
+		EmitSoundScript(supplySoundScript);
+
+		float refillDelay = GetSkillValue("airtank_refill_delay");
+		refillDelay = Q_max(0.1f, refillDelay);
+		pev->nextthink = gpGlobals->time + refillDelay;
+		m_state = 0;
+		SUB_UseTargets( this, USE_TOGGLE, 1 );
+
+		if (m_szTriggerOnConsume)
+			FireTargets(STRING(m_szTriggerOnConsume), pOther, this);
+	}
 }

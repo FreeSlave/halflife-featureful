@@ -151,16 +151,19 @@ void CHornet::Precache()
 //=========================================================
 int CHornet::IRelationship( CBaseEntity *pTarget )
 {
-	if( pTarget->pev->modelindex == pev->modelindex )
+	if (pTarget)
 	{
-		return R_NO;
-	}
+		if( pTarget->pev->modelindex == pev->modelindex )
+		{
+			return R_NO;
+		}
 
-	// When hornets have a custom class, they perceieve other monsters from the point of view of this class
-	if (m_iClass || m_reverseRelationship)
-	{
-		const int classify = CBaseMonster::Classify();
-		return CBaseMonster::IDefaultRelationship(classify, pTarget->Classify());
+		// When hornets have a custom class, they perceieve other monsters from the point of view of this class
+		if (m_iClass || m_reverseRelationship)
+		{
+			const int classify = CBaseMonster::Classify();
+			return CBaseMonster::IDefaultRelationship(classify, pTarget->Classify());
+		}
 	}
 
 	return CBaseMonster::IRelationship( pTarget );

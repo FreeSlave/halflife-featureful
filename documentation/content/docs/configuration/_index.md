@@ -17,7 +17,7 @@ The list of featureful configuration files:
 * [features/ammo_amounts.cfg](https://github.com/FreeSlave/halflife-featureful/blob/featureful/features/ammo_amounts.cfg) - configuring default ammo amounts per weapon and ammo entities.
 * [features/hud_weapon_layout.cfg](https://github.com/FreeSlave/halflife-featureful/blob/featureful/features/hud_weapon_layout.cfg) - configuring layout of weapons in HUD (slots and positions).
 * [features/maxammo.cfg](https://github.com/FreeSlave/halflife-featureful/blob/featureful/features/maxammo.cfg) - configuring max ammo amount for each ammo type.
-* **features/followers.json** - configuring player [followers]({{< ref followers >}}) properties.
+* **features/followers.json** and **sprites/hud_followers.json** - configuring player [followers]({{< ref followers >}}) properties.
 * **features/materials.json** - configuring texture [materials]({{< ref materials >}}) properties.
 * **features/time_based_damage.json** - configuring properties of [time based damage]({{< ref time-based-damage >}}).
 * **features/weapon_carry_categories.cfg** - configuring weapon carry mutual restrictions.
@@ -27,7 +27,7 @@ The list of featureful configuration files:
 * **templates/entities.json** - configuring [entity templates]({{< ref entity-templates >}}).
 * **templates/warpball.json** - configuring [warpball templates]({{< ref warpball-templates >}}).
 * **templates/objecthint.json** - configuring [object hints]({{< ref object-hints >}}).
-* **templates/inventory.json** - configuring [player inventory]({{< ref player-inventory >}}) related properties.
+* **templates/inventory.json** and **sprites/hud_inventory.json** - configuring [player inventory]({{< ref player-inventory >}}) related properties.
 * **templates/weapons.json** - configuring [weapon templates]({{< ref weapon-templates >}}).
 * **templates/player.json** - configuring [player templates]({{< ref player-templates >}}).
 * **save_titles.txt** - configuring [save titles]({{< ref save-titles >}}).

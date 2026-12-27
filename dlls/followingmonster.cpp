@@ -11,6 +11,12 @@
 #include "gamerules.h"
 #include "player.h"
 
+extern int gmsgAddFollower;
+extern int gmsgUpdateFollower;
+extern int gmsgRemoveFollower;
+
+extern cvar_t npc_moveaway_running;
+
 float CFollowingMonster::g_talkWaitTime = 0;		// time delay until it's ok to speak: used so that two NPCs don't talk at once
 
 TYPEDESCRIPTION	CFollowingMonster::m_SaveData[] =
@@ -33,7 +39,6 @@ Schedule_t slFollow[] =
 {
 	{
 		tlFollow,
-		ARRAYSIZE( tlFollow ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -55,7 +60,6 @@ Schedule_t slFollowCautious[] =
 {
 	{
 		tlFollowCautious,
-		ARRAYSIZE( tlFollowCautious ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -80,7 +84,6 @@ Schedule_t slFollowTargetNearest[] =
 {
 	{
 		tlFollowTargetNearest,
-		ARRAYSIZE( tlFollowTargetNearest ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -104,7 +107,6 @@ Schedule_t slFaceTarget[] =
 {
 	{
 		tlFaceTarget,
-		ARRAYSIZE( tlFaceTarget ),
 		bits_COND_CLIENT_PUSH |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_NEW_ENEMY |
@@ -130,7 +132,6 @@ Schedule_t slMoveAway[] =
 {
 	{
 		tlMoveAway,
-		ARRAYSIZE( tlMoveAway ),
 		bits_COND_NEW_ENEMY|
 		bits_COND_HEAR_SOUND|
 		bits_COND_SCHEDULE_SUGGESTED|
@@ -138,6 +139,29 @@ Schedule_t slMoveAway[] =
 		bits_COND_HEAVY_DAMAGE,
 		bits_SOUND_DANGER,
 		"MoveAway"
+	},
+};
+
+Task_t tlMoveAwayRunning[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_MOVE_AWAY_FAIL },
+	{ TASK_STORE_LASTPOSITION, 0.0f },
+	{ TASK_MOVE_AWAY_PATH_RUNNING, 100.0f },
+	{ TASK_STOP_MOVING, 0.0f },
+	{ TASK_FACE_PLAYER, 0.5f },
+};
+
+Schedule_t slMoveAwayRunning[] =
+{
+	{
+		tlMoveAwayRunning,
+		bits_COND_NEW_ENEMY|
+		bits_COND_HEAR_SOUND|
+		bits_COND_SCHEDULE_SUGGESTED|
+		bits_COND_LIGHT_DAMAGE|
+		bits_COND_HEAVY_DAMAGE,
+		bits_SOUND_DANGER,
+		"MoveAwayRunning"
 	},
 };
 
@@ -151,7 +175,6 @@ Schedule_t slMoveAwayFail[] =
 {
 	{
 		tlMoveAwayFail,
-		ARRAYSIZE( tlMoveAwayFail ),
 		bits_COND_NEW_ENEMY|
 		bits_COND_HEAR_SOUND|
 		bits_COND_SCHEDULE_SUGGESTED|
@@ -175,7 +198,6 @@ Schedule_t slMoveAwayFollow[] =
 {
 	{
 		tlMoveAwayFollow,
-		ARRAYSIZE( tlMoveAwayFollow ),
 		bits_COND_NEW_ENEMY|
 		bits_COND_HEAR_SOUND|
 		bits_COND_SCHEDULE_SUGGESTED|
@@ -183,6 +205,29 @@ Schedule_t slMoveAwayFollow[] =
 		bits_COND_HEAVY_DAMAGE,
 		bits_SOUND_DANGER,
 		"MoveAwayFollow"
+	},
+};
+
+Task_t tlMoveAwayFollowRunning[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_TARGET_REACHED },
+	{ TASK_STORE_LASTPOSITION, (float)0 },
+	{ TASK_MOVE_AWAY_PATH_RUNNING, (float)100 },
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_SET_SCHEDULE, (float)SCHED_TARGET_REACHED },
+};
+
+Schedule_t slMoveAwayFollowRunning[] =
+{
+	{
+		tlMoveAwayFollowRunning,
+		bits_COND_NEW_ENEMY|
+		bits_COND_HEAR_SOUND|
+		bits_COND_SCHEDULE_SUGGESTED|
+		bits_COND_LIGHT_DAMAGE|
+		bits_COND_HEAVY_DAMAGE,
+		bits_SOUND_DANGER,
+		"MoveAwayFollowRunning"
 	},
 };
 
@@ -195,7 +240,6 @@ Schedule_t slStopFollowing[] =
 {
 	{
 		tlStopFollowing,
-		ARRAYSIZE( tlStopFollowing ),
 		0,
 		0,
 		"StopFollowing"
@@ -207,14 +251,13 @@ Task_t tlPVSIndependentFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT, (float)2 },
+	{ TASK_WAIT_FAIL, (float)0 },
 };
 
 Schedule_t slPVSIndependentFail[] =
 {
 	{
 		tlPVSIndependentFail,
-		ARRAYSIZE( tlPVSIndependentFail ),
 		bits_COND_CAN_ATTACK,
 		0,
 		"PVS Independent Fail"
@@ -232,7 +275,6 @@ Schedule_t slJumpFollowing[] =
 {
 	{
 		tlJumpFollowing,
-		ARRAYSIZE( tlJumpFollowing ),
 		0,
 		0,
 		"JumpFollowing"
@@ -246,7 +288,9 @@ DEFINE_CUSTOM_SCHEDULES( CFollowingMonster )
 	slFollowCautious,
 	slFaceTarget,
 	slMoveAway,
+	slMoveAwayRunning,
 	slMoveAwayFollow,
+	slMoveAwayFollowRunning,
 	slMoveAwayFail,
 	slStopFollowing,
 	slPVSIndependentFail,
@@ -276,9 +320,16 @@ void CFollowingMonster::FollowerTouch( CBaseEntity *pOther )
 
 void CFollowingMonster::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
+	SendFollowerUpdate();
 	ClearFollowedPlayer();
 	SetUse( NULL );
 	CSquadMonster::OnDying(gibbed, pKiller);
+}
+
+void CFollowingMonster::UpdateOnRemove()
+{
+	RemoveMySelfAsFollower();
+	CSquadMonster::UpdateOnRemove();
 }
 
 int CFollowingMonster::ObjectCaps()
@@ -331,9 +382,9 @@ Schedule_t *CFollowingMonster::GetScheduleOfType( int Type )
 	switch( Type )
 	{
 	case SCHED_MOVE_AWAY:
-		return slMoveAway;
+		return npc_moveaway_running.value != 0 ? slMoveAwayFollowRunning : slMoveAway;
 	case SCHED_MOVE_AWAY_FOLLOW:
-		return slMoveAwayFollow;
+		return npc_moveaway_running.value != 0 ? slMoveAwayFollowRunning : slMoveAwayFollow;
 	case SCHED_MOVE_AWAY_FAIL:
 	{
 		MakeMyBlockerMoveAway();
@@ -371,7 +422,7 @@ Schedule_t *CFollowingMonster::GetScheduleOfType( int Type )
 		{
 			return GetScheduleOfType(SCHED_CANT_FOLLOW);
 		}
-		else if (failPolicy == FOLLOW_FAIL_TRY_NEAREST)
+		else if (failPolicy == FOLLOW_FAIL_TRY_NEAREST_NODE)
 		{
 			MakeMyBlockerMoveAway();
 			if (m_flNextJump <= gpGlobals->time)
@@ -406,14 +457,14 @@ Schedule_t *CFollowingMonster::GetScheduleOfType( int Type )
 		{
 			if (RANDOM_LONG(0, 1) == 1)
 			{
-				SuggestSchedule(SCHED_RETREAT_FROM_SPOT, this, 0.0f, 64.0f, SUGGEST_SCHEDULE_FLAG_WALK|SUGGEST_SCHEDULE_FLAG_ON_FAIL);
+				SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, this, 0.0f, 64.0f, SUGGEST_SCHEDULE_FLAG_WALK|SUGGEST_SCHEDULE_FLAG_ON_FAIL);
 				return GetScheduleOfType(m_suggestedSchedule);
 			}
 			return GetScheduleOfType(SCHED_FAIL_PVS_INDEPENDENT);
 		}
 		else
 		{
-			SuggestSchedule(SCHED_RETREAT_FROM_SPOT, this, 0.0f, 64.0f, SUGGEST_SCHEDULE_FLAG_RUN|SUGGEST_SCHEDULE_FLAG_ON_FAIL);
+			SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, this, 0.0f, 64.0f, SUGGEST_SCHEDULE_FLAG_RUN|SUGGEST_SCHEDULE_FLAG_ON_FAIL);
 			return GetScheduleOfType(m_suggestedSchedule);
 		}
 	}
@@ -566,6 +617,25 @@ void CFollowingMonster::StartTask( Task_t *pTask )
 	case TASK_FALL_TO_GROUND_FOLLOWING:
 		StartJumpFallTask();
 		break;
+	case TASK_MAKE_SPACE_FOR_REPEL:
+	{
+		TraceResult tr;
+		TRACE_MONSTER_HULL(edict(), pev->origin, pev->origin - Vector(0, 0, 384), dont_ignore_monsters, edict(), &tr);
+		if (tr.pHit)
+		{
+			CBaseEntity* pBlocker = CBaseEntity::OwnInstance(tr.pHit);
+			if (pBlocker)
+			{
+				CBaseMonster* pMonster = pBlocker->MyMonsterPointer();
+				if (pMonster)
+				{
+					pMonster->AskMoveAwayFromSpot(pMonster, 64, true);
+				}
+			}
+		}
+		TaskComplete();
+	}
+		break;
 	default:
 		CSquadMonster::StartTask( pTask );
 		break;
@@ -651,6 +721,12 @@ void CFollowingMonster::PrescheduleThink()
 	CSquadMonster::PrescheduleThink();
 }
 
+void CFollowingMonster::SendMessages(CBaseEntity* pClient)
+{
+	if (pClient && pClient == FollowedPlayer())
+		AddMySelfAsFollower();
+}
+
 void CFollowingMonster::RestoreTouchAfterLeapAttack()
 {
 	if (IDefaultRelationship(CLASS_PLAYER) == R_AL) {
@@ -663,12 +739,20 @@ void CFollowingMonster::RestoreTouchAfterLeapAttack()
 TakeDamageResult CFollowingMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo )
 {
 	TakeDamageResult ret = CSquadMonster::TakeDamage(pevInflictor, pevAttacker, damageInfo);
+	SendFollowerUpdate();
 	if (ret.TookDamageToHealth() && IsFullyAlive() && pevAttacker && m_MonsterState != MONSTERSTATE_PRONE && FBitSet(pevAttacker->flags, FL_CLIENT)
 		&& IDefaultRelationship(CLASS_PLAYER) == R_AL)
 	{
 		if (PlayFriendlyFireComplaint())
 			m_flNextIdleTime = gpGlobals->time + 2.8f;
 	}
+	return ret;
+}
+
+int CFollowingMonster::TakeHealth(CBaseEntity* pHealer, float flHealth, int healType)
+{
+	int ret = CSquadMonster::TakeHealth(pHealer, flHealth, healType);
+	SendFollowerUpdate();
 	return ret;
 }
 
@@ -703,7 +787,7 @@ void CFollowingMonster::IdleHeadTurn( Vector &vecFriend )
 	}
 }
 
-void CFollowingMonster::StopFollowing(bool clearSchedule , bool saySentence)
+void CFollowingMonster::StopFollowing(bool clearSchedule, bool saySentence)
 {
 	if( IsFollowingPlayer() )
 	{
@@ -713,8 +797,12 @@ void CFollowingMonster::StopFollowing(bool clearSchedule , bool saySentence)
 				m_flNextIdleTime = gpGlobals->time + 2.8f;
 		}
 
-		if( (m_movementGoal & MOVEGOAL_TARGETENT) && m_hTargetEnt == FollowedPlayer() )
+		CBaseEntity* pLeader = FollowedPlayer();
+		if( (m_movementGoal & MOVEGOAL_TARGETENT) && m_hTargetEnt == pLeader )
 			RouteClear(); // Stop him from walking toward the player
+
+		RemoveMySelfAsFollower();
+
 		ClearFollowedPlayer();
 		if( clearSchedule )
 			ClearSchedule();
@@ -723,7 +811,7 @@ void CFollowingMonster::StopFollowing(bool clearSchedule , bool saySentence)
 	}
 }
 
-void CFollowingMonster::StartFollowing(CBaseEntity *pLeader , bool saySentence)
+void CFollowingMonster::StartFollowing(CBaseEntity *pLeader, bool saySentence)
 {
 	StopScript();
 
@@ -737,6 +825,8 @@ void CFollowingMonster::StartFollowing(CBaseEntity *pLeader , bool saySentence)
 	ClearConditions( bits_COND_CLIENT_PUSH );
 	if (!HasConditions(bits_COND_SEE_ENEMY))
 		ClearSchedule();
+
+	AddMySelfAsFollower();
 }
 
 bool CFollowingMonster::IsAllyToPlayerClass()
@@ -891,6 +981,34 @@ bool CFollowingMonster::ShouldDiscardFollowing(CBaseEntity *pCaller)
 	return (rel >= R_DL || rel == R_FR);
 }
 
+FOLLOW_FAIL_POLICY CFollowingMonster::FollowFailPolicy() {
+	FOLLOW_FAIL_POLICY failPolicy;
+
+	if (m_followFailPolicy > 0)
+	{
+		failPolicy = (FOLLOW_FAIL_POLICY)m_followFailPolicy;
+	}
+	else
+	{
+		failPolicy = DefaultFollowFailPolicy();
+
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate)
+		{
+			const EntTemplate::NPCBehavior& behavior = entTemplate->GetNPCBehavior();
+			if (behavior.followFailPolicy > 0)
+			{
+				failPolicy = behavior.followFailPolicy;
+			}
+		}
+	}
+	if (m_followagePolicy != 0 && failPolicy == FOLLOW_FAIL_STOP)
+	{
+		return FOLLOW_FAIL_REGULAR;
+	}
+	return failPolicy;
+}
+
 int CFollowingMonster::DoFollowerUse(CBaseEntity *pCaller, bool saySentence, USE_TYPE useType, bool ignoreScriptedSentence)
 {
 	if (!IsFullyAlive())
@@ -1009,7 +1127,7 @@ void CFollowingMonster::ReportAIState(ALERT_TYPE level)
 	case FOLLOW_FAIL_STOP:
 		ALERT(level, "Stop on fail. ");
 		break;
-	case FOLLOW_FAIL_TRY_NEAREST:
+	case FOLLOW_FAIL_TRY_NEAREST_NODE:
 		ALERT(level, "Try nearest node on fail. ");
 		break;
 	default:
@@ -1046,6 +1164,52 @@ bool CFollowingMonster::IsUsefulToDisplayHint(CBaseEntity* pPlayer)
 bool CFollowingMonster::FindFollowJump()
 {
 	return FindJumpToEntity(FollowedPlayer());
+}
+
+void CFollowingMonster::AddMySelfAsFollower()
+{
+	CBaseEntity* pLeader = FollowedPlayer();
+	if (pLeader)
+	{
+		MESSAGE_BEGIN(MSG_ONE, gmsgAddFollower, nullptr, pLeader->pev);
+			WRITE_STRING(STRING(pev->classname));
+			WRITE_STRING(FStringNull(m_entTemplate) ? "" : STRING(m_entTemplate));
+			WRITE_SHORT(entindex());
+			WRITE_SHORT((int)ceil(pev->health));
+			WRITE_SHORT((int)ceil(pev->max_health));
+		MESSAGE_END();
+	}
+}
+
+void CFollowingMonster::RemoveMySelfAsFollower()
+{
+	CBaseEntity* pLeader = FollowedPlayer();
+	if (pLeader)
+	{
+		MESSAGE_BEGIN(MSG_ONE, gmsgRemoveFollower, nullptr, pLeader->pev);
+			WRITE_SHORT(entindex());
+		MESSAGE_END();
+	}
+}
+
+void CFollowingMonster::SendFollowerUpdate()
+{
+	CBaseEntity* pLeader = FollowedPlayer();
+	if (pLeader)
+	{
+		int health = ceil(pev->health);
+		if (health < 0 || !IsAlive())
+			health = 0;
+		MESSAGE_BEGIN(MSG_ONE, gmsgUpdateFollower, nullptr, pLeader->pev);
+			WRITE_SHORT(entindex());
+			WRITE_SHORT(health);
+		MESSAGE_END();
+	}
+}
+
+void CFollowingMonster::PossessedByScript()
+{
+	RemoveMySelfAsFollower();
 }
 
 bool CFollowingMonster::SomeoneIsTalking()

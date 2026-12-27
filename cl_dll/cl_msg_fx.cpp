@@ -90,8 +90,10 @@ int __MsgFunc_RandomGibs( const char *pszName, int iSize, void *pbuf )
 	float velocityMultiplier = READ_BYTE() / 10.0f;
 
 	struct model_s* model = IEngineStudio.GetModelByIndex(modelIndex);
+	if (!model)
+		return 1;
 
-	if (gibBodiesNum == 0)
+	if (gibBodiesNum == 0 && model->type == mod_studio)
 	{
 		studiohdr_t* pstudiohdr = (studiohdr_t *)IEngineStudio.Mod_Extradata(model);
 		if (pstudiohdr)
@@ -106,7 +108,7 @@ int __MsgFunc_RandomGibs( const char *pszName, int iSize, void *pbuf )
 		}
 	}
 
-	if (gibBodiesNum == 0)
+	if (gibBodiesNum <= 0)
 		gibBodiesNum = startGibIndex + 1;
 	startGibIndex = startGibIndex > gibBodiesNum - 1 ? gibBodiesNum - 1 : startGibIndex;
 

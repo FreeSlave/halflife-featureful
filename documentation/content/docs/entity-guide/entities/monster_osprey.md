@@ -17,7 +17,7 @@ The maximum number of grunts the Osprey can supply depends on the number of aliv
 
 In Featureful SDK it also has some other changes:
 
-* As Featureful SDK allows to chane the monster's relationship classification the Osprey will count only those grunts who are not enemy to it.
+* As Featureful SDK allows changing the monster's relationship classification the Osprey counts only grunts that are not its enemies.
 * If Osprey is configured to spawn grunts of certain [entity template]({{< ref "entity-templates" >}}) it will count only grunts of this entity template.
 
 ### New parameters

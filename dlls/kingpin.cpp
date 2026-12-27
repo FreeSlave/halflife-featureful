@@ -821,7 +821,7 @@ public:
 	void PrescheduleThink() override;
 	void OnChangeSchedule( Schedule_t *pNewSchedule ) override;
 
-	int SizeForGrapple() override { return GRAPPLE_LARGE; }
+	int DefaultSizeForGrapple() override { return GRAPPLE_LARGE; }
 	Vector DefaultMinHullSize() override { return VEC_HUMAN_HULL_MIN; }
 	Vector DefaultMaxHullSize() override { return VEC_HUMAN_HULL_MAX; }
 	void SetObjectCollisionBox() override
@@ -1111,7 +1111,6 @@ Schedule_t slKingpinTeleport[] =
 {
 	{
 		tlKingpinTeleport,
-		ARRAYSIZE(tlKingpinTeleport),
 		0,
 		0,
 		"Kingpin Teleport"
@@ -1122,7 +1121,7 @@ Task_t tlKingpinFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT, (float)1 },
+	{ TASK_WAIT_FAIL, (float)0.5 },
 	{ TASK_WAIT_PVS, (float)0 },
 };
 
@@ -1130,8 +1129,8 @@ Schedule_t slKingpinFail[] =
 {
 	{
 		tlKingpinFail,
-		ARRAYSIZE( tlKingpinFail ),
-		bits_COND_CAN_ATTACK,
+		bits_COND_CAN_ATTACK |
+		bits_COND_NEW_ENEMY,
 		0,
 		"Kingpin Fail"
 	},
@@ -1141,7 +1140,7 @@ Task_t tlKingpinCombatFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT_FACE_ENEMY, 1.0f },
+	{ TASK_WAIT_FAIL_FACE_ENEMY, 0.5f },
 	{ TASK_WAIT_PVS, 0.0f },
 };
 
@@ -1149,8 +1148,8 @@ Schedule_t slKingpinCombatFail[] =
 {
 	{
 		tlKingpinCombatFail,
-		ARRAYSIZE( tlKingpinCombatFail ),
-		bits_COND_CAN_ATTACK,
+		bits_COND_CAN_ATTACK |
+		bits_COND_NEW_ENEMY,
 		0,
 		"Kingpin Combat Fail"
 	},
@@ -1167,7 +1166,6 @@ Schedule_t slKingpinRangeAttack2[] =
 {
 	{
 		tlKingpinRangeAttack2,
-		ARRAYSIZE( tlKingpinRangeAttack2 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -1399,21 +1397,6 @@ Schedule_t* CKingpin::GetScheduleOfType(int Type)
 {
 	switch (Type)
 	{
-	case SCHED_ALERT_SMALL_FLINCH:
-	case SCHED_ALERT_BIG_FLINCH:
-	case SCHED_SMALL_FLINCH:
-	{
-		if( HasConditions ( bits_COND_HEAR_SOUND ) )
-		{
-			return GetScheduleOfType( SCHED_ALERT_FACE );
-		}
-		else
-		{
-			return GetScheduleOfType( SCHED_ALERT_STAND );
-		}
-	}
-	case SCHED_TAKE_COVER_FROM_ORIGIN:
-		return GetScheduleOfType(SCHED_TAKE_COVER_FROM_SPOT);
 	case SCHED_FAIL:
 		{
 			if (m_hEnemy != 0)

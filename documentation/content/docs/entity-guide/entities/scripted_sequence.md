@@ -45,6 +45,7 @@ bookToC: false
 * `Allow stuck` - allow monster being stuck after the sequence has done (if the animation included some movement, e.g. some jump/leap sequence). Otherwise in case of becoming stuck the monster will just get teleported to its position before the animation.
 * `Allow unnamed idle` - make the unnamed scripted sequence with idle animation continue playing the idle animation instead of finishing the sequence (like it does in Half-Life).
 * `Allow Take Damage TriggerCondition` - allow firing a TriggerTarget for the Take Damage TriggerCondition even if the scripted sequence in Non-interruptible. In base Half-Life if the `No Interruptions` spawnflag in set, dealing damage to the monster in such script doesn't fire the TriggerTarget for the Take Damage TriggerCondition because the monster ignores damage conditions while in the non-interruptible script.
+* `Retry out of PVS` - retry going to the scripted position (usually due to failing to build a path for walk/run script) even if out of player's PVS. By default the monster will try once and if it failed (e.g. something was blocking the route) the monster will wait until he's in player's PVS. Set this flag if you want the monster to continue attempts even when out of player's PVS. The alternative is to set the `Act out of PVS` spawnflag for the monster entity itself, but this affects the monster in all states, not only in scripted one.
 
 ### Bugfixes
 

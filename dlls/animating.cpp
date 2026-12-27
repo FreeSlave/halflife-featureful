@@ -116,7 +116,20 @@ int CBaseAnimating::LookupActivity( int activity )
 		return LookupJumpActivity();
 	}
 
-	return ::LookupActivity( pmodel, pev, activity );
+	int result = ::LookupActivity( pmodel, pev, activity );
+	if (result == ACTIVITY_NOT_AVAILABLE)
+	{
+		switch (activity) {
+		case ACT_BARNACLE_HIT:
+		case ACT_BARNACLE_PULL:
+		case ACT_BARNACLE_CHOMP:
+		case ACT_BARNACLE_CHEW:
+			return ::LookupActivity(pmodel, pev, ACT_IDLE);
+		default:
+			break;
+		}
+	}
+	return result;
 }
 
 //=========================================================

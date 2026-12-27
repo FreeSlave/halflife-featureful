@@ -74,7 +74,7 @@ An object with properties defining the possible sections of the journal. The nam
 Each section can have the following properties:
 
 * `"header"` - the [message ID]({{< ref "text-messages/#translatable-messages" >}}) of the section's header. If not defined, no header will be shown. If message with such ID is not found, the ID itself is shown.
-* `"notification"` - the message ID of the notification text. If not defined, no nofitication is shown.
+* `"notification"` - the message ID of the notification text. If not defined, no notification is shown.
 * `"notification_right"` - the message ID of the second part of notification text. If both `"notification"` and `"notification_right"` are defined, the resulting text is a combination of the first notification text, the name of the keybind to open the journal and the second notification text.
 * `"sound"` - a notification sound. If it's a string, it should be a path to the sound in the **sound/** directory of the mod. If it's `true`, the default notification sound will be used (**misc/talk.wav** - same sound that is used in chat on receiving new message).
 * `"show_inventory"` - whether to show the [player inventory]({{< ref player-inventory >}}) items. The items are shown after header and text (if any).

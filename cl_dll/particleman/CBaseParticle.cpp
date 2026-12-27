@@ -108,9 +108,10 @@ void CBaseParticle::InitializeSprite(Vector org, Vector normal, model_s* sprite,
 
 bool CBaseParticle::CheckVisibility()
 {
-	const float radius = m_flSize / 5.0;
+	const float radius = m_flSize / 5.0f;
+	const float currentTime = gEngfuncs.GetClientTime();
 
-	if (gEngfuncs.GetClientTime() >= m_flNextPVSCheck)
+	if (currentTime >= m_flNextPVSCheck)
 	{
 		const Vector radiusVector{radius, radius, radius};
 		Vector mins = m_vOrigin - radiusVector;
@@ -118,7 +119,7 @@ bool CBaseParticle::CheckVisibility()
 
 		m_bInPVS = gEngfuncs.pTriAPI->BoxInPVS(mins, maxs) != 0;
 
-		m_flNextPVSCheck = gEngfuncs.GetClientTime() + 0.1;
+		m_flNextPVSCheck = currentTime + 0.1f;
 	}
 
 	if (gHUD.m_iHardwareMode != 0)

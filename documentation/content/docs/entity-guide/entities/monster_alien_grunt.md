@@ -48,6 +48,12 @@ bookToC: false
 * **AlienGrunt.MuzzleFlash** - temporary flash sprite played when firing a hornet.
 * [hornet visuals]({{< ref "hornet/#visuals" >}}).
 
+### Special activities
+
+* `ACT_CROUCH` - lean forward before victory dance/feasting.
+* `ACT_STAND` - stand up after victory dance/feasting.
+* `ACT_THREAT_DISPLAY` - demonstrate anger between victory dances or if couldn't build a path to the victory dance target.
+
 ### Attacks
 
 * *Melee Attack 1* - melee.

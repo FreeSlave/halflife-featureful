@@ -11,7 +11,10 @@ The cvars also can be included as options in the [Advanced settings menu]({{< re
 
 ### View
 
-* `cl_viewbob` - disable (0) or enable (1) weapon bobbing. The latter is the same as in HL Anniversary version.
+* `cl_viewbob` - disable or enable viewmodel bobbing.
+    - `0` - no bobbing.
+    - `1` - classic bobbing.
+    - `2` - modernized bobbing.
 * `cl_rollangle` - angle of view rolling when player goes sideways. Set to 0 to disable viewroll.
 * `cl_viewmodel_fov` - custom viewmodel fov independent of the player's `default_fov`. Values lower than 1 and higher than 179 are invalid - the viewmodel will be drawn as usual. The default value is 0 (i.e. custom viewmodel fov is disabled). This won't work in software renderer. This is also currently disabled in Xash3D. Note: this feature is still experimental and the exact effect of the cvar value may change in future.
 * `cl_viewmodel_lag` - disable (0) or enable (1) the view model lag (also known as weapon lag). When enabled, it makes the weapon 'lag' behind the player's camera rotation simulating the fact that the head and body turn faster than the hands. You could have noticed this effect in Half-Life 2.
@@ -114,6 +117,7 @@ Changes to the server cvars values are not saved between game launches, unlike f
     - 1 - items dropped from [func_breakable]({{< ref func_breakable >}}) boxes placed in a tight space don't fall through. Items still fall through if box is in the air.
     - 2 - same effect as 1 plus items placed in a tight space don't fall through at the level start. But prespawned items start to fall through clip brushes.
     - 3 - same effect as 1 plus fix for boxes in the air. Items placed in a tight space don't fall through, but they fall through clip brushes no matter whether they're prespawned or come from func_breakable.
+    - 4 - items apply the fix only if they're found to be stuck on spawn. This is the probably the best option.
 
 ### NPC
 
@@ -130,12 +134,30 @@ Changes to the server cvars values are not saved between game launches, unlike f
     - 1 - allow kicking anything (vanilla behavior).
     - 2 - allow kicking anything but only in scripted sequences.
 * `npc_idlesound_requires_pvs`. Whether monsters play idle sounds only when they're in player's potentially visible set. By default monsters play idle sounds independently of PVS.
+* `npc_extra_combat_sounds`. Whether the extra combat AI sounds are enabled. In base Half-Life some monster's attacks don't produce AI sounds for other monsters. That's why, e.g., barney won't hear a zombie attacking the player behind his back, etc. Setting this cvar to 1 will make the following attacks make AI sounds:
+    - [Melee attacks]({{< ref "entity-templates/#trace_hull_attacks" >}}).
+    - [Leap attacks]({{< ref "entity-templates/#leap_attack" >}}) - for headcrabs and panthereyes, both on jump start and on hit.
+    - Alien grunts, bullsquids, pitdrones and voltigores firing projectiles.
+    - Alien controllers throwing energy balls.
+    - Houndeyes and alien slaves starting their attacks.
+* `npc_fall_off_ledges`. Whether monsters can fall off ledges. This affects all ground monsters, so be careful: the npc required for progression may end up in the place he can't escape from if he falls somewhere deep. Instead of setting the behavior globally you can use [entity templates]({{< ref "entity-templates/#fall_off_ledges" >}}).
+* `npc_fail_duration`. When the monster's AI fails to do what he's scheduled to do, they enter the special 'fail' schedule - where they wait for some time until they have something else to do. The default duration is 2 seconds, but it can be configured by this cvar. The value is clamped between 0.1 and 10 seconds. Half-Life 2 uses 1 second for 'fail' schedules.
+* `npc_moveaway_running`. Whether ally monsters run instead of walking when being 'pushed' by player.
+* `npc_wait_trigger_duration`. In base Half-Life monsters with non-empty targetname had to wait 5 seconds after spawn before AI gets to normal. This probably was designed to prevent important monsters from being distracted from scripts. Featureful SDK makes this duration controllable via cvar and also sets the default wait value to 0.2 seconds.
 * `sp_allowmonsterinfo` - show monsters' display names and current health in singleplayer when player looks at the monster. Default value is 0.
     - 0 - don't show monster info.
     - 1 - show info for all monsters.
     - 2 - show info only for ally monsters.
     - 3 - show info only for ally monsters when player is currently equipped with portable medkit.
 * `mp_allowmonsterinfo` - same as `sp_allowmonsterinfo`, but for multiplayer. Default value is 0.
+
+### Node graph
+
+The cvars related to node graph building: they must be set before the graph rebuilding. Put the cvars you're interested in into your **features/featureful_exec.cfg** to ensure the values are applied.
+
+* `nodegraph_linknodes_retry`. Whether to recheck the node connection from a higher position during the nodegraph building. This should improve connections on stairs. Default value is 0. Set it to 1 to enable the feature.
+* `nodegraph_testhull_drop_delay`. When the graph needs rebuilding the game creates a test hull which is later used to walk paths between nodes and create connections. This is the delay (in seconds) before the test hull is teleported to the first node and the *Node Graph out of Date. Rebuilding...* message is shown. Default value is 1.
+* `nodegraph_build_delay`. After the `nodegraph_testhull_drop_delay` has passed, the test hull waits a bit before it actually starts building a node graph. This is the delay (in seconds) after the *Node Graph out of Date. Rebuilding...* message is shown and before the node graph building is called. Default value is 1. Together with `nodegraph_testhull_drop_delay` this means the actual node graph building is delayed by 2 seconds following the map loading by default. The delay might be necessary to allow other entities properly initialize and move themselves. However, 2 seconds might be too much (especially inconvenient when you need to launch your maps to generate node graphs before release), so you may experiment with lower delays.
 
 ### Weapons
 

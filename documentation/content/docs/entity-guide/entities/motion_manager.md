@@ -5,9 +5,11 @@ bookToC: false
 
 # ![](/images/spirit.png) motion_manager
 
-Allows to sync a motion of one entity with another.
+Allows to sync a motion of one entity with another, using the [locus]({{< ref locus-system >}}) position parameters.
 
 See [trigger_motion]({{< ref trigger_motion >}}) for one-time syncing.
+
+See [Move with]({{< ref movewith >}}) for simpler syncing of entities' motion.
 
 ### Parameters
 

@@ -22,7 +22,7 @@ A special object created by [monster_kingpin]({{< ref monster_kingpin >}}). This
 
 * **Kingpin.PlasmaCluster.Sprite** - sprite to set on spawn. This must be animated. After the animation ends the cluster bursts into particles (so the delay dependson the framerate and the number of frames). The alpha is an initial sprite brightness that increases while the animation is played.
 * **Kingpin.PlasmaCluster.Leftover** - post-burst leftover sprite.
-* **Kingpin.PlasmaCluster.EntLight** - entity light created on burst and after the particles stop dispering and start falling.
+* **Kingpin.PlasmaCluster.EntLight** - entity light created on burst and after the particles stop dispersing and start falling.
 * **Kingpin.PlasmaCluster.Particle** - particle sprite.
 * **Kingpin.PlasmaCluster.ParticleAlt** - alternative particle sprite with a different color. Derived from **Kingpin.PlasmaCluster.Particle**
 * **Kingpin.PlasmaCluster.Beam** - the beam that connects the particle to the sprite leftover.

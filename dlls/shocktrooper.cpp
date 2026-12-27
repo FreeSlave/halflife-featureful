@@ -111,7 +111,7 @@ public:
 	bool CanDropGrenade() const override;
 	void DropShockRoach(bool gibbed);
 
-	int SizeForGrapple() override { return GRAPPLE_LARGE; }
+	int DefaultSizeForGrapple() override { return GRAPPLE_LARGE; }
 	Vector DefaultMinHullSize() override { return Vector( -24.0f, -24.0f, 0.0f ); }
 	Vector DefaultMaxHullSize() override { return Vector( 24.0f, 24.0f, 72.0f ); }
 
@@ -149,6 +149,7 @@ LINK_ENTITY_TO_CLASS(monster_shocktrooper, CShockTrooper)
 
 TYPEDESCRIPTION	CShockTrooper::m_SaveData[] =
 {
+	DEFINE_FIELD(CShockTrooper, m_bRightClaw, FIELD_BOOLEAN),
 	DEFINE_FIELD(CShockTrooper, m_rechargeTime, FIELD_TIME),
 	DEFINE_FIELD(CShockTrooper, m_blinkTime, FIELD_TIME),
 	DEFINE_FIELD(CShockTrooper, m_eyeChangeTime, FIELD_TIME),
@@ -547,6 +548,8 @@ void CShockTrooper::Precache()
 		m_voicePitch = 109 + RANDOM_LONG(0, 7);
 	else
 		m_voicePitch = 100;
+
+	CheckModelSequences();
 }
 
 

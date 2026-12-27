@@ -20,7 +20,7 @@ This entity can play sound [animation events]({{< ref model-animation-events >}}
 
 ### Parameters
 
-* `Unlocker's name` - a targetname or a classname of the entity which will be perceieved as unlocker by the retinal scanner. When getting a use input the `item_eyescanner` checks the activator. If activator is empty, the caller is used instead. If this parameter is empty, non-player activator will be unlocker. Put `player` as a parameter value to allow players to get access granted on this retinal scanner.
+* `Unlocker's name` - a targetname or a classname of the entity which will be perceived as unlocker by the retinal scanner. When getting a use input the `item_eyescanner` checks the activator. If activator is empty, the caller is used instead. If this parameter is empty, non-player activator will be unlocker. Put `player` as a parameter value to allow players to get access granted on this retinal scanner.
 * `Unlocked target` - fire when got input from an unlocker entity.
 * `Locked target` - fire when got input from something that is not unlocker entity.
 * `Custom Granted Sound` - a sound to play instead of samples of **EyeScanner.Granted** soundscript.

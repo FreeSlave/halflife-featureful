@@ -24,10 +24,6 @@
 #include	"animation.h"
 #include	"string_utils.h"
 
-extern int gmsgAddFollower;
-extern int gmsgUpdateFollower;
-extern int gmsgRemoveFollower;
-
 //=========================================================
 // Talking monster base class
 // Used for scientists and barneys
@@ -90,7 +86,6 @@ Schedule_t slIdleResponse[] =
 {
 	{
 		tlIdleResponse,
-		ARRAYSIZE( tlIdleResponse ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_HEAR_SOUND |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -115,7 +110,6 @@ Schedule_t slIdleSpeak[] =
 {
 	{
 		tlIdleSpeak,
-		ARRAYSIZE( tlIdleSpeak ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CLIENT_PUSH |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -138,7 +132,6 @@ Schedule_t slIdleSpeakWait[] =
 {
 	{
 		tlIdleSpeakWait,
-		ARRAYSIZE( tlIdleSpeakWait ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CLIENT_PUSH |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -170,7 +163,6 @@ Schedule_t slIdleHello[] =
 {
 	{
 		tlIdleHello,
-		ARRAYSIZE( tlIdleHello ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CLIENT_PUSH |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -195,7 +187,6 @@ Schedule_t slIdleStopShooting[] =
 {
 	{
 		tlIdleStopShooting,
-		ARRAYSIZE( tlIdleStopShooting ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
@@ -217,7 +208,6 @@ Schedule_t slIdleTlkStand[] =
 {
 	{
 		tlIdleTlkStand,
-		ARRAYSIZE( tlIdleTlkStand ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -258,7 +248,6 @@ Schedule_t slTlkIdleWatchClient[] =
 {
 	{
 		tlTlkIdleWatchClient,
-		ARRAYSIZE( tlTlkIdleWatchClient ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
@@ -279,7 +268,6 @@ Schedule_t slTlkIdleWatchClient[] =
 
 	{
 		tlTlkIdleWatchClientStare,
-		ARRAYSIZE( tlTlkIdleWatchClientStare ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
@@ -311,7 +299,6 @@ Schedule_t slTlkIdleEyecontact[] =
 {
 	{
 		tlTlkIdleEyecontact,
-		ARRAYSIZE( tlTlkIdleEyecontact ), 
 		bits_COND_NEW_ENEMY |
 		bits_COND_CLIENT_PUSH |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -577,7 +564,6 @@ KilledResult CTalkMonster::Killed( entvars_t *pevInflictor, entvars_t *pevAttack
 	{
 		AlertFriends();
 	}
-	SendUpdateToPlayer();
 	return CFollowingMonster::Killed( pevInflictor, pevAttacker, iGib );
 }
 
@@ -586,18 +572,6 @@ void CTalkMonster::OnDying(bool gibbed, CBaseEntity* pKiller)
 	// Don't finish that sentence
 	StopTalking();
 	CFollowingMonster::OnDying(gibbed, pKiller);
-}
-
-void CTalkMonster::UpdateOnRemove()
-{
-	CBaseEntity* player = FollowedPlayer();
-	if (gmsgRemoveFollower && FollowerType() && player != 0)
-	{
-		MESSAGE_BEGIN( MSG_ONE, gmsgRemoveFollower, NULL, player->pev );
-			WRITE_LONG(entindex());
-		MESSAGE_END();
-	}
-	CFollowingMonster::UpdateOnRemove();
 }
 
 void CTalkMonster::StartMonster()
@@ -698,28 +672,6 @@ void CTalkMonster::StartFollowing(CBaseEntity *pLeader, bool saySentence)
 {
 	CFollowingMonster::StartFollowing(pLeader, saySentence);
 	SetBits( m_bitsSaid, bit_saidHelloPlayer );	// Don't say hi after you've started following
-
-	if (gmsgAddFollower && FollowerType() && pLeader->IsPlayer())
-	{
-		MESSAGE_BEGIN( MSG_ONE, gmsgAddFollower, NULL, pLeader->pev );
-			WRITE_BYTE( FollowerType() );
-			WRITE_LONG(entindex());
-			WRITE_SHORT((int)ceil(pev->health));
-			WRITE_SHORT((int)ceil(pev->max_health));
-		MESSAGE_END();
-	}
-}
-
-void CTalkMonster::StopFollowing(bool clearSchedule, bool saySentence)
-{
-	CBaseEntity* player = FollowedPlayer();
-	if (gmsgRemoveFollower && FollowerType() && player != 0)
-	{
-		MESSAGE_BEGIN( MSG_ONE, gmsgRemoveFollower, NULL, player->pev );
-			WRITE_LONG(entindex());
-		MESSAGE_END();
-	}
-	CFollowingMonster::StopFollowing(clearSchedule, saySentence);
 }
 
 bool CTalkMonster::InScriptedSentence()
@@ -1273,7 +1225,6 @@ bool CTalkMonster::SetAnswerQuestion( CTalkMonster *pSpeaker )
 TakeDamageResult CTalkMonster::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo )
 {
 	TakeDamageResult ret = CFollowingMonster::TakeDamage( pevInflictor, pevAttacker, damageInfo );
-	SendUpdateToPlayer();
 	if( IsAlive() )
 	{
 		// if player damaged this entity, have other friends talk about it
@@ -1417,7 +1368,6 @@ bool CTalkMonster::IsHeavilyWounded()
 int CTalkMonster::TakeHealth(CBaseEntity *pHealer, float flHealth, int healType)
 {
 	int ret = CFollowingMonster::TakeHealth(pHealer, flHealth, healType);
-	SendUpdateToPlayer();
 
 	if (pHealer && pHealer->IsPlayer() && IsFriendWithPlayerBeforeProvoked())
 	{
@@ -1635,7 +1585,7 @@ void CTalkMonster::TrySmellTalk()
 
 int CTalkMonster::IRelationship( CBaseEntity *pTarget )
 {
-	if( pTarget->IsPlayer() )
+	if( pTarget && pTarget->IsPlayer() )
 	{
 		if (m_fStartSuspicious)
 			return R_DL;
@@ -1819,32 +1769,6 @@ void CTalkMonster::RegisterMedic(const char* className)
 void CTalkMonster::RegisterMedic()
 {
 	CTalkMonster::RegisterMedic(STRING(pev->classname));
-}
-
-void CTalkMonster::SendUpdateToPlayer()
-{
-	CBaseEntity* player = FollowedPlayer();
-	if (gmsgUpdateFollower && FollowerType() && player != 0)
-	{
-		int health = ceil(pev->health);
-		if (health < 0 || !IsAlive())
-			health = 0;
-		MESSAGE_BEGIN( MSG_ONE, gmsgUpdateFollower, NULL, player->pev );
-			WRITE_LONG(entindex());
-			WRITE_SHORT( health );
-		MESSAGE_END();
-	}
-}
-
-void CTalkMonster::PossessedByScript()
-{
-	CBaseEntity* player = FollowedPlayer();
-	if (gmsgRemoveFollower && FollowerType() && player != 0)
-	{
-		MESSAGE_BEGIN( MSG_ONE, gmsgRemoveFollower, NULL, player->pev );
-			WRITE_LONG(entindex());
-		MESSAGE_END();
-	}
 }
 
 short CTalkMonster::AlertFriendsDefaultPolicy()

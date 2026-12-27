@@ -41,6 +41,7 @@ struct LeapAttackJumpParams
 	float maxJumpSpeed{650.0f};
 	float maxJumpHeight{120.0f};
 	float delay{0.0f};
+	optional<int> combatVolume;
 };
 
 struct LeapAttackImpactParams
@@ -50,6 +51,7 @@ struct LeapAttackImpactParams
 	bool spawnBlood{false};
 	bool allowHitOnGround{true};
 	bool slowAfter{false};
+	optional<int> combatVolume;
 };
 
 struct LaunchToHeightResult
@@ -170,8 +172,6 @@ public:
 	void PrecacheEntTemplateResources() override;
 	void LaunchAsProjectile(const ProjectileParameters& params) override;
 	void DropAsAmmoEnt(int amount) override;
-	void SetMySize(const Vector& vecMin, const Vector& vecMax);
-	void SetMySize();
 	void SetMySquadCapabilities(int defaultCaps = 0);
 	void SetMyCanOpenDoors(bool enable);
 
@@ -226,7 +226,8 @@ public:
 	virtual bool FInViewCone( const Vector& origin );// see if given location is in monster's view cone
 	void HandleAnimEvent( MonsterEvent_t *pEvent ) override;
 
-	virtual int CheckLocalMove ( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist );// check validity of a straight move through space
+	bool CanFallOffLedges();
+	virtual int CheckLocalMove ( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags = 0 );// check validity of a straight move through space
 	virtual void Move( float flInterval = 0.1 );
 	virtual void MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval );
 	virtual bool ShouldAdvanceRoute( float flWaypointDist );
@@ -513,8 +514,8 @@ public:
 
 	bool IsAlienMonster() override;
 
-	virtual Vector DefaultMinHullSize();
-	virtual Vector DefaultMaxHullSize();
+	Vector CustomMinHullSize() override { return m_minHullSize; }
+	Vector CustomMaxHullSize() override { return m_maxHullSize; }
 
 	int SizeForGrapple() override;
 

@@ -40,6 +40,8 @@ struct ObjectHintCatalog : public JSONConfig
 	const ObjectHintSpec* GetSpec(const char* name);
 	const ObjectHintSpec* GetSpecByEntityName(const char* name);
 	const ObjectHintSpec* GetSpecByPickupName(const char* name);
+	const ObjectHintSpec* GetSpecForAmmoEntity();
+	const ObjectHintSpec* GetSpecForWeaponEntity();
 	float GetMaxDistance() const;
 	bool HasAnyTemplates() const;
 
@@ -53,6 +55,8 @@ private:
 	std::map<std::string, ObjectHintSpec> _templates;
 	std::map<std::string, std::string> _entityMapping;
 	std::map<std::string, std::string> _pickupMapping;
+	std::string _ammo;
+	std::string _weapon;
 	float _maxDistance;
 	std::string _temp;
 };

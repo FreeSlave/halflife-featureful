@@ -71,7 +71,6 @@ Status effects like burning, frozen, electrified, stunned, poisoned, "silenced" 
 
 ## Entity features
 
-* ![](/images/spirit.png) Support for Movewith from Spirit of Half-Life.
 * ![](/images/svencoop.png) Ability for player to repair ally turrets and breakables with a pipe wrench.
 * ![](/images/svencoop.png) Breakable doors
 

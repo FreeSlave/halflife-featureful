@@ -91,6 +91,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/light.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector(-80, -80, 0); }
+	Vector DefaultMaxHullSize() override { return Vector(80, 80, 32); }
 	void Touch( CBaseEntity *pOther ) override;
 	void Think() override;
 	void UpdateOnRemove() override;
@@ -134,7 +136,7 @@ void CXenPLight::Spawn()
 
 	pev->solid = SOLID_TRIGGER;
 
-	UTIL_SetSize( pev, Vector( -80, -80, 0 ), Vector( 80, 80, 32 ) );
+	SetMySize();
 	SetActivity( ACT_IDLE );
 	pev->nextthink = gpGlobals->time + 0.1f;
 	pev->frame = RANDOM_FLOAT( 0, 255 );
@@ -244,6 +246,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/hair.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector(-4, -4, 0); }
+	Vector DefaultMaxHullSize() override { return Vector(4, 4, 32); }
 	void Think() override;
 };
 
@@ -255,7 +259,7 @@ void CXenHair::Spawn()
 {
 	Precache();
 	SetMyModel();
-	UTIL_SetSize( pev, Vector( -4, -4, 0 ), Vector( 4, 4, 32 ) );
+	SetMySize();
 	pev->sequence = 0;
 
 	if( !( pev->spawnflags & SF_HAIR_SYNC ) )
@@ -327,6 +331,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/tree.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector(-30, -30, 0); }
+	Vector DefaultMaxHullSize() override { return Vector(30, 30, 188); }
 	void Activate() override;
 	void Touch( CBaseEntity *pOther ) override;
 	void Think() override;
@@ -369,7 +375,7 @@ void CXenTree::Spawn()
 
 	pev->takedamage = DAMAGE_YES;
 
-	UTIL_SetSize( pev, Vector( -30, -30, 0 ), Vector( 30, 30, 188 ) );
+	SetMySize();
 	SetActivity( ACT_IDLE );
 	pev->nextthink = gpGlobals->time + 0.1f;
 	pev->frame = RANDOM_FLOAT( 0, 255 );
@@ -498,26 +504,22 @@ public:
 	void Think() override;
 	TakeDamageResult TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo ) override { Attack(); return TakeDamageResult(); }
 	void Attack() {}
-
-	void SetMySize(const Vector& vecMin, const Vector& vecMax);
 };
 
 class CXenSporeSmall : public CXenSpore
 {
 public:
-	void Spawn() override;
-	const char* DefaultModel() override {
-		return "models/fungus(small).mdl";
-	}
+	const char* DefaultModel() override { return "models/fungus(small).mdl"; }
+	Vector DefaultMinHullSize() override { return Vector(-16, -16, 0); }
+	Vector DefaultMaxHullSize() override { return Vector(16, 16, 64); }
 };
 
 class CXenSporeMed : public CXenSpore
 {
 public:
-	void Spawn() override;
-	const char* DefaultModel() override {
-		return "models/fungus.mdl";
-	}
+	const char* DefaultModel() override { return "models/fungus.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector(-40, -40, 0); }
+	Vector DefaultMaxHullSize() override { return Vector(40, 40, 120); }
 };
 
 #define XEN_SPORE_LARGE_HULL_COUNT 5
@@ -526,9 +528,9 @@ class CXenSporeLarge : public CXenSpore
 {
 public:
 	void Spawn() override;
-	const char* DefaultModel() override {
-		return "models/fungus(large).mdl";
-	}
+	const char* DefaultModel() override { return "models/fungus(large).mdl"; }
+	Vector DefaultMinHullSize() override { return Vector(-48, -48, 110); }
+	Vector DefaultMaxHullSize() override { return Vector(48, 48, 240); }
 	void UpdateOnRemove() override;
 
 	CBaseEntity* m_hulls[XEN_SPORE_LARGE_HULL_COUNT];
@@ -584,18 +586,6 @@ LINK_ENTITY_TO_CLASS( xen_spore_medium, CXenSporeMed )
 LINK_ENTITY_TO_CLASS( xen_spore_large, CXenSporeLarge )
 LINK_ENTITY_TO_CLASS( xen_hull, CXenHull )
 
-void CXenSporeSmall::Spawn()
-{
-	CXenSpore::Spawn();
-	SetMySize( Vector( -16, -16, 0 ), Vector( 16, 16, 64) );
-}
-
-void CXenSporeMed::Spawn()
-{
-	CXenSpore::Spawn();
-	SetMySize( Vector( -40, -40, 0 ), Vector( 40, 40, 120 ) );
-}
-
 // I just eyeballed these -- fill in hulls for the legs
 const Vector CXenSporeLarge::m_hullSizes[] =
 {
@@ -609,7 +599,6 @@ const Vector CXenSporeLarge::m_hullSizes[] =
 void CXenSporeLarge::Spawn()
 {
 	CXenSpore::Spawn();
-	SetMySize( Vector( -48, -48, 110 ), Vector( 48, 48, 240 ) );
 
 	if (FBitSet(pev->flags, FL_KILLME))
 		return;
@@ -661,6 +650,8 @@ void CXenSpore::Spawn()
 	{
 		DropToFloor();
 	}
+
+	SetMySize();
 }
 
 void CXenSpore::Precache()
@@ -677,17 +668,4 @@ void CXenSpore::Think()
 	float flInterval = StudioFrameAdvance();
 	pev->nextthink = gpGlobals->time + 0.1f;
 	DispatchAnimEvents(flInterval);
-}
-
-void CXenSpore::SetMySize(const Vector &vecMin, const Vector &vecMax)
-{
-	Vector vecMins = vecMin;
-	Vector vecMaxs = vecMax;
-	const EntTemplate* entTemplate = GetMyEntTemplate();
-	if (entTemplate && entTemplate->IsSizeDefined())
-	{
-		vecMins = entTemplate->MinSize();
-		vecMaxs = entTemplate->MaxSize();
-	}
-	UTIL_SetSize(pev, vecMins, vecMaxs);
 }

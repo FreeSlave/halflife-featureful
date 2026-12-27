@@ -170,6 +170,7 @@ set (SVDLL_SOURCES
 	schedule.cpp
 	scientist.cpp
 	scripted.cpp
+	server_move.cpp
 	shockbeam.cpp
 	shockrifle.cpp
 	shocktrooper.cpp

@@ -611,6 +611,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/geneworm.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector(-437, -720, -332); }
+	Vector DefaultMaxHullSize() override { return Vector(425, 164, 355); }
 	float DefaultHealth() override { return GetSkillValue("geneworm_health"); }
 	int  DefaultClassify() override { return CLASS_RACEX_SHOCK; }
 	const char* DefaultDisplayName() override { return "Gene Worm"; }
@@ -845,7 +847,7 @@ void CGeneWorm::Spawn()
 
 	SetMyModel();
 
-	UTIL_SetSize(pev, Vector( -437, -720, -332 ), Vector( 425, 164, 355 ));
+	SetMySize();
 	UTIL_SetOrigin(pev, pev->origin);
 
 	pev->flags |= FL_MONSTER;

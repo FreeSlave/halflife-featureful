@@ -300,6 +300,9 @@ void CRpgRocket::FollowThink()
 	// Examine all entities within a reasonable radius
 	while( ( pOther = UTIL_FindEntityByClassname( pOther, "laser_spot" ) ) != NULL )
 	{
+		if (FBitSet(pOther->pev->effects, EF_NODRAW))
+			continue;
+
 		UTIL_TraceLine( pev->origin, pOther->pev->origin, dont_ignore_monsters, ENT( pev ), &tr );
 		// ALERT( at_console, "%f\n", tr.flFraction );
 		if( tr.flFraction >= 0.9f )

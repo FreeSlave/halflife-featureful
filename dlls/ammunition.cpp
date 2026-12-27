@@ -21,26 +21,38 @@ void CBasePlayerAmmo::Spawn()
 		pev->movetype = MOVETYPE_TOSS;
 	pev->solid = SOLID_TRIGGER;
 
+	const int itemsPhysicsFix = ItemsPhysicsFix();
 	const bool comesFromBreakable = pev->owner != NULL;
-	if (!comesFromBreakable && ItemsPhysicsFix() == 2)
+	if (!comesFromBreakable && itemsPhysicsFix == 2)
 	{
 		pev->solid = SOLID_BBOX;
 		SetThink( &CPickup::FallThink );
 		pev->nextthink = gpGlobals->time + 0.1f;
 		SetBits(pev->spawnflags, SF_ITEM_FIX_PHYSICS);
 	}
-	if (ItemsPhysicsFix() == 3)
+	if (itemsPhysicsFix == 3)
 	{
 		SetBits(pev->spawnflags, SF_ITEM_FIX_PHYSICS);
 	}
 
 	if (FBitSet(pev->spawnflags, SF_ITEM_FIX_PHYSICS))
+	{
 		UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+	}
 	else
-		UTIL_SetSize( pev, Vector( -16, -16, 0 ), Vector( 16, 16, 16 ) );
+	{
+		SetMySize();
+		if (itemsPhysicsFix == 4 && CheckStuck())
+		{
+			SetBits(pev->spawnflags, SF_ITEM_FIX_PHYSICS);
+			UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+		}
+	}
 	UTIL_SetOrigin( pev, pev->origin );
 
 	SetTouchAndUse();
+
+	InitLootRandomSeed();
 }
 
 void CBasePlayerAmmo::Precache()
@@ -112,7 +124,22 @@ void CBasePlayerAmmo::TouchOrUse( CBaseEntity *pOther )
 	if (!UTIL_IsMasterTriggered(m_sMaster, pOther))
 		return;
 
-	if( AddAmmo( pOther ) )
+	bool picked = false;
+	auto handled = pPlayer->HandleCustomSupplyFrom(this);
+	if (handled.has_value())
+	{
+		if (*handled)
+		{
+			picked = true;
+			EmitSoundScript(Items::ammoPickupSoundScript);
+		}
+	}
+	else
+	{
+		picked = AddAmmo(pOther);
+	}
+
+	if (picked)
 	{
 		pPlayer->SetPickupSuitUpdate(this, nullptr, SUIT_NEXT_IN_5MIN);
 
@@ -156,7 +183,22 @@ int CBasePlayerAmmo::MyAmount()
 {
 	if (pev->impulse > 0)
 		return pev->impulse;
-	const int amount = g_AmmoAmounts.AmountForAmmoEnt(STRING(pev->classname));
+
+	int amount = -1;
+
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+		if (supply.base.IsDefined())
+		{
+			amount = static_cast<int>(GetSkillValueSupply(supply.base));
+			if (amount >= 0)
+				return amount;
+		}
+	}
+
+	amount = g_AmmoAmounts.AmountForAmmoEnt(STRING(pev->classname));
 	if (amount >= 0)
 		return amount;
 	return DefaultAmount();

@@ -415,6 +415,11 @@ int CHudScoreboard::MsgFunc_ScoreInfo( const char *pszName, int iSize, void *pbu
 	short playerclass = READ_SHORT();
 	short teamnumber = READ_SHORT();
 
+	if (teamnumber < 0 || teamnumber > MAX_TEAMS)
+	{
+		teamnumber = 0;
+	}
+
 	if( cl > 0 && cl <= MAX_PLAYERS )
 	{
 		g_PlayerExtraInfo[cl].frags = frags;
@@ -422,9 +427,6 @@ int CHudScoreboard::MsgFunc_ScoreInfo( const char *pszName, int iSize, void *pbu
 		g_PlayerExtraInfo[cl].playerclass = playerclass;
 		g_PlayerExtraInfo[cl].teamnumber = teamnumber;
 
-		//Dont go bellow 0!
-		if( g_PlayerExtraInfo[cl].teamnumber < 0 )
-			g_PlayerExtraInfo[cl].teamnumber = 0;
 		if (gHUD.UseVguiScoreBoard() && gViewPort)
 			gViewPort->UpdateOnPlayerInfo();
 	}

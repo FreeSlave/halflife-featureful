@@ -113,7 +113,6 @@ public:
 
 	DamageInfo DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr) override;
 	void OnDying(bool gibbed, CBaseEntity* pKiller) override;
-	int FollowerType() override { return FOLLOWER_TYPE_SECURITY_GUARD; }
 
 	int Save( CSave &save ) override;
 	int Restore( CRestore &restore ) override;
@@ -188,7 +187,6 @@ Schedule_t slBarneyEnemyDraw[] =
 {
 	{
 		tlBarneyEnemyDraw,
-		ARRAYSIZE( tlBarneyEnemyDraw ),
 		0,
 		0,
 		"Barney Enemy Draw"
@@ -207,7 +205,6 @@ Schedule_t slBaRangeAttack1[] =
 {
 	{
 		tlBaRangeAttack1,
-		ARRAYSIZE( tlBaRangeAttack1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -613,7 +610,7 @@ DamageInfo CBarney::DefaultHandleTraceAttackImpl(entvars_t *pevInflictor, entvar
 
 void CBarney::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
-	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && HasGun() )
+	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty() && HasGun() )
 	{
 		// drop the gun!
 		Vector vecGunPos;
@@ -706,7 +703,7 @@ Schedule_t *CBarney::GetSchedule()
 		if( HasConditions( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) && CanIdleFlinch() )
 		{
 			// flinch if hurt
-			return GetScheduleOfType( SCHED_SMALL_FLINCH );
+			return GetScheduleOfType( SCHED_ALERT_SMALL_FLINCH );
 		}
 
 		Schedule_t* reloadSched = GetIdleReloadSchedule();
@@ -940,7 +937,7 @@ void COtis::HandleAnimEvent( MonsterEvent_t *pEvent )
 void COtis::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
 	const int nogunSubdmoel = m_gunGroupModels >= 4 ? OTIS_BODY_GUNGONE : OTIS_BODY_GUNHOLSTERED;
-	if ( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && GetBodygroup(OTIS_GUN_GROUP) != nogunSubdmoel )
+	if ( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty() && GetBodygroup(OTIS_GUN_GROUP) != nogunSubdmoel )
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;
@@ -1115,7 +1112,7 @@ void CBarniel::PainSound()
 
 void CBarniel::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
-	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && HasGun() )
+	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty() && HasGun() )
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;
@@ -1178,6 +1175,10 @@ public:
 	DamageInfo DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr) override;
 	void OnDying(bool gibbed, CBaseEntity* pKiller) override;
 
+	int Save( CSave &save ) override;
+	int Restore( CRestore &restore ) override;
+	static TYPEDESCRIPTION m_SaveData[];
+
 	static const NamedSoundScript painSoundScript;
 	static const NamedSoundScript dieSoundScript;
 	static const NamedSoundScript firePistolSoundScript;
@@ -1191,6 +1192,13 @@ protected:
 };
 
 LINK_ENTITY_TO_CLASS( monster_kate, CKate )
+
+TYPEDESCRIPTION	CKate::m_SaveData[] =
+{
+	DEFINE_FIELD( CKate, m_iCombatState, FIELD_INTEGER ),
+};
+
+IMPLEMENT_SAVERESTORE( CKate, CBarney )
 
 const NamedSoundScript CKate::painSoundScript = {
 	CHAN_VOICE,
@@ -1385,7 +1393,7 @@ void CKate::PainSound()
 
 void CKate::OnDying(bool gibbed, CBaseEntity* pKiller)
 {
-	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && HasGun() )
+	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty() && HasGun() )
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;

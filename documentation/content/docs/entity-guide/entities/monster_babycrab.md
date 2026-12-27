@@ -29,6 +29,8 @@ bookToC: false
 * **Babycrab.Leap** - jump sound. Derived from **Headcrab.Leap** with increased pitch and decreased volume.
 * **Babycrab.Attack** - attack sound on jump. Derived from **Headcrab.Attack** with increased pitch and decreased volume.
 * **Babycrab.Bite** - hit something. Derived from **Headcrab.Bite** with increased pitch and decreased volume.
+* **Babycrab.Use** - start following the ally player. Derived from **Babycrab.Idle**
+* **Babycrab.UnUse** - stop following the ally player. Derived from **Babycrab.Alert**
 
 ### Animation events
 

@@ -1700,7 +1700,7 @@ public:
 		else
 			CPointEntity::KeyValue(pkvd);
 	}
-	void Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value)
+	void Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value) override
 	{
 		if (FStringNull(pev->netname) && FStringNull(pev->message))
 			return;

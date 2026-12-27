@@ -11,7 +11,7 @@ This SDK implements all singleplayer Opposing Force features:
 * The Opposing Force campaign is fully playable (if SDK is configured right).
 * Third-party mods may experience some quirks when running on this SDK due to small differences in entity implementations, but should work for the most part.
 * CTF support is **not** implemented.
-* Client and server are **not** interchangable with ones from Opposing Force.
+* Client and server are **not** interchangeable with ones from Opposing Force.
 
 ## ![](/images/bshift.png) Blue Shift
 
@@ -49,6 +49,7 @@ Some spawnflags from Spirit and Sven Co-op have the same value, but different me
 
 |Entity|Flag value|![](/images/spirit.png) Flag in Spirit|![](/images/svencoop.png) Flag in Sven Co-op|Our implementation|
 |------|----------|--------------|------------------|------------------|
+|**func_ladder**|1|`Visible`|`Start Off`|![](/images/svencoop.png) `Start Off`|
 |**func_pushable**|512|`Can't pull`|`Explosives only`|![](/images/svencoop.png) `Explosives only`|
 
 There's a difference in default behavior of some entities.

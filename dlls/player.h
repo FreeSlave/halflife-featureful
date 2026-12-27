@@ -99,6 +99,13 @@ typedef enum
 	PLAYER_GRAPPLE,
 } PLAYER_ANIM;
 
+enum class PlayerRestored : unsigned char
+{
+	No = 0,
+	Save,
+	Changelevel
+};
+
 #define MAX_ID_RANGE 2048
 #define SBAR_STRING_SIZE 128
 
@@ -113,6 +120,8 @@ enum sbar_data
 #define CHAT_INTERVAL 1.0f
 
 #define ARMOR_RATIO	0.2	// Armor Takes 80% of the damage
+
+#define AIRTIME	12.0f	// lung full of air lasts this many seconds
 
 // trigger_camera related player flags
 #define PLAYER_CAMERA_INVULNERABLE (1 << 0)
@@ -412,6 +421,10 @@ public:
 	void RemoveAmmo( int iAmount, const char *szName );
 	void SendAmmoUpdate();
 
+	bool GiveSupply(CBaseEntity* pSupplier, const SupplyInfo& supply);
+	optional<bool> HandleCustomSupplyFrom(CBaseEntity* pSupplier);
+	void SetSuitArmorUpdate();
+
 	void WaterMove();
 	void EXPORT PlayerDeathThink();
 	std::pair<CBaseEntity*, const ObjectHintSpec*> GetInteractiveEntity(std::vector<std::pair<CBaseEntity*, const ObjectHintSpec*>>* hintedEntities = nullptr);
@@ -512,10 +525,10 @@ private:
 public:
 	short m_movementState; // no need to save
 
+	bool m_bConnected;
 	bool m_bSentMessages;
 	bool m_bSentVisibilityMessages;
-
-	bool m_bRecruitsChecked;
+	PlayerRestored m_playerRestored;
 
 	bool m_bIsClimbing;
 	float m_flLastClimbTime;
@@ -623,8 +636,8 @@ public:
 	int m_ToolReadyBits;
 	int m_ToolUnalignedBits;
 	int m_ClientToolUnalignedBits;
-	edict_t* m_UseToolTriggers[32];
-	byte m_UseToolAmmoCosts[32];
+	edict_t* m_UseToolTriggers[MAX_TOOL_WEAPONS];
+	byte m_UseToolAmmoCosts[MAX_TOOL_WEAPONS];
 
 	int GetMaxAmmo(int ammoIndex);
 	int m_maxAmmoOverride[MAX_AMMO_TYPES];

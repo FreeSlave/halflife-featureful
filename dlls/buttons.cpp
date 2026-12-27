@@ -730,20 +730,32 @@ void CMultiSource::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 { 
 	int i = 0;
 
+	bool calledByMember = false;
 	// Find the entity in our list
 	while( i < m_iTotal )
 		if( m_rgEntities[i++] == pCaller )
+		{
+			calledByMember = true;
 			break;
+		}
 
-	// if we didn't find it, report error and leave
-	if( i > m_iTotal )
+	// The original Half-Life behavior: it checked for strictly greater (which probably never happens)
+	if (i > m_iTotal)
+		return;
+
+	if (!calledByMember)
 	{
-		ALERT( at_console, "MultiSrc:Used by non member %s.\n", STRING( pCaller->pev->classname ) );
-		return;	
+		ALERT(at_warning, "%s: used by non member %s (%s).\n",
+			  STRING(pev->classname),
+			  pCaller ? STRING(pCaller->pev->classname) : "",
+			  pCaller ? STRING(pCaller->pev->targetname) : ""
+			);
+		// we should return here, but original Half-Life proceeded in this case, so we keep compatibility
 	}
 
 	// CONSIDER: a Use input to the multisource always toggles.  Could check useType for ON/OFF/TOGGLE
-	m_rgTriggered[i - 1] ^= 1;
+	if (i > 0) // prevent underflow
+		m_rgTriggered[i - 1] ^= 1;
 
 	// 
 	if( IsTriggered( pActivator ) )

@@ -14,6 +14,7 @@ Despite the `ally` part in the entity name, the monster can be made enemy to the
 ### Changes
 
 * When human grunt checks for friendly fire he takes into account all allies, not only those who are in the same squad as him.
+* With the right set of animations the opfor human grunts can kick/throw back grenades, just like [monster_human_grunt]({{< ref monster_human_grunt >}}) in PS2 version of Half-Life.
 
 ### Skill variables
 
@@ -46,6 +47,10 @@ Despite the `ally` part in the entity name, the monster can be made enemy to the
 * **HGruntAlly.Shotgun** - shotgun fire. Derived from **NPC.Shotgun**
 * **HGruntAlly.M249** - M249 fire. Derived from **NPC.M249**
 * **HGruntAlly.ReloadM249** - M249 reload.
+
+### Special activities
+
+* Same as [monster_human_grunt]({{< ref monster_human_grunt >}})
 
 ### Entity template examples
 
@@ -95,6 +100,44 @@ Opposing Force human grunt model doesn't actually have hitgroup 11. If you want 
                 "modifier": {
                     "hitgroup": "head"
                 }
+            }
+        ]
+    }
+}
+```
+{{% /tab %}}
+
+{{% tab "Equipment Drop rules" %}}
+Default [equipment drop]({{< ref "entity-templates/#equipment_drop" >}}) rules plus the rule for hand grenade dropping.
+
+```json
+{
+    "monster_human_grunt_ally": {
+        "equipment_drop": [
+            {
+                "weapons": 1,
+                "classname": "weapon_9mmAR"
+            },
+            {
+                "weapons": 8,
+                "classname": "weapon_shotgun"
+            },
+            {
+                "weapons": 16,
+                "classname": "weapon_m249"
+            },
+            {
+                "weapons": 4,
+                "classname": "ammo_ARgrenades",
+                "at_position": "body"
+            },
+            {
+                "weapons": 2,
+                "classname": "weapon_handgrenade",
+                "ent_template": {
+                    "supply": 1
+                },
+                "at_position": "body"
             }
         ]
     }

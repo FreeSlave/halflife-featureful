@@ -41,12 +41,47 @@ Despite the `ally` part in the entity name, the monster can be made enemy to the
 * **MedicGrunt.DesertEagle** - Desert Eagle fire. Derived from **NPC.DesertEagle**
 * **MedicGrunt.ReloadDesertEagle** - Desert Eagle reload. Derived from **NPC.ReloadDesertEagle**
 
+### Special activities
+
+* Same as [monster_human_grunt]({{< ref monster_human_grunt >}})
+* `ACT_ARM` - draw a needle.
+* `ACT_DISARM` - put the needle away.
+
 ### Entity template examples
 
 {{% tabs %}}
 
 {{% tab "Trace Attack rules" %}}
 Uses same rules as [monster_human_grunt_ally]({{< ref monster_human_grunt_ally >}}).
+{{% /tab %}}
+
+{{% tab "Equipment Drop rules" %}}
+Default [equipment drop]({{< ref "entity-templates/#equipment_drop" >}}) rules plus the rule for hand grenade dropping.
+
+```json
+{
+    "monster_human_medic_ally": {
+        "equipment_drop": [
+            {
+                "weapons": 1,
+                "classname": "weapon_eagle"
+            },
+            {
+                "weapons": 2,
+                "classname": "weapon_9mmhandgun"
+            },
+            {
+                "weapons": 8,
+                "classname": "weapon_handgrenade",
+                "ent_template": {
+                    "supply": 1
+                },
+                "at_position": "body"
+            }
+        ]
+    }
+}
+```
 {{% /tab %}}
 
 {{% /tabs %}}

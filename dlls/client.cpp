@@ -104,6 +104,10 @@ GLOBALS ASSUMED SET:  g_fGameOver
 */
 void ClientDisconnect( edict_t *pEntity )
 {
+	CBasePlayer* pPlayer = (CBasePlayer*)CBaseEntity::Instance(pEntity);
+	if (pPlayer)
+		pPlayer->m_bConnected = false;
+
 	if( g_fGameOver )
 		return;
 
@@ -203,6 +207,7 @@ void ClientPutInServer( edict_t *pEntity )
 
 	pPlayer = GetClassPtr( (CBasePlayer *)pev );
 	pPlayer->SetCustomDecalFrames( -1 ); // Assume none;
+	pPlayer->m_bConnected = true;
 	pPlayer->SetPrefsFromUserinfo( g_engfuncs.pfnGetInfoKeyBuffer( pEntity ) );
 
 	// Allocate a CBasePlayer for pev, and call spawn
@@ -601,9 +606,13 @@ void ClientCommand( edict_t *pEntity )
 				const char* removeTarget = CMD_ARGV(1);
 
 				int index  = atoi(removeTarget);
+
 				if (index > 0)
 				{
-					removeEntity(CBaseEntity::OwnInstance(INDEXENT(index)));
+					if (index < gpGlobals->maxEntities)
+						removeEntity(CBaseEntity::OwnInstance(INDEXENT(index)));
+					else
+						ClientPrint(pev, HUD_PRINTCONSOLE, UTIL_VarArgs("Can't remove entity by index %d: the index is out of bounds\n", index));
 				}
 				else
 				{
@@ -627,7 +636,7 @@ void ClientCommand( edict_t *pEntity )
 		{
 			if (CMD_ARGC() < 2)
 			{
-				ClientPrint(&pEntity->v, HUD_PRINTCONSOLE, UTIL_VarArgs("usage: %s <targetname>/<classname>\n", CMD_ARGV(1)));
+				ClientPrint(&pEntity->v, HUD_PRINTCONSOLE, UTIL_VarArgs("usage: %s <targetname>/<classname>\n", CMD_ARGV(0)));
 			}
 			else
 			{
@@ -735,7 +744,7 @@ void ClientCommand( edict_t *pEntity )
 			if( ( pev->flags & FL_PROXY ) || allow_spectators.value )
 			{
 				edict_t *pentSpawnSpot = g_pGameRules->GetPlayerSpawnSpot( pPlayer );
-				pPlayer->StartObserver( pev->origin, VARS( pentSpawnSpot )->angles );
+				pPlayer->StartObserver( pev->origin, pentSpawnSpot ? VARS( pentSpawnSpot )->angles : Vector() );
 
 				// notify other clients of player switching to spectator mode
 				UTIL_ClientPrintAll( HUD_PRINTNOTIFY, UTIL_VarArgs( "%s switched to spectator mode\n",
@@ -784,11 +793,14 @@ void ClientCommand( edict_t *pEntity )
 				CBaseEntity* pFound = UTIL_FindEntityByTargetname(nullptr, targetname);
 				if (pFound)
 				{
-					pos = pFound->pev->origin;
+					if (pFound->IsBrushModel())
+						pos = pFound->Center();
+					else
+						pos = pFound->pev->origin;
 				}
 				else
 				{
-					ClientPrint(&pEntity->v, HUD_PRINTCONSOLE, "\"teleport_to\": couldn't find entity \"%s\" to teleport to\n", targetname);
+					ClientPrint(&pEntity->v, HUD_PRINTCONSOLE, UTIL_VarArgs("\"teleport_to\": couldn't find entity \"%s\" to teleport to\n", targetname));
 					return;
 				}
 			}
@@ -1038,6 +1050,23 @@ void ServerActivate( edict_t *pEdictList, int edictCount, int clientMax )
 	// Every call to ServerActivate should be matched by a call to ServerDeactivate
 	g_serveractive = 1;
 
+	// Activate can change the entity's position (e.g. func_train), which is important for parenting system, so do a separate loop before Activate loop
+	for( i = 0; i < edictCount; i++ )
+	{
+		if (pEdictList[i].free)
+			continue;
+
+		if ((i > 0 && i <= clientMax) || !pEdictList[i].pvPrivateData)
+			continue;
+
+		pClass = CBaseEntity::Instance( &pEdictList[i] );
+		if (pClass && !FBitSet(pClass->pev->flags, FL_DORMANT))
+		{
+			if (pClass->m_ParentHandle == 0)
+				pClass->SetParent();
+		}
+	}
+
 	// Clients have not been initialized yet
 	for( i = 0; i < edictCount; i++ )
 	{
@@ -1142,6 +1171,28 @@ void StartFrame()
 
 	if( g_fGameOver )
 		return;
+
+	{
+		edict_t *pEdict = g_engfuncs.pfnPEntityOfEntIndex(1);
+
+		if (pEdict)
+		{
+			for (int i = 1; i < gpGlobals->maxEntities; i++, pEdict++)
+			{
+				if (pEdict->free)
+					continue;
+
+				CBaseEntity *pEntity = CBaseEntity::OwnInstance(pEdict);
+				if (!pEntity)
+					continue;
+
+				if (pEntity->m_ParentHandle == 0)
+					continue;
+
+				pEntity->ProcessChild();
+			}
+		}
+	}
 
 	gpGlobals->teamplay = teamplay.value;
 	g_ulFrameCount++;

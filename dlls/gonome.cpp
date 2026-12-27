@@ -762,7 +762,6 @@ Schedule_t slGonomeRangeAttack1[] =
 {
 	{
 		tlGonomeRangeAttack1,
-		ARRAYSIZE( tlGonomeRangeAttack1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -787,7 +786,6 @@ Schedule_t slGonomeChaseEnemy[] =
 {
 	{
 		tlGonomeChaseEnemy1,
-		ARRAYSIZE( tlGonomeChaseEnemy1 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -822,7 +820,6 @@ Schedule_t slGonomeVictoryDance[] =
 {
 	{
 		tlGonomeVictoryDance,
-		ARRAYSIZE( tlGonomeVictoryDance ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |

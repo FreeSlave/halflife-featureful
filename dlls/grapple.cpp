@@ -187,14 +187,18 @@ int CBarnacleGrappleTip::CheckTarget( CBaseEntity* pTarget )
 	{
 		bIsFixed = true;
 	}
-	else if (pTarget->SizeForGrapple() != GRAPPLE_NOT_A_TARGET)
+	else
 	{
-		if (pTarget->SizeForGrapple() == GRAPPLE_FIXED) {
-			bIsFixed = true;
-		} else {
-			m_hGrappleTarget = pTarget;
-			m_vecOriginOffset = pev->origin - pTarget->pev->origin;
-			return pTarget->SizeForGrapple();
+		const int sizeForGrapple = pTarget->SizeForGrapple();
+		if (sizeForGrapple != GRAPPLE_NOT_A_TARGET)
+		{
+			if (sizeForGrapple == GRAPPLE_FIXED) {
+				bIsFixed = true;
+			} else {
+				m_hGrappleTarget = pTarget;
+				m_vecOriginOffset = pev->origin - pTarget->pev->origin;
+				return sizeForGrapple;
+			}
 		}
 	}
 

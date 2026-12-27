@@ -31,8 +31,6 @@
 extern edict_t *EntSelectSpawnPoint( CBaseEntity *pPlayer );
 
 DLL_GLOBAL CGameRules *g_pGameRules = NULL;
-extern int gmsgDeathMsg;	// client dll messages
-extern int gmsgMOTD;
 
 int g_teamplay = 0;
 

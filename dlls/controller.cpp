@@ -74,7 +74,7 @@ public:
 
 	void Stop() override;
 	void Move( float flInterval ) override;
-	int CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist ) override;
+	int CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags = 0 ) override;
 	void MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval ) override;
 	void SetActivity( Activity NewActivity ) override;
 	bool ShouldAdvanceRoute( float flWaypointDist ) override;
@@ -276,6 +276,7 @@ void CController::IdleSound()
 void CController::AttackSound()
 {
 	EmitSoundScript(attackSoundScript);
+	InsertExtraCombatSound();
 }
 
 void CController::DeathSound()
@@ -429,7 +430,6 @@ Schedule_t slControllerChaseEnemy[] =
 {
 	{
 		tlControllerChaseEnemy,
-		ARRAYSIZE( tlControllerChaseEnemy ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_TASK_FAILED,
 		0,
@@ -449,7 +449,6 @@ Schedule_t slControllerStrafe[] =
 {
 	{
 		tlControllerStrafe,
-		ARRAYSIZE( tlControllerStrafe ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"ControllerStrafe"
@@ -468,7 +467,6 @@ Schedule_t slControllerTakeCover[] =
 {
 	{
 		tlControllerTakeCover,
-		ARRAYSIZE( tlControllerTakeCover ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"ControllerTakeCover"
@@ -479,7 +477,7 @@ Task_t tlControllerFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT, (float)2 },
+	{ TASK_WAIT_FAIL, 0.0f },
 	{ TASK_WAIT_PVS, (float)0 },
 };
 
@@ -487,7 +485,6 @@ Schedule_t slControllerFail[] =
 {
 	{
 		tlControllerFail,
-		ARRAYSIZE( tlControllerFail ),
 		0,
 		0,
 		"ControllerFail"
@@ -695,6 +692,8 @@ void CController::RunTask( Task_t *pTask )
 	case TASK_WAIT_FOR_MOVEMENT:
 	case TASK_WAIT:
 	case TASK_WAIT_FACE_ENEMY:
+	case TASK_WAIT_FAIL:
+	case TASK_WAIT_FAIL_FACE_ENEMY:
 	case TASK_WAIT_PVS:
 		if (m_hEnemy != 0)
 		{
@@ -1080,7 +1079,7 @@ bool CController::ShouldAdvanceRoute( float flWaypointDist )
 	return flWaypointDist <= 32.0f;
 }
 
-int CController::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist )
+int CController::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags )
 {
 	TraceResult tr;
 

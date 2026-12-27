@@ -11,6 +11,7 @@ bookToC: false
 
 * Barnacles won't grab monsters in Non-interruptible scripts.
 * Can be correctly spawned via [monstermaker]({{< ref monstermaker >}}) (barnacle notifies the monstermaker about its death).
+* `Death`, `Take Damage` and `50% Health Remaining` trigger conditions now work for barnacle.
 
 ### Skill variables
 
@@ -36,7 +37,7 @@ To change that you can create an [entity template]({{< ref "entity-templates/#ta
 ### Bugfixes
 
 * The prey is propely getting released if barnacle is getting removed from a map while it has the prey.
-* Fixed barnacle tongue not rendereding for the client in some cases when the barnacle main body fails the engine visibility check.
+* Fixed barnacle tongue not rendering for the client in some cases when the barnacle main body fails the engine visibility check.
 
 ### Entity template examples
 

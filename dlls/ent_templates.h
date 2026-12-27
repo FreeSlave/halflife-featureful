@@ -111,6 +111,29 @@ struct EquipmentItem
 	int position{POS_GUN};
 };
 
+struct SupplyInfo
+{
+	struct Ammo
+	{
+		std::string name;
+		SkillBasedValue amount;
+	};
+
+	SkillBasedValue base;
+
+	SkillBasedValue health;
+	SkillBasedValue armor;
+	bool allowOverheal{false};
+	bool allowMedkitCharge{true};
+	bool allowArmorOvercharge{false};
+	bool armorRequiresSuit{true};
+	bool suitArmorUpdate{true};
+	std::vector<Ammo> ammo;
+	SkillBasedValue airTime;
+
+	bool IsCustomSupply() const;
+};
+
 struct ChildVariant
 {
 	std::string classname;
@@ -262,6 +285,8 @@ public:
 		std::string missSoundScript;
 		std::string soundScript;
 		float soundScriptChance{1.0f};
+
+		optional<int> combatVolume;
 	};
 
 	struct LeapAttack
@@ -275,6 +300,8 @@ public:
 		optional<float> startFrameFraction;
 		tribool setTouchEarly;
 		tribool allowHitOnGround;
+		optional<int> jumpCombatVolume;
+		optional<int> hitCombatVolume;
 	};
 
 	struct TraceAttackRule
@@ -447,6 +474,8 @@ public:
 		bool playerCanInteract{true};
 		tribool investigateSounds;
 		tribool coverFromDanger;
+		tribool fallOffLedges;
+		FOLLOW_FAIL_POLICY followFailPolicy{FOLLOW_FAIL_DEFAULT};
 	};
 
 	struct GibInfo
@@ -760,6 +789,13 @@ public:
 		return _pickupSuitSentenceInterval;
 	}
 
+	const SupplyInfo& GetSupplyInfo() const {
+		return _supplyInfo;
+	}
+	void SetSupplyInfo(SupplyInfo&& supplyInfo) {
+		_supplyInfo = std::move(supplyInfo);
+	}
+
 	const PassiveRegeneration& GetPassiveRegenerationRules() const {
 		return _passiveRegeneration;
 	}
@@ -891,6 +927,8 @@ private:
 
 	fixed_string<CBSENTENCENAME_MAX + 1> _pickupSuitSentence;
 	float _pickupSuitSentenceInterval{-1.0f};
+
+	SupplyInfo _supplyInfo;
 
 	PassiveRegeneration _passiveRegeneration;
 	ActiveRegeneration _activeRegeneration;

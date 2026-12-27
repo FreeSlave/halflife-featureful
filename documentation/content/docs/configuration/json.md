@@ -8,7 +8,7 @@ Various configuration files in Featureful SDK are in [JSON](https://en.wikipedia
 
 ## Editing
 
-JSON files can be opened and modified in any text editor, but the text must be formatted in the special way. To avoid mistakes it's recommended to use a text editor with support for JSON validation, e.g. [Visual Studio Code](https://code.visualstudio.com/), [Sublime Text](https://www.sublimetext.com/) or use online JSON validators. [Notepad++](https://notepad-plus-plus.org/) has a 'JSON Viewer' plugin which is capable of displaying the object hierarchy and do the formatting for better readibility.
+JSON files can be opened and modified in any text editor, but the text must be formatted in the special way. To avoid mistakes it's recommended to use a text editor with support for JSON validation, e.g. [Visual Studio Code](https://code.visualstudio.com/), [Sublime Text](https://www.sublimetext.com/) or use online JSON validators. [Notepad++](https://notepad-plus-plus.org/) has a 'JSON Viewer' plugin which is capable of displaying the object hierarchy and do the formatting for better readability.
 
 ## Common mistakes
 
@@ -104,7 +104,7 @@ The pair of numbers. The value used in the game will be randomized between these
 The value of this type accepts several forms:
 
 1. An array of two numbers where the first element is a minimum value and the second element is a maximum value. Example: `"life": [0.5, 1.6]`
-2. A string that consists of two numbers separated by `,` symbol  where the first number is a minumum value and the second number is a maximum value. Example: `"life": "0.5,1.6"`.
+2. A string that consists of two numbers separated by `,` symbol  where the first number is a minimum value and the second number is a maximum value. Example: `"life": "0.5,1.6"`.
 3. Just a singular number. In this case the minimum and the maximum are equal. Example: `"life": 1.0`
 
 ### range_int

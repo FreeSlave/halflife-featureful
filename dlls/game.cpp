@@ -630,7 +630,7 @@ void ReadAmmoAmounts()
 			{
 				const int amount = atoi(value);
 				if (amount < 0) {
-					ALERT(at_warning, "%s has a negative value for ammo amount in %s\n", fileName);
+					ALERT(at_warning, "%s has a negative value for ammo amount\n", key);
 					continue;
 				}
 				if (g_AmmoAmounts.RegisterAmountForAmmoEnt(key, amount)) {
@@ -756,6 +756,7 @@ cvar_t items_physics_fix = { "items_physics_fix", "0", FCVAR_SERVER };
 cvar_t npc_tridepth = { "npc_tridepth", "2", FCVAR_SERVER };
 cvar_t npc_tridepth_all = { "npc_tridepth_all", "0", FCVAR_SERVER };
 cvar_t npc_tridepth_vertical = { "npc_tridepth_vertical", "0", FCVAR_SERVER };
+cvar_t npc_fail_duration = { "npc_fail_duration", "2", FCVAR_SERVER };
 cvar_t npc_follow_nearest = { "npc_follow_nearest", "0", FCVAR_SERVER };
 cvar_t npc_get_to_enemy_nearest = { "npc_get_to_enemy_nearest", "0", FCVAR_SERVER };
 cvar_t npc_forget_enemy_time = { "npc_forget_enemy_time", "0", FCVAR_SERVER };
@@ -772,6 +773,10 @@ cvar_t npc_vanilla_kick_behavior = { "npc_vanilla_kick_behavior", "0", FCVAR_SER
 cvar_t npc_report_fire_animevents = { "npc_report_fire_animevents", "0", FCVAR_SERVER };
 cvar_t npc_idlesound_requires_pvs = { "npc_idlesound_requires_pvs", "0", FCVAR_SERVER };
 cvar_t npc_checklocalmove_tracehull = {"npc_checklocalmove_tracehull", "0", FCVAR_SERVER};
+cvar_t npc_extra_combat_sounds = {"npc_extra_combat_sounds", "0", FCVAR_SERVER};
+cvar_t npc_fall_off_ledges = {"npc_fall_off_ledges", "0", FCVAR_SERVER};
+cvar_t npc_moveaway_running = {"npc_moveaway_running", "0", FCVAR_SERVER};
+cvar_t npc_wait_trigger_duration = {"npc_wait_trigger_duration", "0.2", FCVAR_SERVER};
 
 cvar_t mp_chattime	= { "mp_chattime","10", FCVAR_SERVER };
 
@@ -782,6 +787,8 @@ cvar_t grenade_jump = { "grenade_jump","1", FCVAR_SERVER };
 cvar_t findnearestnodefix = { "findnearestnodefix", "1", FCVAR_SERVER };
 cvar_t nodegraph_distinfo_sort_fix = {"nodegraph_distinfo_sort_fix", "1", FCVAR_SERVER};
 cvar_t nodegraph_linknodes_retry = {"nodegraph_linknodes_retry", "0", FCVAR_SERVER};
+cvar_t nodegraph_testhull_drop_delay = {"nodegraph_testhull_drop_delay", "1.0", FCVAR_SERVER};
+cvar_t nodegraph_build_delay = {"nodegraph_build_delay", "1.0", FCVAR_SERVER};
 
 cvar_t keepinventory	= { "mp_keepinventory","0", FCVAR_SERVER }; // keep inventory across level transitions in multiplayer coop
 
@@ -1524,6 +1531,8 @@ void ProvideSkillFallbacks()
 	g_SkillData.ProvideFallback("dead_takedamage_factor", 0.1f);
 
 	g_SkillData.ProvideFallback("gib_life", 25.0f);
+
+	g_SkillData.ProvideFallback("airtank_refill_delay", 30.0f);
 }
 
 void ParseSkillCfg(const char* fileName)
@@ -1690,6 +1699,7 @@ void GameDLLInit()
 	CVAR_REGISTER( &npc_tridepth );
 	CVAR_REGISTER( &npc_tridepth_all );
 	CVAR_REGISTER( &npc_tridepth_vertical );
+	CVAR_REGISTER( &npc_fail_duration );
 	CVAR_REGISTER( &npc_follow_nearest );
 	CVAR_REGISTER( &npc_get_to_enemy_nearest );
 	CVAR_REGISTER( &npc_forget_enemy_time );
@@ -1706,6 +1716,10 @@ void GameDLLInit()
 	CVAR_REGISTER( &npc_report_fire_animevents );
 	CVAR_REGISTER( &npc_idlesound_requires_pvs );
 	CVAR_REGISTER( &npc_checklocalmove_tracehull );
+	CVAR_REGISTER( &npc_extra_combat_sounds );
+	CVAR_REGISTER( &npc_fall_off_ledges );
+	CVAR_REGISTER( &npc_moveaway_running );
+	CVAR_REGISTER( &npc_wait_trigger_duration );
 
 	CVAR_REGISTER( &teamplay );
 	CVAR_REGISTER( &fraglimit );
@@ -1771,6 +1785,8 @@ void GameDLLInit()
 	CVAR_REGISTER( &findnearestnodefix );
 	CVAR_REGISTER( &nodegraph_distinfo_sort_fix );
 	CVAR_REGISTER( &nodegraph_linknodes_retry );
+	CVAR_REGISTER( &nodegraph_testhull_drop_delay );
+	CVAR_REGISTER( &nodegraph_build_delay );
 
 	CVAR_REGISTER_BOOLEAN(&corpse_player_collision_fix, g_modFeatures.corpse_player_collision_fix);
 	CVAR_REGISTER_BOOLEAN(&doors_open_in_move_direction, g_modFeatures.doors_open_in_move_direction);

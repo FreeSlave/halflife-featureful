@@ -93,7 +93,7 @@ Visuals used by a certain entity are listed on the page for the entity. See [ent
 
 * **Regen.Sprite** - sprite effect. Played at the center of entity for the regeneration duration. Default definition uses **sprites/ballsmoke.spr** sprite.
 * **Regen.Particle** - particles emitted on each regeneration 'tick' and fly upwards. Default definition uses **sprites/glow02.spr** sprite and 1 second `"life"`.
-* **Regen.Beam** - temporary vertical beams spawned on each regenereation 'tick'. Default definition uses **sprites/laserbeam.spr** sprite and 1 second `"life"`.
+* **Regen.Beam** - temporary vertical beams spawned on each regeneration 'tick'. Default definition uses **sprites/laserbeam.spr** sprite and 1 second `"life"`.
 
 Passive regeneration effects:
 

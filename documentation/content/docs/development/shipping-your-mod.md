@@ -5,23 +5,23 @@ title: "Shipping your mod"
 
 # Shipping your mod
 
-So, you're ready to publish the demo or the full version of your mod based on Featureful SDK. This article will help you to figure out what things you should consider checking before shipping.
+So, you're ready to release a demo or the full version of your mod based on Featureful SDK. This article covers the things you should check before shipping your mod.
 
 ### Configuring liblist.gam
 
-If your mod is singleplayer only, it's better to add `type "singleplayer_only"` line to your liblist.gam. In this case the *Multiplayer* tab in options becomes hidden and *Advanced* settings tab takes its place.
+If your mod is single-player only, it's recommended to add the line `type "singleplayer_only"` to your **liblist.gam**. In this case the *Multiplayer* tab in options becomes hidden and *Advanced* settings tab takes its place.
 
 See also: [liblist.gam on TWHL](https://twhl.info/wiki/page/liblist.gam)
 
 ### Advanced settings
 
-Make sure you ship the appropriate **user.scr** file. This is where the Advanced settings are described.
+Make sure to include the appropriate **user.scr** file in your release. This file defines the options displayed in the Advanced settings menu.
 
-You can take the user.scr from a sample mod. If you disabled some cvars (via **featureful_client.cfg**) you should remove the corresponding entries in the **user.scr**.
+You can use the **user.scr** file from the sample mod as a starting point. If you've disabled any cvars through **features/featureful_client.cfg**, remove the corresponding entries from **user.scr**.
 
-For example, you disabled the `cl_flashlight_radius` cvar by setting `flashlight.radius.configurable` feature to `false`. To avoid user confusion this option should be deleted from Advanced settings as well.
+For example, if you disabled the `cl_flashlight_radius` cvar by setting `flashlight.radius.configurable` feature to `false`, you should also remove this option from the Advanced settings menu to avoid confusing users.
 
-Make sure the default setting in **user.scr** matches the default value that is set by features in **featureful_client.cfg**. For example, if `weapon_wallpuff.enabled_by_default` is set to `true`, set the `cl_weapon_wallpuff` value in **user.scr** to 1.
+Make sure the default values in **user.scr** match those specified by the features in **features/featureful_client.cfg**. For example, if `weapon_wallpuff.enabled_by_default` is set to `true`, set the `cl_weapon_wallpuff` value in **user.scr** to 1.
 
 {{% hint warning %}}
 The entries in **user.scr** are getting updated with the user settings. So if you set anything to non-default values during development it will affect this file contents. We recommend to keep the separate "clean" instance of **user.scr** file with default settings somewhere else or under a different name. Before shipping the mod copy this "clean" version to the **<modfolder>/user.scr**.

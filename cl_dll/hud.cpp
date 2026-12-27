@@ -410,12 +410,28 @@ void PlayMP3( const char* pszMp3, bool loop = false )
 {
 	if( !IsAnyXash() )
 	{
+		auto isSuspiciousPath = [](const char* path)
+		{
+			for (const char* p = path; *p; ++p)
+			{
+				if (*p == '"' || *p == ';' || *p == '\n' || *p == '\r')
+					return true;
+			}
+			return false;
+		};
+
+		if (isSuspiciousPath(pszMp3))
+		{
+			gEngfuncs.Con_Printf("Refusing the play suspicious mp3 path: %s\n", pszMp3);
+			return;
+		}
+
 		char cmd[256];
 
-		if (loop)
-			sprintf( cmd, "mp3 loop \"%s\"\n", pszMp3 );
-		else
-			sprintf( cmd, "mp3 play \"%s\"\n", pszMp3 );
+		const int written = snprintf(cmd, sizeof(cmd), "mp3 %s \"%s\"\n", loop ? "loop" : "play", pszMp3);
+		if (written < 0 || written >= (int)sizeof(cmd))
+			return;
+
 		gEngfuncs.pfnClientCmd( cmd );
 	}
 	else
@@ -670,6 +686,37 @@ void ShowClosestPaletteColor()
 						(int)hlPalette[colorIndex * 3], (int)hlPalette[colorIndex * 3 + 1], (int)hlPalette[colorIndex * 3 + 2]);
 }
 
+const char* hudFollowers = R"(
+{
+	"followers": {
+		"monster_barney": {
+			"color": [95,95,255]
+		},
+		"monster_otis": {
+			"color": [95,95,255]
+		},
+		"monster_scientist": {
+			"color": [240, 240, 240]
+		},
+		"monster_cleansuit_scientist": {
+			"color": [240, 240, 240]
+		},
+		"monster_human_medic_ally": {
+			"sprite_full": "medic_full",
+			"sprite_empty": "medic_empty"
+		},
+		"monster_human_torch_ally": {
+			"sprite_full": "torch_full",
+			"sprite_empty": "torch_empty"
+		}
+	},
+	"default": {
+		"sprite_full": "grunt_full",
+		"sprite_empty": "grunt_empty",
+	}
+}
+)";
+
 void CHud::ParseModConfigs()
 {
 	g_errorCollector.Clear();
@@ -678,6 +725,13 @@ void CHud::ParseModConfigs()
 	materialRegistry.FillDefaults();
 	materialRegistry.ReadFromFile("features/materials.json");
 	g_MaterialRegistry = std::move(materialRegistry);
+
+	FollowerHud followerHud;
+	if (!followerHud.ReadFromFile("sprites/hud_followers.json"))
+	{
+		followerHud.ReadFromContents(hudFollowers, "sprites/hud_followers.json");
+	}
+	m_followersSpec = std::move(followerHud);
 
 	InventoryHudSpec spec;
 	spec.ReadFromFile("sprites/hud_inventory.json");
@@ -810,7 +864,7 @@ void CHud::Init()
 	r_decals = gEngfuncs.pfnGetCvarPointer( "r_decals" );
 	m_pCvarCrosshair = gEngfuncs.pfnGetCvarPointer( "crosshair" );
 
-	CreateBooleanCvarConditionally(cl_viewbob, "cl_viewbob", clientFeatures.view_bob);
+	CreateIntegerCvarConditionally(cl_viewbob, "cl_viewbob", clientFeatures.view_bob);
 	CreateBooleanCvarConditionally(cl_viewmodel_lag, "cl_viewmodel_lag", clientFeatures.viewmodel_lag);
 	CreateFloatCvarConditionally(cl_rollangle, "cl_rollangle", clientFeatures.rollangle);
 	cl_rollspeed = gEngfuncs.pfnRegisterVariable ( "cl_rollspeed", "200", FCVAR_CLIENTDLL|FCVAR_ARCHIVE );
@@ -940,7 +994,9 @@ void CHud::Init()
 	gEngfuncs.pfnAddCommand("ent_remove", nullptr);
 	gEngfuncs.pfnAddCommand("noclip_fast", nullptr);
 	gEngfuncs.pfnAddCommand("toggle_frozen", nullptr);
-	gEngfuncs.pfnAddCommand("reset_screenfade", nullptr);
+	gEngfuncs.pfnAddCommand("dropammo2", nullptr);
+	gEngfuncs.pfnAddCommand("dropammo", nullptr);
+	gEngfuncs.pfnAddCommand("drop", nullptr);
 
 	MsgFunc_ResetHUD( 0, 0, NULL );
 	ClientCmd( "richpresence_gamemode\n" );
@@ -1004,6 +1060,29 @@ bool UpdateIntegerValue(ConfigurableIntegerValue& value, const char* key, const 
 	if (strcmp("default", key) == 0)
 	{
 		return ParseInteger(valueStr, value.defaultValue);
+	}
+	else if (strcmp("configurable", key) == 0)
+	{
+		return ParseBoolean(valueStr, value.configurable);
+	}
+	return false;
+}
+
+bool UpdateIntegerOrBooleanValue(ConfigurableIntegerValue& value, const char* key, const char* valueStr)
+{
+	if (strcmp("default", key) == 0)
+	{
+		return ParseInteger(valueStr, value.defaultValue);
+	}
+	else if (strcmp("enabled_by_default", key) == 0)
+	{
+		bool b;
+		bool result = ParseBoolean(valueStr, b);
+		if (result)
+		{
+			value.defaultValue = b ? 1 : 0;
+		}
+		return result;
 	}
 	else if (strcmp("configurable", key) == 0)
 	{
@@ -1080,7 +1159,6 @@ void CHud::ParseClientFeatures()
 		{ "hud_armor_near_health.", clientFeatures.hud_armor_near_health},
 		{ "hud_tools_below_cross.", clientFeatures.hud_tools_below_cross},
 		{ "flashlight.custom.", clientFeatures.flashlight.custom},
-		{ "view_bob.", clientFeatures.view_bob},
 		{ "viewmodel_lag.", clientFeatures.viewmodel_lag},
 		{ "weapon_wallpuff.", clientFeatures.weapon_wallpuff},
 		{ "weapon_sparks.", clientFeatures.weapon_sparks},
@@ -1090,6 +1168,9 @@ void CHud::ParseClientFeatures()
 		{ "movemode.", clientFeatures.movemode},
 		{ "crosshair_colorable.", clientFeatures.crosshair_colorable},
 		{ "bloodstream.", clientFeatures.bloodstream},
+	};
+	KeyValueDefinition<ConfigurableIntegerValue> configurableIntegersOrBooleans[] = {
+		{ "view_bob.", clientFeatures.view_bob },
 	};
 	KeyValueDefinition<ConfigurableBoundedValue> configurableBounds[] = {
 		{ "hud_min_alpha.", clientFeatures.hud_min_alpha },
@@ -1185,6 +1266,15 @@ void CHud::ParseClientFeatures()
 				if ((subKey = strStartsWith(keyName, configurableBooleans[i].name)))
 				{
 					UpdateBooleanValue(configurableBooleans[i].value, subKey, valueBuf);
+					shouldContinue = false;
+					break;
+				}
+			}
+			for (i = 0; shouldContinue && i<ARRAYSIZE(configurableIntegersOrBooleans); ++i)
+			{
+				if ((subKey = strStartsWith(keyName, configurableIntegersOrBooleans[i].name)))
+				{
+					UpdateIntegerOrBooleanValue(configurableIntegersOrBooleans[i].value, subKey, valueBuf);
 					shouldContinue = false;
 					break;
 				}
@@ -1741,7 +1831,15 @@ bool CHud::ClientFeatureEnabled(cvar_t* cVariable, bool defaultValue)
 
 bool CHud::ViewBobEnabled()
 {
-	return ClientFeatureEnabled(cl_viewbob, clientFeatures.view_bob.enabled_by_default);
+	return ClientFeatureEnabled(cl_viewbob, clientFeatures.view_bob.defaultValue != 0);
+}
+
+int CHud::ViewBobStyle() {
+
+	const int value = cl_viewbob ? (int)cl_viewbob->value : clientFeatures.view_bob.defaultValue;
+	if (value == 2)
+		return 1;
+	return 0;
 }
 
 bool CHud::ViewModelLagEnabled()

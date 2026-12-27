@@ -46,10 +46,19 @@ While on the ceiling stukabats can look at all directions but the look distance 
 
 The particle effect used when the stukabat spits a bomb is currently not configurable.
 
+### Special activities
+
+* `ACT_LEAP` - the monster takes off ground before returning to flight.
+* `ACT_FALL` - falling after death.
+* `ACT_LAND` - land for victory dance after killing an enemy.
+* `ACT_CROUCHIDLE` - idle on ground.
+* `ACT_STAND` - land on the ceiling (perch).
+* `ACT_HOVER` - idle in air.
+
 ### Attacks
 
 * *Range Attack 1* - bomb.
-* *Raneg Attack 2* - melee.
+* *Range Attack 2* - melee.
 
 ### Animation events
 

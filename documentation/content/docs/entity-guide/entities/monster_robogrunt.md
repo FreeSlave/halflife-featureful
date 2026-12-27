@@ -9,6 +9,8 @@ Robogrunts act mostly the same way as human grunts, but they don't bleed and hav
 
 When die robogrunts play spark effects and explode after 2 seconds.
 
+* With the right set of animations the robogrunts can kick/throw back grenades, just like [monster_human_grunt]({{< ref monster_human_grunt >}}) in PS2 version of Half-Life.
+
 ### Parameters
 
 * See [monster_human_grunt]({{< ref "monster_human_grunt/#new-parameters" >}}).
@@ -44,6 +46,10 @@ When die robogrunts play spark effects and explode after 2 seconds.
 * **RGrunt.UnUse** - stop following the ally player.
 * **RGrunt.FriendlyFireComplaint** - hit by ally player. Empty by default.
 
+### Special activities
+
+* Same as [monster_human_grunt]({{< ref monster_human_grunt >}})
+
 ### Entity template examples
 
 {{% tabs %}}
@@ -78,6 +84,40 @@ The [trace attack]({{< ref "entity-templates/#trace_attack" >}}) and [take damag
                 "modifier": {
                     "dmg": "*0.2"
                 }
+            }
+        ]
+    }
+}
+```
+{{% /tab %}}
+
+{{% tab "Equipment Drop rules" %}}
+Default [equipment drop]({{< ref "entity-templates/#equipment_drop" >}}) rules plus the rule for hand grenade dropping.
+
+```json
+{
+    "monster_robogrunt": {
+        "equipment_drop": [
+            {
+                "weapons": 1,
+                "classname": "weapon_9mmAR"
+            },
+            {
+                "weapons": 8,
+                "classname": "weapon_shotgun"
+            },
+            {
+                "weapons": 4,
+                "classname": "ammo_ARgrenades",
+                "at_position": "body"
+            },
+            {
+                "weapons": 2,
+                "classname": "weapon_handgrenade",
+                "ent_template": {
+                    "supply": 1
+                },
+                "at_position": "body"
             }
         ]
     }

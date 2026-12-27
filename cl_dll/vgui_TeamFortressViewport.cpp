@@ -45,6 +45,8 @@
 
 #include "input_mouse.h"
 
+#include "clamp.h"
+
 void IgnoreNextMouseDelta();
 
 class CCommandMenu;
@@ -1186,7 +1188,6 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 	{
 		char bottomText[128];
 		char helpString2[128];
-		char tempString[128];
 		char *name;
 		char *pBottomText = NULL;
 		int player = 0;
@@ -1198,10 +1199,7 @@ void TeamFortressViewport::UpdateSpectatorPanel()
 		{
 			m_pSpectatorPanel->setVisible( true );	// show spectator panel, but
 			m_pSpectatorPanel->ShowMenu( false );	// dsiable all menus/buttons
-			
-			safe_snprintf( tempString, sizeof( tempString ), "%c%s", HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString( "#Spec_Duck" ) );
-
-			gHUD.m_TextMessage.MsgFunc_TextMsg( NULL, strlen( tempString ) + 1, tempString );
+			gHUD.m_TextMessage.LocalPrint(HUD_PRINTCENTER, CHudTextMessage::BufferedLocaliseTextString( "#Spec_Duck" ));
 		}
 		
 		sprintf(bottomText,"#Spec_Mode%d", g_iUser1 );
@@ -1887,6 +1885,8 @@ int TeamFortressViewport::MsgFunc_TeamNames( const char *pszName, int iSize, voi
 
 	m_iNumberOfTeams = READ_BYTE();
 
+	m_iNumberOfTeams = clamp(m_iNumberOfTeams, 0, 4);
+
 	for( int i = 0; i < m_iNumberOfTeams; i++ )
 	{
 		int teamNum = i + 1;
@@ -1896,14 +1896,6 @@ int TeamFortressViewport::MsgFunc_TeamNames( const char *pszName, int iSize, voi
 		// Set the team name buttons
 		if( m_pTeamButtons[i] )
 			m_pTeamButtons[i]->setText( m_sTeamNames[teamNum] );
-
-		// range check this value...m_pDisguiseButtons[5];
-		if( teamNum < 5 )
-		{
-			// Set the disguise buttons
-			if( m_pDisguiseButtons[teamNum] )
-				m_pDisguiseButtons[teamNum]->setText( m_sTeamNames[teamNum] );
-		}
 	}
 
 	// Update the Team Menu

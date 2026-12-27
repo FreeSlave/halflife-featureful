@@ -7,7 +7,7 @@ bookToC: false
 
 [TWHL](https://twhl.info/wiki/page/game_counter_set)
 
-This entity is used to send the *Set* use-type along with a number value to other entities. If the value must be dynamically calcualted from other values use [calc_eval_number]({{< ref calc_eval_number >}}) instead.
+This entity is used to send the *Set* use-type along with a number value to other entities. If the value must be dynamically calculated from other values use [calc_eval_number]({{< ref calc_eval_number >}}) instead.
 
 It can be used with following entities:
 

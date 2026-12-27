@@ -3106,6 +3106,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/can.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector( -8, -8, 0 ); }
+	Vector DefaultMaxHullSize() override { return Vector( 8, 8, 8 ); }
 	void EXPORT CanThink();
 	void EXPORT CanTouch( CBaseEntity *pOther );
 
@@ -3152,7 +3154,7 @@ void CItemSoda::CanThink()
 	EmitSoundScript(bounceSoundScript);
 
 	pev->solid = SOLID_TRIGGER;
-	UTIL_SetSize( pev, Vector( -8, -8, 0 ), Vector( 8, 8, 8 ) );
+	SetMySize();
 	SetThink( NULL );
 	SetTouch( &CItemSoda::CanTouch );
 }
@@ -4987,10 +4989,11 @@ void CEnvDecal::Spawn()
 	if (pev->impulse == 0)
 	{
 		pev->skin = DECAL_INDEX( STRING(pev->noise) );
-		pev->noise = iStringNull;
 
 		if ( pev->skin == 0 )
-			ALERT( at_console, "%s \"%s\" can't find decal \"%s\"\n", STRING(pev->classname), STRING(pev->noise) );
+			ALERT( at_console, "%s \"%s\" can't find decal \"%s\"\n", STRING(pev->classname), STRING(pev->targetname), STRING(pev->noise) );
+
+		pev->noise = iStringNull;
 	}
 }
 
@@ -6057,7 +6060,7 @@ void CParticleShooter::Spawn()
 
 	m_particleCountLeft = m_particleCount;
 
-	if (m_fireDelay <= 0.0f)
+	if (m_fireDelay == 0.0f)
 		m_fireDelay = 0.1f;
 
 	if (FBitSet(pev->spawnflags, SF_PARTICLESHOOTER_STARTON))
@@ -6178,89 +6181,105 @@ void CParticleShooter::ShootParticle()
 		return;
 	}
 
-	pev->nextthink = gpGlobals->time + m_fireDelay;
-
-	Vector position = pev->origin;
-
-	if (!FStringNull(m_iszPosition))
+	int toShoot = 1;
+	if (m_fireDelay <= 0)
 	{
-		if (!TryCalcLocus_Position(this, m_hActivator, STRING(m_iszPosition), position))
-		{
-			ALERT(at_error, "%s can't calc its position from '%s'!\n", STRING(pev->classname), STRING(m_iszPosition));
-			return;
-		}
-	}
-
-	Vector vecShootDir;
-	if (!FStringNull(m_iszDirection))
-	{
-		if (!TryCalcLocus_Velocity(this, m_hActivator, STRING(m_iszDirection), vecShootDir))
-		{
-			ALERT(at_error, "%s can't calc its direction from '%s'!\n", STRING(pev->classname), STRING(m_iszDirection));
-			return;
-		}
-		vecShootDir.NormalizeInPlace();
+		toShoot = m_particleCountLeft;
 	}
 	else
 	{
-		Vector vecShootAtPos;
-		if (!TryCalcLocus_Position(this, m_hActivator, STRING(pev->target), vecShootAtPos))
-		{
-			ALERT(at_error, "%s can't calc position to shoot at from '%s'!\n", STRING(pev->classname), STRING(pev->target));
-			return;
-		}
-		vecShootDir = (vecShootAtPos - position).Normalize();
+		pev->nextthink = gpGlobals->time + m_fireDelay;
 	}
 
-	float teta = std::acos(vecShootDir.z);
-	float fi = (vecShootDir.x == 0 && vecShootDir.y == 0) ? RANDOM_FLOAT(0, M_PI_F * 2) : std::atan2(vecShootDir.y, vecShootDir.x);
+	auto clampToByteRange = [](int x) {
+		return clamp(x, 0, 255);
+	};
 
-	teta += RANDOM_FLOAT(-1.0f,1.0f) * m_velVariance * M_PI_F / 180.0f;
-	fi += RANDOM_FLOAT(-1.0f,1.0f) * m_velVariance * M_PI_F / 180.0f;
-
-	vecShootDir.x = std::cos(fi) * std::sin(teta);
-	vecShootDir.y = std::sin(fi) * std::sin(teta);
-	vecShootDir.z = std::cos(teta);
-
-	/*vecShootDir = vecShootDir + gpGlobals->v_right * RANDOM_FLOAT( -1.0f, 1.0f ) * m_velVariance;;
-	vecShootDir = vecShootDir + gpGlobals->v_forward * RANDOM_FLOAT( -1.0f, 1.0f ) * m_velVariance;;
-	vecShootDir = vecShootDir + gpGlobals->v_up * RANDOM_FLOAT( -1.0f, 1.0f ) * m_velVariance;;
-	vecShootDir = vecShootDir.Normalize();*/
-
-	const Vector velocity = vecShootDir * pev->speed;
-
-	if (gmsgParticleShooter)
+	for (int i=0; i<toShoot; ++i)
 	{
-		MESSAGE_BEGIN( MSG_PVS, gmsgParticleShooter, position );
+		Vector position = pev->origin;
+
+		if (!FStringNull(m_iszPosition))
+		{
+			if (!TryCalcLocus_Position(this, m_hActivator, STRING(m_iszPosition), position))
+			{
+				ALERT(at_error, "%s can't calc its position from '%s'!\n", STRING(pev->classname), STRING(m_iszPosition));
+				return;
+			}
+		}
+
+		Vector vecShootDir;
+		if (!FStringNull(m_iszDirection))
+		{
+			if (!TryCalcLocus_Velocity(this, m_hActivator, STRING(m_iszDirection), vecShootDir))
+			{
+				ALERT(at_error, "%s can't calc its direction from '%s'!\n", STRING(pev->classname), STRING(m_iszDirection));
+				return;
+			}
+			vecShootDir.NormalizeInPlace();
+		}
+		else
+		{
+			Vector vecShootAtPos;
+			if (!TryCalcLocus_Position(this, m_hActivator, STRING(pev->target), vecShootAtPos))
+			{
+				ALERT(at_error, "%s can't calc position to shoot at from '%s'!\n", STRING(pev->classname), STRING(pev->target));
+				return;
+			}
+			vecShootDir = (vecShootAtPos - position).Normalize();
+		}
+
+		float teta = std::acos(SafeArcAg(vecShootDir.z));
+		float fi = (vecShootDir.x == 0 && vecShootDir.y == 0) ? RANDOM_FLOAT(0, M_PI_F * 2) : std::atan2(vecShootDir.y, vecShootDir.x);
+
+		teta += RANDOM_FLOAT(-1.0f,1.0f) * m_velVariance * M_PI_F / 180.0f;
+		fi += RANDOM_FLOAT(-1.0f,1.0f) * m_velVariance * M_PI_F / 180.0f;
+
+		vecShootDir.x = std::cos(fi) * std::sin(teta);
+		vecShootDir.y = std::sin(fi) * std::sin(teta);
+		vecShootDir.z = std::cos(teta);
+
+		/*vecShootDir = vecShootDir + gpGlobals->v_right * RANDOM_FLOAT( -1.0f, 1.0f ) * m_velVariance;;
+		vecShootDir = vecShootDir + gpGlobals->v_forward * RANDOM_FLOAT( -1.0f, 1.0f ) * m_velVariance;;
+		vecShootDir = vecShootDir + gpGlobals->v_up * RANDOM_FLOAT( -1.0f, 1.0f ) * m_velVariance;;
+		vecShootDir = vecShootDir.Normalize();*/
+
+		const Vector velocity = vecShootDir * pev->speed;
+
+		if (gmsgParticleShooter)
+		{
+			MESSAGE_BEGIN( MSG_PVS, gmsgParticleShooter, position );
 			WRITE_VECTOR(position);
 			WRITE_VECTOR(velocity);
 			WRITE_BYTE(pev->rendermode);
-			WRITE_BYTE(m_particleLife * 10);
+			WRITE_BYTE(clampToByteRange(m_particleLife * 10));
 			WRITE_SHORT(pev->scale * 10);
 			WRITE_COLOR(pev->rendercolor);
 			WRITE_BYTE(pev->renderamt);
-			WRITE_BYTE(pev->gravity * 100);
-			WRITE_BYTE(m_fadeSpeed * 10);
-			WRITE_BYTE(m_scaleSpeed * 10);
+			WRITE_BYTE(clampToByteRange(pev->gravity * 100));
+			WRITE_BYTE(clampToByteRange(m_fadeSpeed * 10));
+			WRITE_BYTE(clampToByteRange(m_scaleSpeed * 10));
 			WRITE_BYTE(pev->framerate);
 			WRITE_BYTE(pev->spawnflags);
 			WRITE_SHORT(m_iSprite);
-		MESSAGE_END();
+			MESSAGE_END();
+		}
+
+		if (m_particleCount > 0)
+		{
+			m_particleCountLeft--;
+		}
 	}
 
-	if (m_particleCount > 0)
+	if (m_particleCountLeft <= 0)
 	{
-		m_particleCountLeft--;
-		if (m_particleCountLeft <= 0)
-		{
-			ClearBits(pev->spawnflags, SF_PARTICLESHOOTER_STARTON);
-			SetThink(NULL);
-			if (FBitSet(pev->spawnflags, SF_PARTICLESHOOTER_REPEATABLE)) {
-				m_particleCountLeft = m_particleCount;
-			} else {
-				SetThink(&CBaseEntity::SUB_Remove);
-				pev->nextthink = gpGlobals->time;
-			}
+		ClearBits(pev->spawnflags, SF_PARTICLESHOOTER_STARTON);
+		SetThink(nullptr);
+		if (FBitSet(pev->spawnflags, SF_PARTICLESHOOTER_REPEATABLE)) {
+			m_particleCountLeft = m_particleCount;
+		} else {
+			SetThink(&CBaseEntity::SUB_Remove);
+			pev->nextthink = gpGlobals->time;
 		}
 	}
 }

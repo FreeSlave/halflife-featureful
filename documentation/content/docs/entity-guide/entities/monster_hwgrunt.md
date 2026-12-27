@@ -36,3 +36,9 @@ The model from Sven Co-op 5 has some changes to the model activities and the hwg
 * **HWGrunt.Use** - start following the ally player. Derived from **HGrunt.Use**
 * **HWGrunt.UnUse** - stop following the ally player. Derived from **HGrunt.UnUse**
 * **HWGrunt.FriendlyFireComplaint** - hit by ally player. Empty by default. Derived from **HGrunt.FriendlyFireComplaint**
+
+### Special activities
+
+* `ACT_LAND` - land on ground after rappelling.
+* `ACT_FLY` - fire a weapon while rappelling.
+* `ACT_THREAT_DISPLAY` - spin up the minigun.

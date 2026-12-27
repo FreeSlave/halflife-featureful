@@ -275,11 +275,12 @@ void CPathTrack::SetPrevious( CPathTrack *pprev )
 // Assumes this is ALWAYS enabled
 CPathTrack *CPathTrack::LookAhead(Vector *origin, float dist, bool move )
 {
-	CPathTrack *pcurrent;
+	CPathTrack *pcurrent = this;
 	float originalDist = dist;
-
-	pcurrent = this;
 	Vector currentPos = *origin;
+
+	constexpr int MAX_STALLED_STEPS = 32;
+	int stalled = 0;
 
 	if( dist < 0 )		// Travelling backwards through path
 	{
@@ -312,6 +313,19 @@ CPathTrack *CPathTrack::LookAhead(Vector *origin, float dist, bool move )
 					return NULL;
 
 				pcurrent = pcurrent->GetPrevious();
+			}
+
+			if (length < MOVE_EPSILON)
+			{
+				if (++stalled > MAX_STALLED_STEPS)
+				{
+					ALERT(at_error, "%s '%s': looped sequence with zero-distance!\n", STRING(pev->classname), STRING(pev->targetname));
+					return nullptr;
+				}
+			}
+			else
+			{
+				stalled = 0;
 			}
 		}
 		*origin = currentPos;
@@ -346,6 +360,19 @@ CPathTrack *CPathTrack::LookAhead(Vector *origin, float dist, bool move )
 				currentPos = pcurrent->GetNext()->pev->origin;
 				pcurrent = pcurrent->GetNext();
 				*origin = currentPos;
+			}
+
+			if (length < MOVE_EPSILON)
+			{
+				if (++stalled > MAX_STALLED_STEPS)
+				{
+					ALERT(at_error, "%s '%s': looped sequence with zero-distance!\n", STRING(pev->classname), STRING(pev->targetname));
+					return nullptr;
+				}
+			}
+			else
+			{
+				stalled = 0;
 			}
 		}
 		*origin = currentPos;

@@ -516,6 +516,7 @@ void CHoundeye::IdleSound()
 void CHoundeye::WarmUpSound()
 {
 	EmitSoundScript(warmupSoundScript);
+	InsertExtraCombatSound();
 }
 
 //=========================================================
@@ -879,9 +880,8 @@ Task_t tlHoundGuardPack[] =
 
 Schedule_t	slHoundGuardPack[] =
 {
-	{ 
+	{
 		tlHoundGuardPack,
-		ARRAYSIZE ( tlHoundGuardPack ), 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
@@ -914,9 +914,8 @@ Task_t	tlHoundYell2[] =
 
 Schedule_t	slHoundRangeAttack[] =
 {
-	{ 
+	{
 		tlHoundYell1,
-		ARRAYSIZE ( tlHoundYell1 ), 
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE,
 		0,
@@ -924,7 +923,6 @@ Schedule_t	slHoundRangeAttack[] =
 	},
 	{ 
 		tlHoundYell2,
-		ARRAYSIZE ( tlHoundYell2 ), 
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE,
 		0,
@@ -951,7 +949,6 @@ Schedule_t	slHoundSleep[] =
 {
 	{
 		tlHoundSleep,
-		ARRAYSIZE ( tlHoundSleep ), 
 		bits_COND_HEAR_SOUND	|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
@@ -979,7 +976,6 @@ Schedule_t	slHoundWakeLazy[] =
 {
 	{
 		tlHoundWakeLazy,
-		ARRAYSIZE ( tlHoundWakeLazy ),
 		0,
 		0,
 		"WakeLazy"
@@ -1000,7 +996,6 @@ Schedule_t	slHoundWakeLazyNoWait[] =
 {
 	{
 		tlHoundWakeLazyNoWait,
-		ARRAYSIZE ( tlHoundWakeLazyNoWait ),
 		0,
 		0,
 		"WakeLazyNoWait"
@@ -1020,7 +1015,6 @@ Schedule_t	slHoundWakeUrgent[] =
 {
 	{
 		tlHoundWakeUrgent,
-		ARRAYSIZE ( tlHoundWakeUrgent ),
 		0,
 		0,
 		"WakeUrgent"
@@ -1041,7 +1035,6 @@ Schedule_t	slHoundDeepSleep[] =
 {
 	{
 		tlHoundDeepSleep,
-		ARRAYSIZE ( tlHoundDeepSleep ),
 		bits_COND_HEAR_SOUND	|
 		bits_COND_LIGHT_DAMAGE	|
 		bits_COND_HEAVY_DAMAGE	|
@@ -1064,9 +1057,8 @@ Task_t	tlHoundSpecialAttack1[] =
 
 Schedule_t	slHoundSpecialAttack1[] =
 {
-	{ 
+	{
 		tlHoundSpecialAttack1,
-		ARRAYSIZE ( tlHoundSpecialAttack1 ), 
 		bits_COND_NEW_ENEMY			|
 		bits_COND_LIGHT_DAMAGE		|
 		bits_COND_HEAVY_DAMAGE		|
@@ -1085,9 +1077,8 @@ Task_t	tlHoundAgitated[] =
 
 Schedule_t	slHoundAgitated[] =
 {
-	{ 
+	{
 		tlHoundAgitated,
-		ARRAYSIZE ( tlHoundAgitated ), 
 		bits_COND_NEW_ENEMY			|
 		bits_COND_LIGHT_DAMAGE		|
 		bits_COND_HEAVY_DAMAGE,
@@ -1105,9 +1096,8 @@ Task_t	tlHoundHopRetreat[] =
 
 Schedule_t	slHoundHopRetreat[] =
 {
-	{ 
+	{
 		tlHoundHopRetreat,
-		ARRAYSIZE ( tlHoundHopRetreat ), 
 		0,
 		0,
 		"Hound Hop Retreat"
@@ -1119,14 +1109,13 @@ Task_t	tlHoundCombatFailPVS[] =
 {
 	{ TASK_STOP_MOVING,				0			},
 	{ TASK_HOUND_THREAT_DISPLAY,	0			},
-	{ TASK_WAIT_FACE_ENEMY,			1.0f	},
+	{ TASK_WAIT_FAIL_FACE_ENEMY,	0.5f	},
 };
 
 Schedule_t	slHoundCombatFailPVS[] =
 {
-	{ 
+	{
 		tlHoundCombatFailPVS,
-		ARRAYSIZE( tlHoundCombatFailPVS ), 
 		bits_COND_NEW_ENEMY			|
 		bits_COND_LIGHT_DAMAGE		|
 		bits_COND_HEAVY_DAMAGE,
@@ -1140,16 +1129,15 @@ Task_t	tlHoundCombatFailNoPVS[] =
 {
 	{ TASK_STOP_MOVING,				0				},
 	{ TASK_HOUND_THREAT_DISPLAY,	0				},
-	{ TASK_WAIT_FACE_ENEMY,			(float)2		},
+	{ TASK_WAIT_FAIL_FACE_ENEMY,	0.0f		},
 	{ TASK_SET_ACTIVITY,			(float)ACT_IDLE	},
 	{ TASK_WAIT_PVS,				0				},
 };
 
 Schedule_t	slHoundCombatFailNoPVS[] =
 {
-	{ 
+	{
 		tlHoundCombatFailNoPVS,
-		ARRAYSIZE ( tlHoundCombatFailNoPVS ), 
 		bits_COND_NEW_ENEMY			|
 		bits_COND_LIGHT_DAMAGE		|
 		bits_COND_HEAVY_DAMAGE,
@@ -1180,7 +1168,6 @@ Schedule_t slHoundEat[] =
 {
 	{
 		tlHoundEat,
-		ARRAYSIZE( tlHoundEat ),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_NEW_ENEMY,

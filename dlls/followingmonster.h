@@ -5,6 +5,7 @@
 #include "monsters.h"
 #endif
 #include "squadmonster.h"
+#include "npc_behavior.h"
 
 enum
 {
@@ -34,6 +35,7 @@ enum
 	TASK_GET_NEAREST_PATH_TO_TARGET, // Find path to the nearest node to target
 	TASK_CANT_FOLLOW,
 	TASK_FALL_TO_GROUND_FOLLOWING,
+	TASK_MAKE_SPACE_FOR_REPEL,
 
 	LAST_FOLLOWINGMONSTER_TASK			// MUST be last
 };
@@ -53,14 +55,6 @@ enum
 
 typedef enum
 {
-	FOLLOW_FAIL_DEFAULT = 0,
-	FOLLOW_FAIL_REGULAR,
-	FOLLOW_FAIL_STOP,
-	FOLLOW_FAIL_TRY_NEAREST,
-} FOLLOW_FAIL_POLICY;
-
-typedef enum
-{
 	FOLLOWAGE_REGULAR = 0,
 	FOLLOWAGE_SCRIPTED_ONLY,
 	FOLLOWAGE_SCRIPTED_ONLY_DECLINE_USE,
@@ -72,6 +66,7 @@ public:
 	// Base Monster functions
 	void EXPORT FollowerTouch(CBaseEntity *pOther);
 	void OnDying(bool gibbed, CBaseEntity* pKiller) override;
+	void UpdateOnRemove() override;
 	int ObjectCaps() override;
 	void KeyValue( KeyValueData *pkvd ) override;
 
@@ -81,8 +76,10 @@ public:
 	void StartTask( Task_t *pTask ) override;
 	void RunTask( Task_t *pTask ) override;
 	void PrescheduleThink() override;
+	void SendMessages(CBaseEntity* pClient) override;
 	void RestoreTouchAfterLeapAttack() override;
 	TakeDamageResult TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo) override;
+	int TakeHealth(CBaseEntity* pHealer, float flHealth, int healType) override;
 
 	void FollowingMonsterInit();
 	void IdleHeadTurn( Vector &vecFriend );
@@ -112,14 +109,7 @@ public:
 	virtual FOLLOW_FAIL_POLICY DefaultFollowFailPolicy() {
 		return FOLLOW_FAIL_REGULAR;
 	}
-	FOLLOW_FAIL_POLICY FollowFailPolicy() {
-		FOLLOW_FAIL_POLICY failPolicy = m_followFailPolicy > 0 ? (FOLLOW_FAIL_POLICY)m_followFailPolicy : DefaultFollowFailPolicy();
-		if (m_followagePolicy != 0 && failPolicy == FOLLOW_FAIL_STOP)
-		{
-			return FOLLOW_FAIL_REGULAR;
-		}
-		return failPolicy;
-	}
+	FOLLOW_FAIL_POLICY FollowFailPolicy();
 
 	virtual bool EmitSoundScriptTalk(const char* soundScript) {
 		return EmitSoundScript(soundScript);
@@ -149,6 +139,11 @@ public:
 	bool IsUsefulToDisplayHint(CBaseEntity* pPlayer) override;
 
 	bool FindFollowJump();
+
+	void AddMySelfAsFollower();
+	void RemoveMySelfAsFollower();
+	void SendFollowerUpdate();
+	void PossessedByScript() override;
 
 	int		Save( CSave &save ) override;
 	int		Restore( CRestore &restore ) override;

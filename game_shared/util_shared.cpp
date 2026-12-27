@@ -3,6 +3,7 @@
 #include "string_utils.h"
 #include "const_render.h"
 #include "soundent_bits.h"
+#include "clamp.h"
 #include <cmath>
 #include <cstdlib>
 #include <utility>

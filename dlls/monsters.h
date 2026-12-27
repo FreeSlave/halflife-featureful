@@ -34,6 +34,8 @@
 #define LOCALMOVE_INVALID_DONT_TRIANGULATE	1 // move is not possible, don't try to triangulate
 #define LOCALMOVE_VALID						2 // move is possible
 
+#define CHECKLOCAL_MOVE_PREVENT_CUSTOM_CHECK (1 << 0)
+
 // Monster Spawnflags
 #define	SF_MONSTER_WAIT_TILL_SEEN		1// spawnflag that makes monsters wait until player can see them before attacking.
 #define	SF_MONSTER_GAG				2 // no idle noises from this monster

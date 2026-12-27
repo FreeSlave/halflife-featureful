@@ -12,7 +12,7 @@ entityCategory: solid
 ### New parameters
 
 * ![](/images/svencoop.png) `Start Inactive` - make teleport inactive until it's triggered by name.
-* ![](/images/spirit.png) `Landmark entity`. The name of a point entity (e.g. info_target or info_teleport_destination) that is usually put inside the `trigger_teleport` brush. The player will be teleported to the destination using the relative distance. If landmark and destination entities have different yaw angles, the player will be rotated appropriately as well. This allows for making 'seemless' teleports. This is alternative to `Relative Teleport` spawnflag. If landmark is defined the velocity is always kept.
+* ![](/images/spirit.png) `Landmark entity`. The name of a point entity (e.g. info_target or info_teleport_destination) that is usually put inside the `trigger_teleport` brush. The player will be teleported to the destination using the relative distance. If landmark and destination entities have different yaw angles, the player will be rotated appropriately as well. This allows for making 'seamless' teleports. This is alternative to `Relative Teleport` spawnflag. If landmark is defined the velocity is always kept.
 
 ### New spawnflags
 

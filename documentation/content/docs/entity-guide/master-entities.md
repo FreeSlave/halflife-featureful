@@ -13,6 +13,7 @@ The only entities capable of being Master in Half-Life are `multisource` and `ga
 
 * [env_state]({{< ref env_state >}})
 * [calc_state]({{< ref calc_state >}})
+* [env_global]({{< ref env_global >}}) (with the `Act as Master` spawnflag)
 * [multisource]({{< ref multisource >}})
 * [player_hasitem]({{< ref player_hasitem >}})
 * [player_hasweapon]({{< ref player_hasweapon >}})
@@ -22,7 +23,7 @@ The only entities capable of being Master in Half-Life are `multisource` and `ga
 
 ### Globals as masters
 
-In Half-Life Featureful SDK global variables can be used as Master entities as well. Use `env_global` with `Act as Master` spawnflag set. Then set the `env_global` targetname (the entity's name, not the underlying global variable name!) as Master for other entity. If the underlying global variable state is On, then the Master will be considered enabled. Otherwise (Off and Dead states, or if the global variable was not initialized) it's considered disabled. This allows to implement cross-level masters easily without resorting to using `multisource` or `trigger_auto`.
+In Half-Life Featureful SDK global variables can be used as Master entities as well. Use [env_global]({{< ref env_global >}}) with `Act as Master` spawnflag set. Then set the `env_global` targetname (the entity's name, not the underlying global variable name!) as Master for other entity. If the underlying global variable state is On, then the Master will be considered enabled. Otherwise (Off and Dead states, or if the global variable was not initialized) it's considered disabled. This allows to implement cross-level masters easily without resorting to using `multisource` or `trigger_auto`.
 
 ### Inverting master check
 

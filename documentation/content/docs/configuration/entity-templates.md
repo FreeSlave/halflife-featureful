@@ -214,7 +214,7 @@ Each array item can have the following properties:
 * `"count"` - the number of gibs to spawn. Non-negative integer or range. Default value is 1.
 * `"visual"` - the custom visual to apply to the gib. This allows to set a model different from the main monster gib model, or to set custom render parameters. The omitted properties are taken from the monster's `"gib_visual"` and default gib model for the monster.
 * `"min_body"` - minimum gib submodel. The default value is 0.
-* `"max_body"` - maximim gib submodel. If not set, it depends on the number of submodels in the model. The submodel will be randomized in range `[min_body, max_body]` for each spawned gib in this disposition.
+* `"max_body"` - maximum gib submodel. If not set, it depends on the number of submodels in the model. The submodel will be randomized in range `[min_body, max_body]` for each spawned gib in this disposition.
 * `"body"` - an alternative to `"min_body"` and `"max_body"`. Just one integer number to define the required submodel.
 * `"position"` - where to spawn gibs. Possible values:
     - `"box"` - somewhere in the monster's bounding volume. This is the default.
@@ -298,7 +298,7 @@ Default relationship classification for the monsters belonging to this template.
 * `"Alien Military"` - alien slaves, alien grunts and alien controllers.
 * `"Alien Passive"` - ignore everyone, but get attacked by humans.
 * `"Alien Monster"` - houndeyes, ichtyosaurus, zombies.
-* `"Alien Prey"` - headrabs.
+* `"Alien Prey"` - headcrabs.
 * `"Alien Predator"` - bullsquids. Attack each other and hunt alien preys.
 * `"Player Ally"` - ally security guards and monsters who are enemies by default but set to have a reversed relationship.
 * `"Race X Predator"` - pitdrones. Attack alien predators and alien preys.
@@ -352,6 +352,8 @@ The object with properties `min` and `max` each is 3-element array defining the 
 }
 ```
 
+This affects monsters, pickable items (ammo, healthkits, batteries, etc.), [ammo_spore]({{< ref ammo_spore >}}), [item_airtank]({{< ref item_airtank >}}), [item_nuclearbomb]({{< ref item_nuclearbomb >}}), xen plants.
+
 Instead of the object you can also set one of the named presets:
 
 * `"snark"` - same size as snarks: `[-4, -4, 0]` - `[4, 4, 8]`.
@@ -359,6 +361,9 @@ Instead of the object you can also set one of the named presets:
 * `"small"` - same size as houndeyes: `[-16, -16, 0]` - `[16, 16, 36]`. The resulting size (but not mins and maxs) also equals to the size of the crouching player.
 * `"human"` - same size as humanoid characters: `[-16, -16, 0]` - `[16, 16, 72]`.
 * `"large"` - same size as bullsquids and alien grunts: `[-32, -32, 0]` - `[32, 32, 64]`.
+* `"item"` - default size for pickable items: `[-16, -16, 0]` - `[16, 16, 16]`.
+* `"small_item"` - `[-12, -12, 0]` - `[12, 12, 12]`.
+* `"sodacan"` - size of the soda can: `[-8, -8, 0]` - `[8, 8, 8]`.
 
 ```json
 {
@@ -424,7 +429,7 @@ Possible values for blood colors:
 If it's an object, it has the following properties:
 
 * `"color"` - same as a string form. Just the blood color.
-* `"by_hitgroup"` - an array that allows to set different blood colors depending on the hitbox type that was hit. Each item in the array is an object of the following properties:
+* `"by_hitgroup"` - an array that allows to set different blood colors depending on the [hitgroup]({{< ref hitgroups >}}) that was hit. Each item in the array is an object of the following properties:
     - `"hitgroup"` - an integer or a string representing a [standard hitgroup](#hitgroup).
     - `"color"` - the name of the blood color for this hitgroup.
 
@@ -570,7 +575,7 @@ The object consisting of the entries where the key is a path to the original sou
 
 ### precached_sounds
 
-An array of additionally sounds to precache (so they can be played in game). This is useful when the model has some sound events and the entity implementation doesn't acknowledge these sounds. For example, the gonome model from Opposing Force refers to **gonome/gonome_step1.wav** and **gonome/gonome_step2.wav** in the running animations. These sounds do not exist in the game, but even if you put sounds with such names in the game resources it won't work, because they're not being precahed by the game-code. The `precached_sounds` allows to specifiy the extra sounds to precache for an entity.
+An array of additionally sounds to precache (so they can be played in game). This is useful when the model has some sound events and the entity implementation doesn't acknowledge these sounds. For example, the gonome model from Opposing Force refers to **gonome/gonome_step1.wav** and **gonome/gonome_step2.wav** in the running animations. These sounds do not exist in the game, but even if you put sounds with such names in the game resources it won't work, because they're not being precached by the game-code. The `precached_sounds` allows to specify the extra sounds to precache for an entity.
 
 ```json
 {
@@ -818,6 +823,7 @@ The property keys must be stringified numbers equal to the animation event indic
 * `"miss_soundscript"` - a soundscript to play if trace hull attack didn't hit anything. Must be either the name of the soundscript from **sound/soundscripts.json** or the object defining the soundscript. You should prefer replacing the monster's soundscript via [soundscripts](#soundscripts) when possible.
 * `"soundscript"` - a soundscript to play independent of whether the attack hit something or not. This should be played on a different channel than the `"hit_soundscript"` and `"miss_soundscript"`.
 * `"soundscript_chance"` - the chance of playing the `"soundscript"`, the value in range `[0.0, 1.0]` where 1.0 means play always. This is 1.0 by default for most attacks, with the exception for zombies and panthereyes who have it set to 0.5 for their attacks by default.
+* `"combat_volume"` - the volume (radius) of the AI combat sound produced by the attack, independently of whether it hit something or missed. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
 
 {{% hint warning %}}
 The distance must be large enough for the checking hull to leave the monster's geometry.
@@ -952,8 +958,10 @@ Properties:
 * `"max_jump_height"` - how far the monster can jump. Default value is 120.
 * `"animation_event"` - the animation event that actually launches the monster into the leap attack. Headcrabs, babycrabs and shockroaches set it to 2 by default. The panthereyes use other means to determine the start of the jump (see below). The animation event must be the part of the sequence used to perform a jump. The event mustn't be used by other sequences.
 * `"start_frame_fraction"` - a fraction of animation where to actually start the jump. This must be the value between 0 and 1. This is an alternative to `"animation_event"` (these properties can't be defined together), for cases when editing the model events is not an option. E.g. the [panthereye]({{< ref monster_panthereye >}}) sets it to 0.47 by default.
-* `"set_touch_early"` - a boolen: whether the touch function is set at the start of the attack animation, rather than at the moment of actual jump start. This is rather technical and you probably don't need to worry about this option. This is `true` for headcrabs, babycrabs and shockroaches, and `false` for panthereyes.
+* `"set_touch_early"` - a boolean: whether the touch function is set at the start of the attack animation, rather than at the moment of actual jump start. This is rather technical and you probably don't need to worry about this option. This is `true` for headcrabs, babycrabs and shockroaches, and `false` for panthereyes.
 * `"allow_hit_on_ground"` - a boolean: whether the leap attach still can do damage when the monster is already on ground. This is rather technical and you probably don't need to worry about this options. This is `false` for headcrabs, babycrabs and shockroaches, and `true` for panthereyes.
+* `"jump_combat_volume"` - the volume (radius) of the AI combat sound produced when monster starts its jump. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
+* `"hit_combat_volume"` - the volume (radius) of the AI combat sound produced when monster hits something with a leap attack. This is undefined by default (no AI sound will be produced). Enabling `npc_extra_combat_sounds` will provide a default combat volume if it's undefined.
 
 ### take_damage
 
@@ -1107,7 +1115,7 @@ The trace attack rules provided in the entity template completely replace the "n
 
 #### conditions
 
-Has same properties as conditions of [take_damage](#take_damage), but also has hitgroup related checks:
+Has same properties as conditions of [take_damage](#take_damage), but also has [hitgroup]({{< ref hitgroups >}}) related checks:
 
 * `"hitgroup"` - a single entry or array of hitgroups to test against. Entries can be numbers representing the hitgroup value in the model (e.g. stomach hitgroup has a number 3) or they can be strings corresponding to the [standard hitgroups](#hitgroup).
 * `"invert_hitgroup_check"` - a boolean. Whether to invert the hitgroup check, i.e. instead of testing whether the hitgroup is from specified the set, test that the hitgroup is not in the set.
@@ -1126,9 +1134,9 @@ You can omit the modifier completely if you want just to play `effects`.
 
 An object that allows to add some visual effects at the hit location when conditions are met. It has following properties:
 
-* `"ricochet"` - an object decribing the ricochet effect (ricochet sprite and streaks). Example: shooting at the Barney's helmet.
+* `"ricochet"` - an object describing the ricochet effect (ricochet sprite and streaks). Example: shooting at the Barney's helmet.
     - `"certain_on_new_frame"` - whether the ricochet has 100% chance of playing if entity was hit for the first time on the current frame. This is `true` by default.
-    - `"chance"` - chance of playing ricochet effect, in range `[0.0, 1.0]` where 0.0 means zero chance of playing, 1.0 means 100% chance (and 0.5 means 50% chance). If `certain_on_new_frame` set to `true` and entity wasn't yet hit on the current frame the chance is ignored (i.e. the ricochet always plays). If it was already hit on the current frame or `certain_on_new_frame` set to `false`, the ricochet is playing randomdly depending on the chance. Default chance is `0.0`.
+    - `"chance"` - chance of playing ricochet effect, in range `[0.0, 1.0]` where 0.0 means zero chance of playing, 1.0 means 100% chance (and 0.5 means 50% chance). If `certain_on_new_frame` set to `true` and entity wasn't yet hit on the current frame the chance is ignored (i.e. the ricochet always plays). If it was already hit on the current frame or `certain_on_new_frame` set to `false`, the ricochet is playing randomly depending on the chance. Default chance is `0.0`.
     - `"scale"` - scale of ricochet sprite. Can be [range]({{< ref "JSON/#range" >}}). The default scale is `1.0`.
     - All properties are optional. You can define an empty object to get the effect.
 * `"tracer"` - an object describing the tracer effect (single tracer line) that is displayed at the direction opposite to the direction of attack. Example: shooting at the alien grunt's armor.
@@ -1201,8 +1209,8 @@ This uses the array form of `"children"` property, introducing another sub-prope
 In this example:
 
 * The classname is not explicitly set, so the Osprey uses the default one (`monster_human_grunt` or `monster_human_grunt_ally` depending on its properties).
-* It sets 50% chance of spawning the human grunt with 9mmAR and handgrenade. (`weapons` value 3).
-* It sets 25% chance of spawning the human grunt with shotgun and handgrendes (`weapons` value 10).
+* It sets 50% chance of spawning the human grunt with 9mmAR and handgrenades (`weapons` value 3).
+* It sets 25% chance of spawning the human grunt with shotgun and handgrenades (`weapons` value 10).
 * It sets 25% chance of spawning the human grunt with 9mmAR and AR grenades (`weapons` value 5).
 
 The following example demonstrates how the monster can spawn mixed children, i.e. children of different classnames:
@@ -1302,10 +1310,9 @@ Currently this property affects only the following monsters:
 
 Behavior details:
 
-* Each check is independent of others.
+* If the monster's *weapons* value matches several entries, the items will be spawned for each match.
 * Defining the `equipment_drop` completely replaces the item drop rules for the monster. I.e. you can't just replace one weapon drop with another - you must define the full list.
-* Even if the list doesn't contain a weapon, the monster will still change the model to non-weapon body on death.
-* Setting an *empty* array (`[]`) removes the item drop, but the change to non-weapon body is still applied on monster's death.
+* Setting an *empty* array (`[]`) removes the item drop and the monster won't change its model to non-weapon body on death.
 
 Each array item can have the following properties:
 
@@ -1572,6 +1579,101 @@ The minimum interval between repeating the same sentence. This is used to preven
 * [item_antidote]({{< ref item_antidote >}}), [item_pickup]({{< ref item_pickup >}}) and [item_security]({{< ref item_security >}}) - 60 (1 minute).
 * `weapon_` entities - 1800 (30 minutes).
 
+### supply
+
+Amount of supplies given by a pickable item. This can be defined in two forms:
+
+* As a [skill based value](#skill-based-value) - the value will replace the default supply amount of the item. For example:
+    - Setting it for `item_healthkit` changes how much health points the single healthkit provides.
+    - Setting it for `item_battery` changes how much armor points the single battery provides.
+    - Setting it for any [pickable ammo entity]({{< ref "ammo-entities" >}}) changes how much ammo points the item provides. This overrides the values from **features/ammo_amounts.cfg**.
+    - Setting it for any weapon entity changes the amount of initial ammo provided with the weapon. This overrides the values from **features/ammo_amounts.cfg**.
+* As an object that describes all the resources given by this item. This allows to create items that provide both health and armor points at the same time, or sets of different ammo.
+    - Setting an object completely overrides what the item provides. So it's possible to make a `item_battery` that provides ammo, but doesn't provide armor.
+
+```json
+{
+    "ammo_buckshot": {
+        "supply": [8, 12]
+    },
+    "weapon_handgreande": {
+        "supply": 1
+    },
+    "light_armor": {
+        "supply": {
+            "armor": 40,
+            "suit_armor_update": false
+        }
+    },
+    "minihealthkit": {
+        "supply": {
+            "health": 5,
+            "allow_overheal": true
+        }
+    },
+    "minibattery": {
+        "supply": {
+            "armor": 4,
+            "allow_armor_overcharge": true
+        }
+    },
+    "ammobox": {
+        "supply": {
+            "ammo": {
+                "buckshot": [4, 8],
+                "9mm": [17, 25],
+                "357": 6,
+                "bolts": 4,
+                "Hand Grenade": 1
+            }
+        }
+    },
+    "energypack": {
+        "supply": {
+            "health": 20,
+            "armor": 20,
+            "ammo": {
+                "uranium": 20
+            }
+        }
+    }
+}
+```
+
+Properties (for an object form):
+
+* `"health"` - [skill based value](#skill-based-value), an amount of health the item provides.
+* `"allow_overheal"` - a boolean. Whether the health points will be added to the player even if their health is already at maximum. This is `false` by default.
+* `"allow_medkit_charge"` - a boolean. Whether the excessive health points will be converted to the ammo pool of [weapon_medkit]({{< ref weapon_medkit >}}). This is `true` by default.
+* `"armor"` - [skill based value](#skill-based-value), an amount of armor the item provides.
+* `"allow_armor_overcharge"` - a boolean. Whether the armor points will be added to the player even if their armor is already at maximum. This is `false` by default.
+* `"armor_requires_suit"` - a boolean. Whether taking an armor from this item requires player having a [suit]({{< ref item_suit >}}). This is `true` by default.
+* `"suit_armor_update"` - a boolean. Whether taking an armor from this item will schedule the suit armor update sentence (like "power level is 10 percent").
+* `"ammo"` - an object, the mapping between the [ammo name]({{< ref "ammo-types" >}}) and the [skill based value](#skill-based-value) which presents the amount of this ammo type to give.
+* `"air_time"` - [skill based value](#skill-based-value), seconds of air to refill in player's lungs. Note: this allows to add more air than the player's lungs hold (12 seconds).
+
+{{% hint info %}}
+At least one of the following properties must be provided when `"supply"` is defined in the object form:
+* `"health"`
+* `"armor"`
+* `"ammo"`
+* `"air_time"`
+{{% /hint %}}
+
+The list of entities that support the `"supply"` property:
+
+* [item_healthkit]({{< ref item_healthkit >}})
+* [item_battery]({{< ref item_battery >}})
+* [item_helmet]({{< ref item_helmet >}})
+* [item_armorvest]({{< ref item_armorvest >}})
+* [item_shard]({{< ref item_shard >}})
+* [item_supply]({{< ref item_supply >}})
+* [item_vial]({{< ref item_vial >}})
+* [item_airtank]({{< ref item_airtank >}})
+* Any [pickable ammo entity]({{< ref "ammo-entities" >}})
+* [ammo_spore]({{< ref ammo_spore >}})
+* Any weapons that come with ammo. Note: currently weapons don't support the object form, but the `"supply"` can be used to change the initial ammo amount per entity template.
+
 ### projectile
 
 An object that defines projectile-related properties.
@@ -1737,7 +1839,7 @@ Passive regeneration is supported by all regular monsters, barnacles, turrets, a
 Properties:
 
 * `"delay_after_hurt"` - delay (in seconds) before the entity starts passive regeneration after being hurt. Default value is 5. Setting to 0 will make monster regenerate right away after getting damage.
-* `"health_per_update"` - amount of health to restore per regeneration 'tick'. Default value is 0. Set the value to enable passibe regeneration.
+* `"health_per_update"` - amount of health to restore per regeneration 'tick'. Default value is 0. Set the value to enable passive regeneration.
 * `"interval"` - interval (in seconds) between regeneration 'ticks' (updates).
 * `"health_fraction_limit"` - the fraction of maximum health the entity will regenerate up to. E.g. set to 0.8 to allow passive regeneration to restore only up to 80% of entity's health. Default value is 1 (i.e. restore up to 100%).
 * `"resource_type"` - the resource type to use to restore health. Once the resource is used up, the entity won't be able to regenerate. If not set (default) the resource is not used (like if it was infinite). Possible values:
@@ -2119,6 +2221,56 @@ Note that this won't work if the monster doesn't regard the danger sounds at all
 In this example we let zombies flee from danger sounds. We add the danger sound to the list of sounds the monster can regard. Note that in practice it doesn't make sense for zombies to flee from danger as they're not fast enough anyway.
 {{% /details %}}
 
+#### fall_off_ledges
+
+A boolean - whether the monster can fall off the ledges. If not defined, the behavior depends on the `npc_fall_off_ledges` cvar value.
+
+{{% details title="Example" %}}
+```json
+{
+    "monster_zombie": {
+        "npc_behavior": {
+            "fall_off_ledges": true
+        }
+    },
+    "monster_scientist": {
+        "npc_behavior": {
+            "fall_off_ledges": false
+        }
+    }
+}
+```
+
+Here we explicitly define that `monster_zombie` can fall off ledges while `monster_scientist` can't - independent of the `npc_fall_off_ledges` cvar value.
+{{% /details %}}
+
+#### on_follow_fail
+
+What to do when the following monster couldn't build a path to the player. Possible values:
+
+* `"retry"` - fail and retry again later. This is default for most monsters.
+* `"stop"` - stop trying and say the stop sentence (like `SC_STOP` or `BA_STOP`). In base Half-Life this was used by scientists by default (in Featureful SDK they used regular 'retry' behavior).
+* `"try_nearest_node"` - try building route to the node nearest to the player.
+
+{{% details title="Example" %}}
+```json
+{
+    "monster_cleansuit_scientist": {
+        "npc_behavior": {
+            "on_follow_fail": "try_nearest_node"
+        }
+    },
+    "monster_barney": {
+        "npc_behavior": {
+            "on_follow_fail": "stop"
+        }
+    }
+}
+```
+{{% /details %}}
+
+Individual monster instances can override this behavior via the `Follow fail policy` parameter.
+
 ### soundmask
 
 Configuring the monster's soundmask - the set of sounds the monster can hear (and react to). See [AI sounds]({{< ref "ai-sound" >}}) for more information.
@@ -2285,6 +2437,8 @@ Standard hitgroup names used by various objects:
 * `"right leg"` (7)
 
 Custom hitgroups must be referred by a number (e.g. armor hitgroup is usually implemented via hitgroup 10).
+
+See also: [Hitgroups]({{< ref hitgroups >}}).
 
 ### radius_damage_info
 

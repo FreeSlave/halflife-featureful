@@ -73,6 +73,11 @@ static std::pair<ValueComparison, float> ParseValueComparison(const char* str)
 	return std::make_pair(ValueComparison::UNKNOWN, 0.0f);
 }
 
+bool SupplyInfo::IsCustomSupply() const
+{
+	return health.IsDefined() || armor.IsDefined() || !ammo.empty();
+}
+
 ChildVariant ChildVariant::FromJSON(const rapidjson::Value& value)
 {
 	ChildVariant result;
@@ -142,7 +147,8 @@ const char* EntTemplate::GetSoundReplacement(const char *originalSample) const
 {
 	if (_soundReplacements.empty())
 		return nullptr;
-	auto it = _soundReplacements.find(originalSample);
+	tempString = originalSample;
+	auto it = _soundReplacements.find(tempString);
 	if (it == _soundReplacements.end())
 		return nullptr;
 	return it->second.c_str();
@@ -258,6 +264,24 @@ static bool UpdateSizesFromJSON(const rapidjson::Value& value, Vector& mins, Vec
 		{
 			mins = Vector(-32.0f, -32.0f, 0.0f);
 			maxs = Vector(32.0f, 32.0f, 64.0f);
+			return true;
+		}
+		else if (stricmp(sizePreset, "item") == 0)
+		{
+			mins = VEC_ITEM_HULL_MIN;
+			maxs = VEC_ITEM_HULL_MAX;
+			return true;
+		}
+		else if (stricmp(sizePreset, "small_item") == 0)
+		{
+			mins = Vector( -12, -12, 0 );
+			maxs = Vector( 12, 12, 12 );
+			return true;
+		}
+		else if (stricmp(sizePreset, "sodacan") == 0)
+		{
+			mins = Vector( -8, -8, 0 );
+			maxs = Vector( 8, 8, 8 );
 			return true;
 		}
 		else
@@ -1255,6 +1279,7 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 			setSoundScript("miss_soundscript", traceHullAttack.missSoundScript, CHAN_WEAPON);
 			setSoundScript("soundscript", traceHullAttack.soundScript, CHAN_VOICE);
 			UpdatePropertyFromJson(traceHullAttack.soundScriptChance, attackValue, "soundscript_chance");
+			UpdatePropertyFromJson(traceHullAttack.combatVolume, attackValue, "combat_volume");
 
 			entTemplate.SetTraceHullAttackForEvent(eventIndex, traceHullAttack);
 		}
@@ -1280,6 +1305,8 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 		UpdatePropertyFromJson(leapAttack.startFrameFraction, value, "start_frame_fraction");
 		UpdatePropertyFromJson(leapAttack.setTouchEarly, value, "set_touch_early");
 		UpdatePropertyFromJson(leapAttack.allowHitOnGround, value, "allow_hit_on_ground");
+		UpdatePropertyFromJson(leapAttack.jumpCombatVolume, value, "jump_combat_volume");
+		UpdatePropertyFromJson(leapAttack.hitCombatVolume, value, "hit_combat_volume");
 
 		entTemplate.SetLeapAttack(leapAttack);
 	};
@@ -1583,6 +1610,36 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 			entTemplate.SetPickupSuitSentenceInterval(suitSentenceInterval);
 	});
 
+	HandleJSONMember(value, "supply", [&entTemplate](const Value& value) {
+		SupplyInfo supplyInfo;
+		supplyInfo.base = SkillBasedValueFromJSON(value);
+
+		if (!supplyInfo.base.IsDefined() && value.IsObject())
+		{
+			UpdatePropertyFromJson(supplyInfo.health, value, "health");
+			UpdatePropertyFromJson(supplyInfo.allowOverheal, value, "allow_overheal");
+			UpdatePropertyFromJson(supplyInfo.allowMedkitCharge, value, "allow_medkit_charge");
+			UpdatePropertyFromJson(supplyInfo.armor, value, "armor");
+			UpdatePropertyFromJson(supplyInfo.allowArmorOvercharge, value, "allow_armor_overcharge");
+			UpdatePropertyFromJson(supplyInfo.armorRequiresSuit, value, "armor_requires_suit");
+			UpdatePropertyFromJson(supplyInfo.suitArmorUpdate, value, "suit_armor_update");
+
+			HandleJSONMember(value, "ammo", [&entTemplate, &supplyInfo](const Value& value) {
+				for (auto ammoIt = value.MemberBegin(); ammoIt != value.MemberEnd(); ++ammoIt)
+				{
+					SupplyInfo::Ammo ammo;
+					ammo.name = ammoIt->name.GetString();
+					ammo.amount = SkillBasedValueFromJSON(ammoIt->value);
+					supplyInfo.ammo.push_back(ammo);
+				}
+			});
+
+			UpdatePropertyFromJson(supplyInfo.airTime, value, "air_time");
+		}
+
+		entTemplate.SetSupplyInfo(std::move(supplyInfo));
+	});
+
 	auto updateRegeneration = [](EntTemplate::Regeneration& regen, const Value& value)
 	{
 		UpdatePropertyFromJson(regen.interval, value, "interval");
@@ -1801,6 +1858,23 @@ void EntTemplateSystem::AddTemplateFromJsonValueImpl(const std::string& template
 		UpdatePropertyFromJson(npcBehavior.playerCanInteract, value, "player_can_interact");
 		UpdatePropertyFromJson(npcBehavior.investigateSounds, value, "investigate_sounds");
 		UpdatePropertyFromJson(npcBehavior.coverFromDanger, value, "cover_from_danger");
+		UpdatePropertyFromJson(npcBehavior.fallOffLedges, value, "fall_off_ledges");
+
+		HandleJSONMember(value, "on_follow_fail", [&npcBehavior](const Value& value) {
+			const char* str = value.GetString();
+			if (strcmp(str, "retry") == 0)
+			{
+				npcBehavior.followFailPolicy = FOLLOW_FAIL_REGULAR;
+			}
+			else if (strcmp(str, "stop") == 0)
+			{
+				npcBehavior.followFailPolicy = FOLLOW_FAIL_STOP;
+			}
+			else if (strcmp(str, "try_nearest_node") == 0)
+			{
+				npcBehavior.followFailPolicy = FOLLOW_FAIL_TRY_NEAREST_NODE;
+			}
+		});
 
 		entTemplate.SetNPCBehavior(std::move(npcBehavior));
 	});

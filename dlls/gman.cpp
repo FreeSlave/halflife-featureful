@@ -155,6 +155,7 @@ void CGMan::StartTask( Task_t *pTask )
 	switch( pTask->iTask )
 	{
 	case TASK_WAIT:
+	case TASK_WAIT_FAIL:
 		if( m_hPlayer == 0 )
 		{
 			m_hPlayer = UTIL_FindEntityByClassname( NULL, "player" );

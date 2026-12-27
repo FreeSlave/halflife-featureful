@@ -28,4 +28,4 @@ Speed: 1000
 
 ### Visuals
 
-* **Nail.Model** - nail itsef.
+* **Nail.Model** - nail itself.

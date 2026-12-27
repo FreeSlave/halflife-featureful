@@ -92,8 +92,6 @@ void UTIL_MakeVectors( const Vector &vecAngles )
 }
 void UTIL_SetOrigin( entvars_t *, const Vector &org ) { }
 void UTIL_LogPrintf(char *,...) { }
-void UTIL_ClientPrintAll( int,char const *,char const *,char const *,char const *,char const *) { }
-void ClientPrint( entvars_t *client, int msg_dest, const char *msg_name, const char *param1, const char *param2, const char *param3, const char *param4 ) { }
 
 // CBaseToggle Stubs
 int CBaseToggle::Restore( class CRestore & ) { return 1; }
@@ -125,7 +123,7 @@ bool CBaseMonster::WantsToGetCloseToEnemy() { return false; }
 bool CBaseMonster::FCanCheckAttacks() { return false; }
 bool CBaseMonster::CheckEnemy( CBaseEntity *pEnemy ) { return false; }
 void CBaseMonster::SetActivity( Activity NewActivity ) { }
-int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist ) { return 0; }
+int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags ) { return 0; }
 void CBaseMonster::Move( float flInterval ) { }
 bool CBaseMonster::ShouldAdvanceRoute( float flWaypointDist ) { return false; }
 void CBaseMonster::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, float flInterval ) { }
@@ -190,8 +188,6 @@ int CBaseMonster::Classify() { return 0; }
 const char* CBaseMonster::DefaultGibModel() {return 0;}
 int CBaseMonster::DefaultGibCount() {return 0;}
 bool CBaseMonster::IsAlienMonster() {return false;}
-Vector CBaseMonster::DefaultMinHullSize() {return Vector(0,0,0); }
-Vector CBaseMonster::DefaultMaxHullSize() {return Vector(0,0,0); }
 int CBaseMonster::SizeForGrapple() { return GRAPPLE_NOT_A_TARGET; }
 bool CBaseMonster::HandleBlocker(CBaseEntity* pBlocker, bool duringMovement) { return false; }
 bool CBaseMonster::CanBeMadeMoveAway(CBaseEntity* pPusher) { return false; }

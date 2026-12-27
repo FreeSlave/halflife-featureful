@@ -24,7 +24,7 @@ The particle parameters like sprite, color, lifetime and speed can be configured
 * **sprites/gas_puff_01.spr** - for windpuffs
 * **sprites/wsplash3.spr** - for splashes (doesn't need to be distributed in the mod, already present in base Half-Life).
 
-The way how the particles are lit depends on the light mode parameter:
+How the particles are lit depends on the light mode parameter:
 
 * `Light doesn't affect color` - surrounding light won't effect the color (this also makes particles visible even in the complete darkness).
 * `Light color affects color` - the resulting particle color will be mixed with color of the surrounding light.

@@ -101,7 +101,7 @@ The [check melee]({{< ref "entity-templates/#check_melee_attack1" >}}) rules and
 {{% /tab %}}
 
 {{% tab "Zombie Assassins from Delta Particles" %}}
-Zombified assassins from Delta Paricles that are cloaked while moving.
+Zombified assassins from Delta Particles that are cloaked while moving.
 
 ```json
 {

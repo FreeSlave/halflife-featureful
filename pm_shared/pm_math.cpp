@@ -17,6 +17,7 @@
 #include <cstring>
 #include "mathlib.h"
 #include "const.h"
+#include "clamp.h"
 #include "build.h"
 
 #if XASH_ARM >= 8
@@ -43,6 +44,11 @@ float anglemod( float a )
 {
 	a = ( 360.0f / 65536.0f ) * ( (int)( a * ( 65536.0f / 360.0f )) & 65535 );
 	return a;
+}
+
+float SafeArcAg(float x)
+{
+	return clamp(x, -1.0f, 1.0f);
 }
 
 void AngleVectors( const Vector& angles, Vector* forward, Vector* right, Vector* up )
@@ -282,7 +288,7 @@ float AngleBetweenVectors( const Vector& v1, const Vector& v2 )
 	if( !l1 || !l2 )
 		return 0.0f;
 
-	angle = std::acos( DotProduct( v1, v2 ) / ( l1 * l2 ));
+	angle = std::acos( SafeArcAg(DotProduct( v1, v2 ) / ( l1 * l2 )) );
 	angle = ( angle  * 180.0f ) / M_PI_F;
 
 	return angle;

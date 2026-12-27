@@ -2108,7 +2108,7 @@ void CStudioModelRenderer::StudioRenderEntity(bool fullbright)
 	{
 		lighting.ambientlight = 128;
 		lighting.shadelight = 192;
-		lighting.color = {255, 255, 255};
+		lighting.color = {1, 1, 1};
 		// model and frame independant
 		IEngineStudio.StudioSetupLighting(&lighting);
 

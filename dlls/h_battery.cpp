@@ -463,7 +463,7 @@ void CRechargeDecay::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 		return;
 	}
 
-	if (m_iState != Idle && m_iState != GiveShot && m_iState != Healing && m_iState != Inactive)
+	if (m_iState != Deploy && m_iState != Idle && m_iState != GiveShot && m_iState != Healing && m_iState != Inactive)
 		return;
 
 	m_goingToOff = true;
@@ -485,6 +485,7 @@ void CRechargeDecay::Use(CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE
 	TurnChargeToPlayer(pPlayer->pev->origin);
 	switch (m_iState) {
 	case Idle:
+	case Deploy:
 		m_flSoundTime = 0.56f + gpGlobals->time;
 		SetChargeState(GiveShot);
 		EmitSoundScript(CRecharge::startSoundScript);

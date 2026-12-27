@@ -30,7 +30,7 @@ If the flyers tend to bump into the walls on your map try do the following:
 ### Soundscripts
 
 * **FlockingFlyer.Idle** - idle sounds.
-* **FlockingFlyer.Alert** - played when some flyer in the flock is gettng killed. Not used because killable boids are not implemented yet.
+* **FlockingFlyer.Alert** - played when some flyer in the flock is getting killed. Not used because killable boids are not implemented yet.
 
 {{% tabs %}}
 

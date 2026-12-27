@@ -45,6 +45,7 @@
 #include "ai_debug.h"
 #include "graphic_debug.h"
 #include "plane.h"
+#include "server_move.h"
 
 #define MONSTER_CUT_CORNER_DIST		8 // 8 means the monster's bounding box is contained without the box of the node in WC
 
@@ -404,7 +405,13 @@ void CBaseMonster::BarnacleVictimReleased()
 	m_IdealMonsterState = MONSTERSTATE_IDLE;
 
 	pev->velocity = g_vecZero;
-	pev->movetype = MOVETYPE_STEP;
+
+	if (FBitSet(pev->flags, FL_SWIM|FL_FLY))
+		pev->movetype = MOVETYPE_FLY;
+	else
+		pev->movetype = MOVETYPE_STEP;
+
+	ClearBits(pev->flags, FL_ONGROUND);
 }
 
 //=========================================================
@@ -413,16 +420,11 @@ void CBaseMonster::BarnacleVictimReleased()
 //=========================================================
 void CBaseMonster::Listen()
 {
-	int	iSound;
-	int	iMySounds;
-	float	hearingSensitivity;
-	CSound	*pCurrentSound;
-
 	m_iAudibleList = SOUNDLIST_EMPTY;
 	ClearConditions( bits_COND_LISTEN );
 	m_afSoundTypes = 0;
 
-	iMySounds = ISoundMask();
+	int iMySounds = ISoundMask();
 
 	if( m_pSchedule )
 	{
@@ -431,19 +433,20 @@ void CBaseMonster::Listen()
 		iMySounds &= m_pSchedule->iSoundMask;
 	}
 
-	iSound = CSoundEnt::ActiveList();
+	int iSound = CSoundEnt::ActiveList();
 
 	// UNDONE: Clear these here?
 	ClearConditions( bits_COND_HEAR_SOUND | bits_COND_SMELL_FOOD | bits_COND_SMELL );
-	hearingSensitivity = HearingSensitivity();
+	const float hearingSensitivity = HearingSensitivity();
+	const Vector earPosition = EarPosition();
 
 	while( iSound != SOUNDLIST_EMPTY )
 	{
-		pCurrentSound = CSoundEnt::SoundPointerForIndex( iSound );
+		CSound* pCurrentSound = CSoundEnt::SoundPointerForIndex( iSound );
 
 		if( pCurrentSound &&
 			( pCurrentSound->m_iType & iMySounds )	&&
-			( pCurrentSound->m_vecOrigin - EarPosition() ).IsLengthLessThanOrEqual(pCurrentSound->m_iVolume * hearingSensitivity) )
+			( pCurrentSound->m_vecOrigin - earPosition ).IsLengthLessThanOrEqual(pCurrentSound->m_iVolume * hearingSensitivity) )
 
 		//if( ( g_pSoundEnt->m_SoundPool[iSound].m_iType & iMySounds ) && ( g_pSoundEnt->m_SoundPool[iSound].m_vecOrigin - EarPosition()).Length () <= g_pSoundEnt->m_SoundPool[iSound].m_iVolume * hearingSensitivity )
 		{
@@ -552,10 +555,12 @@ void CBaseMonster::Look( int iDistance )
 	{
 		CBaseEntity *pList[100];
 
-		Vector delta = Vector( iDistance, iDistance, iDistance );
+		const Vector delta = Vector( iDistance, iDistance, iDistance );
+
+		const int myClassify = Classify();
 
 		// Find only monsters/clients in box, NOT limited to PVS
-		int count = UTIL_EntitiesInBox( pList, 100, pev->origin - delta, pev->origin + delta, FL_CLIENT | FL_MONSTER );
+		int count = UTIL_EntitiesInBox( pList, ARRAYSIZE(pList), pev->origin - delta, pev->origin + delta, FL_CLIENT | FL_MONSTER );
 		for( int i = 0; i < count; i++ )
 		{
 			pSightEnt = pList[i];
@@ -565,7 +570,6 @@ void CBaseMonster::Look( int iDistance )
 				 (!m_prisonerTo || m_prisonerTo != pSightEnt->Classify()) &&
 				 pSightEnt->pev->health > 0 )
 			{
-				const int myClassify = Classify();
 				CBaseMonster* pSightMonster = pSightEnt->MyMonsterPointer();
 				if (pSightMonster)
 				{
@@ -1157,12 +1161,12 @@ void CBaseMonster::RouteSimplify( CBaseEntity *pTargetEnt )
 			vecSplit = ( m_Route[m_iRouteIndex + i].vecLocation + vecStart ) * 0.5f;
 
 			int iType = ( m_Route[m_iRouteIndex + i].iType | bits_MF_TO_DETOUR ) & ~bits_MF_NOT_TO_MASK;
-			if( CheckLocalMove( vecStart, vecTest, pTargetEnt, NULL ) == LOCALMOVE_VALID )
+			if( CheckLocalMove( vecStart, vecTest, pTargetEnt, NULL, CHECKLOCAL_MOVE_PREVENT_CUSTOM_CHECK ) == LOCALMOVE_VALID )
 			{
 				outRoute[outCount].iType = iType;
 				outRoute[outCount].vecLocation = vecTest;
 			}
-			else if( CheckLocalMove( vecSplit, vecTest, pTargetEnt, NULL ) == LOCALMOVE_VALID )
+			else if( CheckLocalMove( vecSplit, vecTest, pTargetEnt, NULL, CHECKLOCAL_MOVE_PREVENT_CUSTOM_CHECK ) == LOCALMOVE_VALID )
 			{
 				outRoute[outCount].iType = iType;
 				outRoute[outCount].vecLocation = vecSplit;
@@ -1747,8 +1751,26 @@ void CBaseMonster::SetSequenceByName( const char *szSequence )
 #define	LOCAL_STEP_SIZE	16
 
 extern cvar_t npc_checklocalmove_tracehull;
+extern cvar_t npc_fall_off_ledges;
 
-int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist )
+bool CBaseMonster::CanFallOffLedges()
+{
+	if (pev->movetype != MOVETYPE_STEP)
+		return false;
+
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		const EntTemplate::NPCBehavior& behavior = entTemplate->GetNPCBehavior();
+		if (!indeterminate(behavior.fallOffLedges))
+		{
+			return (bool)behavior.fallOffLedges;
+		}
+	}
+	return npc_fall_off_ledges.value != 0;
+}
+
+int CBaseMonster::CheckLocalMove(const Vector &vecStart, const Vector &vecEnd, CBaseEntity *pTarget, float *pflDist, int flags)
 {
 	Vector vecStartPos;// record monster's position before trying the move
 	float flYaw;
@@ -1769,6 +1791,8 @@ int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, 
 	{
 		DROP_TO_FLOOR( ENT( pev ) );//make sure monster is on the floor!
 	}
+
+	const bool useCustomMove = !FBitSet(flags, CHECKLOCAL_MOVE_PREVENT_CUSTOM_CHECK) && CanFallOffLedges();
 
 	//pev->origin.z = vecStartPos.z;//!!!HACKHACK
 
@@ -1796,7 +1820,13 @@ int CBaseMonster::CheckLocalMove( const Vector &vecStart, const Vector &vecEnd, 
 
 		//UTIL_ParticleEffect( pev->origin, g_vecZero, 255, 25 );
 
-		if( !WALK_MOVE( ENT( pev ), flYaw, stepSize, WALKMOVE_CHECKONLY ) )
+		bool moved;
+		if (useCustomMove)
+			moved = SV_StepDirection( ENT( pev ), flYaw, stepSize );
+		else
+			moved = WALK_MOVE( ENT( pev ), flYaw, stepSize, WALKMOVE_CHECKONLY ) != 0;
+
+		if (!moved)
 		{
 			// can't take the next step, fail!
 			if( pflDist != NULL )
@@ -2646,7 +2676,7 @@ void CBaseMonster::Move( float flInterval )
 			}
 			// Ok, still enough room to take a step
 		}
-		else 
+		else
 		{
 			// try to triangulate around whatever is in the way.
 			if( FTriangulate( pev->origin, m_Route[m_iRouteIndex].vecLocation, flDist, pTargetEnt, &vecApex ) )
@@ -2760,13 +2790,31 @@ void CBaseMonster::MoveExecute( CBaseEntity *pTargetEnt, const Vector &vecDir, f
 
 	const Vector originBeforeMove = pev->origin;
 
+	float flYaw = pev->angles.y;
+
 	float flTotal = m_flGroundSpeed * pev->framerate * flInterval;
 	float flStep;
+
 	while( flTotal > 0.001f )
 	{
 		// don't walk more than 16 units or stairs stop working
 		flStep = Q_min( 16.0f, flTotal );
-		UTIL_MoveToOrigin( ENT( pev ), m_Route[m_iRouteIndex].vecLocation, flStep, MOVE_NORMAL );
+
+		if (CanFallOffLedges())
+		{
+			WALK_MOVE( ENT( pev ), flYaw, 0, WALKMOVE_NORMAL );
+
+			float flRadians = flYaw * (float) ( M_PI / 180.0f );
+			Vector vecStep( std::cos( flRadians ) * flStep, std::sin( flRadians ) * flStep, 0 );
+
+			if ( !SV_MoveStep( ENT( pev ), vecStep, true ) )
+				SV_NewChaseDir( ENT(pev), m_Route[m_iRouteIndex].vecLocation, flStep );
+		}
+		else
+		{
+			UTIL_MoveToOrigin( ENT( pev ), m_Route[m_iRouteIndex].vecLocation, flStep, MOVE_NORMAL );
+		}
+
 		flTotal -= flStep;
 	}
 
@@ -3162,9 +3210,16 @@ bool CBaseMonster::FindSpotAway(Vector vecThreat, Vector vecViewOffset, float fl
 					distanceOk = iThreatNode == iMyNode;
 				if (!distanceOk)
 				{
-					float myPathLength = WorldGraph.PathLength( iMyNode, nodeNumber, iMyHullIndex, m_afCapability );
-					float threatPathLength = WorldGraph.PathLength( iThreatNode, nodeNumber, iMyHullIndex, m_afCapability );
-					distanceOk = myPathLength <= threatPathLength || threatPathLength < 0;
+					const float threatPathLength = WorldGraph.PathLength( iThreatNode, nodeNumber, iMyHullIndex, m_afCapability );
+					if (threatPathLength < 0)
+					{
+						distanceOk = true;
+					}
+					else
+					{
+						const float myPathLength = WorldGraph.PathLength( iMyNode, nodeNumber, iMyHullIndex, m_afCapability );
+						distanceOk = myPathLength <= threatPathLength;
+					}
 				}
 				if( distanceOk )
 				{
@@ -3219,7 +3274,6 @@ bool CBaseMonster::BuildNearestRoute( Vector vecThreat, Vector vecViewOffset, fl
 	int i;
 	int iMyHullIndex;
 	int iMyNode;
-	float flDist;
 	Vector vecLookersOffset;
 	TraceResult tr;
 
@@ -3262,13 +3316,13 @@ bool CBaseMonster::BuildNearestRoute( Vector vecThreat, Vector vecViewOffset, fl
 
 		CNode &node = WorldGraph.Node( nodeNumber );
 
-		// can I get there?
-		if( WorldGraph.NextNodeInRoute( iMyNode, nodeNumber, iMyHullIndex, 0 ) != iMyNode )
-		{
-			flDist = ( vecThreat - node.m_vecOrigin ).Length();
+		const float flDist = ( vecThreat - node.m_vecOrigin ).Length();
 
-			// is it close?
-			if( flDist > flMinDist && flDist < flMaxDist )
+		// is it close?
+		if( flDist > flMinDist && flDist < flMaxDist )
+		{
+			// can I get there?
+			if( WorldGraph.NextNodeInRoute( iMyNode, nodeNumber, iMyHullIndex, 0 ) != iMyNode )
 			{
 				// can I see where I want to be from there?
 				UTIL_TraceLine( node.m_vecOrigin + pev->view_ofs, vecLookersOffset, ignore_monsters, edict(), &tr );
@@ -3954,6 +4008,10 @@ void CBaseMonster::ReportAIState( ALERT_TYPE level )
 			ALERT( level, ": In stopped anim" );
 		ALERT( level, "; Ground movement speed: %g. ", m_flGroundSpeed );
 	}
+	if (!pev->velocity.IsZero())
+	{
+		ALERT(level, "Velocity: %g, %g, %g. ", pev->velocity.x, pev->velocity.y, pev->velocity.z);
+	}
 
 	ALERT( level, "Yaw speed: %3.1f, Current Yaw: %3.1f, Ideal Yaw: %3.1f, ", pev->yaw_speed, UTIL_AngleMod( pev->angles.y ), pev->ideal_yaw );
 	ALERT( level, "Health: %3.1f / %3.1f, ", pev->health, pev->max_health );
@@ -3982,6 +4040,8 @@ void CBaseMonster::ReportAIState( ALERT_TYPE level )
 	ALERT(level, "Illumination: %d. ", GETENTITYILLUM(edict()));
 
 	ALERT(level, "On ground: %s. ", FBitSet(pev->flags, FL_ONGROUND) ? "yes" : "no");
+	if (FBitSet(pev->flags, FL_PARTIALGROUND))
+		ALERT(level, "Partial ground. ");
 	if (pev->groundentity)
 		ALERT(level, "Ground entity: %s (%d). ", STRING(pev->groundentity->v.classname), ENTINDEX(pev->groundentity));
 
@@ -4308,23 +4368,7 @@ void CBaseMonster::DropAsAmmoEnt(int amount)
 	m_clearOwnerTime = gpGlobals->time + 1.0f;
 }
 
-void CBaseMonster::SetMySize(const Vector &vecMin, const Vector &vecMax)
-{
-	Vector vecMins = vecMin;
-	Vector vecMaxs = vecMax;
-	const EntTemplate* entTemplate = GetMyEntTemplate();
-	if (entTemplate && entTemplate->IsSizeDefined())
-	{
-		vecMins = entTemplate->MinSize();
-		vecMaxs = entTemplate->MaxSize();
-	}
-	UTIL_SetSize(pev, m_minHullSize == g_vecZero ? vecMins : m_minHullSize, m_maxHullSize == g_vecZero ? vecMaxs : m_maxHullSize);
-}
 
-void CBaseMonster::SetMySize()
-{
-	SetMySize(DefaultMinHullSize(), DefaultMaxHullSize());
-}
 
 static void SetCapFromTriBool(int& ret, tribool b, int cap)
 {
@@ -5131,16 +5175,6 @@ void CBaseMonster::FixChildClassify(CBaseMonster *pChild)
 	}
 }
 
-Vector CBaseMonster::DefaultMinHullSize()
-{
-	return g_vecZero;
-}
-
-Vector CBaseMonster::DefaultMaxHullSize()
-{
-	return g_vecZero;
-}
-
 int CBaseMonster::SizeForGrapple()
 {
 	if (m_sizeForGrapple < 0)
@@ -5197,9 +5231,10 @@ bool CBaseMonster::MakeMyBlockerMoveAway()
 			if (FBitSet(m_suggestedScheduleFlags, SUGGEST_SCHEDULE_FLAG_ALLOW_IN_COMBAT))
 				flags |= SUGGEST_SCHEDULE_FLAG_ALLOW_IN_COMBAT;
 			CBaseEntity* pGoalEntity = this;
-			if (m_hMoveGoalEnt != 0)
+			const float maxDist = 256.0f;
+			if (m_hMoveGoalEnt != 0 && (blockerMonster->pev->origin - m_hMoveGoalEnt->pev->origin).IsLengthLessThan(maxDist))
 				pGoalEntity = m_hMoveGoalEnt;
-			success = blockerMonster->SuggestSchedule(SCHED_RETREAT_FROM_SPOT, pGoalEntity, 0.0f, 256.0f, flags);
+			success = blockerMonster->SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, pGoalEntity, 0.0f, maxDist, flags);
 		}
 		m_lastMoveBlocker = 0;
 		return success;
@@ -5354,7 +5389,7 @@ bool CBaseMonster::HandleDoorBlockage(CBaseEntity *pDoor)
 	if (m_retreatSuggestionTime < gpGlobals->time)
 	{
 		int flags = SUGGEST_SCHEDULE_FLAG_RUN|SUGGEST_SCHEDULE_FLAG_SPOT_IS_POSITION|SUGGEST_SCHEDULE_FLAG_DONT_AVOID_THREAT_NODE|SUGGEST_SCHEDULE_FLAG_ALLOW_IN_COMBAT;
-		SuggestSchedule(SCHED_RETREAT_FROM_SPOT, this, 8.0f, 128.0f, flags);
+		SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, this, 8.0f, 128.0f, flags);
 		m_retreatSuggestionTime = gpGlobals->time + 0.4f;
 	}
 
@@ -5372,7 +5407,7 @@ void CBaseMonster::AskMoveAwayFromSpot(CBaseEntity* pSpotEntity, float minDist, 
 	{
 		schedFlags |= SUGGEST_SCHEDULE_FLAG_RUN;
 	}
-	SuggestSchedule(SCHED_RETREAT_FROM_SPOT, pSpotEntity, minDist, 256, schedFlags);
+	SuggestSchedule(SCHED_MOVE_AWAY_FROM_SPOT, pSpotEntity, minDist, 256, schedFlags);
 }
 
 void CBaseMonster::HandleCloaking()

@@ -66,6 +66,7 @@ public:
 	bool IsAttackingCloakWise() override;
 	KilledResult Killed( entvars_t *pevInflictor, entvars_t *pevAttacker, int iGib ) override;
 	DamageInfo DefaultTransformDamageInfo(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& inputDamageInfo) override;
+	TakeDamageResult TakeDamage(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo) override;
 	void PainSound() override;
 	int Save( CSave &save ) override;
 	int Restore( CRestore &restore ) override;
@@ -221,6 +222,17 @@ DamageInfo CBarnacle::DefaultTransformDamageInfo(entvars_t *pevInflictor, entvar
 	return damageInfo;
 }
 
+TakeDamageResult CBarnacle::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& inputDamageInfo )
+{
+	float prevHealth = pev->health;
+	TakeDamageResult takeDamageResult = CBaseMonster::TakeDamage(pevInflictor, pevAttacker, inputDamageInfo);
+
+	if (pev->health < prevHealth)
+		m_bForceTakeDamageTriggerCondition = true;
+
+	return takeDamageResult;
+}
+
 void CBarnacle::PainSound()
 {
 	EmitSoundScript(painSoundScript);
@@ -234,6 +246,7 @@ void CBarnacle::BarnacleThink()
 	CBaseMonster *pVictim;
 	float flLength;
 	pev->nextthink = gpGlobals->time + 0.1f;
+	FCheckAITrigger();
 	GlowShellUpdate();
 	HandlePassiveRegeneration();
 	HandlePowerShieldRecharge();
@@ -241,25 +254,36 @@ void CBarnacle::BarnacleThink()
 
 	if( m_hEnemy != 0 )
 	{
+		CBaseEntity* pPrey = m_hEnemy;
+
+		const Vector enemyOrigin = pPrey->pev->origin;
+		bool outOfReach = enemyOrigin.x < pev->origin.x - 32 || enemyOrigin.x > pev->origin.x + 32 ||
+						  enemyOrigin.y < pev->origin.y - 32 || enemyOrigin.y > pev->origin.y + 32;
+
+		bool enemyIsAlive = pPrey->IsAlive();
+
 		// barnacle has prey.
-		if( !m_hEnemy->IsAlive() )
+		if (!enemyIsAlive || outOfReach || IRelationship(pPrey) == R_AL)
 		{
+			if (enemyIsAlive)
+				ReleaseVictim();
 			// someone (maybe even the barnacle) killed the prey. Reset barnacle.
 			m_fLiftingPrey = false;// indicate that we're not lifting prey.
-			m_hEnemy = NULL;
+			m_hEnemy = 0;
 			return;
 		}
 
-		if (FBitSet(m_hEnemy->pev->flags, FL_CLIENT) && m_hEnemy->pev->movetype == MOVETYPE_NOCLIP)
+		if (FBitSet(pPrey->pev->flags, FL_CLIENT) && pPrey->pev->movetype == MOVETYPE_NOCLIP)
 		{
 			m_fLiftingPrey = false;
 			ReleaseVictim();
+			m_hEnemy = 0;
 			return;
 		}
 
 		if( m_fLiftingPrey )
 		{
-			if( m_hEnemy != 0 && m_hEnemy->pev->deadflag != DEAD_NO )
+			if( pPrey != 0 && pPrey->pev->deadflag != DEAD_NO )
 			{
 				// crap, someone killed the prey on the way up.
 				m_hEnemy = NULL;
@@ -268,25 +292,34 @@ void CBarnacle::BarnacleThink()
 			}
 
 			// still pulling prey.
-			Vector vecNewEnemyOrigin = m_hEnemy->pev->origin;
+			Vector vecNewEnemyOrigin = pPrey->pev->origin;
+			const float neckOffset = pPrey->pev->view_ofs.z - 8;
+			const float neckLevel = vecNewEnemyOrigin.z + neckOffset;
 			vecNewEnemyOrigin.x = pev->origin.x;
 			vecNewEnemyOrigin.y = pev->origin.y;
 
 			// guess as to where their neck is
-			vecNewEnemyOrigin.x -= 6.0f * std::cos( m_hEnemy->pev->angles.y * M_PI_F / 180.0f );
-			vecNewEnemyOrigin.y -= 6.0f * std::sin( m_hEnemy->pev->angles.y * M_PI_F / 180.0f );
+			vecNewEnemyOrigin.x -= 6.0f * std::cos( pPrey->pev->angles.y * M_PI_F / 180.0f );
+			vecNewEnemyOrigin.y -= 6.0f * std::sin( pPrey->pev->angles.y * M_PI_F / 180.0f );
 
 			m_flAltitude -= BARNACLE_PULL_SPEED;
 			vecNewEnemyOrigin.z += BARNACLE_PULL_SPEED;
 
-			if( std::fabs( pev->origin.z - ( vecNewEnemyOrigin.z + m_hEnemy->pev->view_ofs.z - 8 ) ) < BARNACLE_BODY_HEIGHT )
+			bool touchedCeiling = false;
+			if (vecNewEnemyOrigin.z + pPrey->pev->maxs.z >= pev->origin.z)
+			{
+				touchedCeiling = true;
+				vecNewEnemyOrigin.z = pev->origin.z - pPrey->pev->maxs.z - 1.0f;
+			}
+
+			if( touchedCeiling || std::fabs( pev->origin.z - neckLevel ) < BARNACLE_BODY_HEIGHT )
 			{
 				// prey has just been lifted into position ( if the victim origin + eye height + 8 is higher than the bottom of the barnacle, it is assumed that the head is within barnacle's body )
 				m_fLiftingPrey = false;
 
 				EmitSoundScript(biteSoundScript);
 
-				pVictim = m_hEnemy->MyMonsterPointer();
+				pVictim = pPrey->MyMonsterPointer();
 
 				m_flKillVictimTime = gpGlobals->time + 10.0f;// now that the victim is in place, the killing bite will be administered in 10 seconds.
 
@@ -297,12 +330,12 @@ void CBarnacle::BarnacleThink()
 				}
 			}
 
-			UTIL_SetOrigin( m_hEnemy->pev, vecNewEnemyOrigin );
+			UTIL_SetOrigin( pPrey->pev, vecNewEnemyOrigin );
 		}
 		else
 		{
 			// prey is lifted fully into feeding position and is dangling there.
-			pVictim = m_hEnemy->MyMonsterPointer();
+			pVictim = pPrey->MyMonsterPointer();
 
 			if( m_flKillVictimTime != -1.0f && gpGlobals->time > m_flKillVictimTime )
 			{
@@ -442,6 +475,7 @@ KilledResult CBarnacle::Killed(entvars_t *pevInflictor, entvars_t *pevAttacker, 
 void CBarnacle::WaitTillDead()
 {
 	pev->nextthink = gpGlobals->time + 0.1f;
+	FCheckAITrigger();
 	GlowShellUpdate();
 	HandleCloaking();
 

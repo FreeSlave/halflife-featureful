@@ -23,6 +23,7 @@
 #include "bucket_preferences.h"
 
 #include <cstdint>
+#include <string>
 
 // this is the max number of items in each bucket
 #define MAX_WEAPON_POSITIONS		10
@@ -47,7 +48,7 @@ public:
 ///// WEAPON /////
 	std::uint64_t iOldWeaponBits;
 
-	WEAPON *GetWeapon( int iId ) { return &rgWeapons[iId]; }
+	WEAPON *GetWeapon( int iId ) { return (iId >= 0 && iId < MAX_WEAPONS) ? &rgWeapons[iId] : nullptr; }
 	void AddWeapon( WEAPON *wp );
 
 	void PickupWeapon( WEAPON *wp )
@@ -69,7 +70,14 @@ public:
 		}
 	}
 
-	WEAPON* GetWeaponSlot( int slot, int pos ) { return rgSlots[slot][pos]; }
+	WEAPON* GetWeaponSlot( int slot, int pos )
+	{
+		if (slot >= WEAPON_SLOTS_HARDLIMIT || slot < 0)
+			return nullptr;
+		if (pos > MAX_WEAPON_POSITIONS || pos < 0)
+			return nullptr;
+		return rgSlots[slot][pos];
+	}
 
 	void LoadWeaponSprites( WEAPON* wp );
 	void LoadAllWeaponSprites();
@@ -82,7 +90,11 @@ public:
 ///// AMMO /////
 	AMMO GetAmmo( int iId ) { return iId; }
 
-	void SetAmmo( int iId, int iCount ) { riAmmo[ iId ] = iCount;	}
+	void SetAmmo( int iId, int iCount )
+	{
+		if (iId >= 0 && iId < MAX_AMMO_TYPES)
+			riAmmo[iId] = iCount;
+	}
 
 	int CountAmmo( int iId );
 
@@ -146,35 +158,37 @@ extern HistoryResource gHR;
 class FollowerResource
 {
 public:
-	void Init( void )
+	void Init()
 	{
 		Reset();
 	}
 
-	void Reset( void )
+	void Reset()
 	{
-		memset( followers, 0, sizeof followers );
+		for (auto& follower: followers)
+		{
+			follower = Follower{};
+		}
 	}
 
-	void LoadSprites();
-	void AddFollower(int type, int entIndex, int health, int maxHealth);
+	void AddFollower(const char* className, const char* entTemplateName, int entIndex, int health, int maxHealth);
 	void UpdateFollower(int entIndex, int health);
 	void RemoveFollower(int entIndex);
 	void DrawFollowers(float flTime);
 
 	struct Follower
 	{
-		int type;
-		int entIndex;
-		int health;
-		int maxHealth;
-		float removeTime;
+		int entIndex{0};
+		int health{0};
+		int maxHealth{0};
+		int color{0};
+		float removeTime{0.0f};
+
+		int spriteFull{-1};
+		int spriteEmpty{-1};
 	};
 
 	Follower followers[MAX_FOLLOWERS];
-	int grunt_full, grunt_empty;
-	int medic_full, medic_empty;
-	int torch_full, torch_empty;
 };
 
 extern FollowerResource gFR;

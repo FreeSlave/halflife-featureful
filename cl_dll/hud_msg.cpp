@@ -328,8 +328,8 @@ int CHud::MsgFunc_Weapons( const char* pszName, int iSize, void* pbuf )
 {
 	BEGIN_READ(pbuf, iSize);
 
-	const std::uint64_t lowerBits = READ_LONG();
-	const std::uint64_t upperBits = READ_LONG();
+	const std::uint64_t lowerBits = static_cast<std::uint32_t>(READ_LONG());
+	const std::uint64_t upperBits = static_cast<std::uint32_t>(READ_LONG());
 
 	m_iWeaponBits = lowerBits | (upperBits << 32ULL);
 

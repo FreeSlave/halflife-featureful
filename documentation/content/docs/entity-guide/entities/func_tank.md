@@ -11,12 +11,12 @@ entityCategory: solid
 ### New parameters
 
 * `Bullet count` - configure a limited number of bullets for tank.
-* ![](/images/spirit.png) `Behavior` - set the relationship classification for the tank. Allow tank to attack monsters, not only the player.
+* ![](/images/spirit.png) `Behavior/Classification` - set the relationship classification for the tank. Allow tank to attack monsters, not only the player. Note: if the classification is set and max range is not defined, the tank will use 2048 distance when searching for enemies. The default behavior (the classification is not set): find any player in PVS.
 * ![](/images/spirit.png) `Trigger on firing (locus = barrel)` - a target to trigger when tank is firing a shot, with the end of the barrel as activator (the special invisible entity is created automatically). This will work even if tank doesn't actually use bullets.
 * ![](/images/spirit.png) `Fire Master` - allows to lock the firing ability (the tank still can rotate).
 * `Extra barrels name` - the name of other tank entities which will fire their shots along with main one.
     - Tanks that act as extra barrels must be deactivated (so they don't act on their own).
-    - Their origin brush should be placed at the same place as the origina brush of the main tank. The `Barrel Horizontal` and `Barrel Vertical` offsets should be provided accordingly to the geometry.
+    - Their origin brush should be placed at the same place as the original brush of the main tank. The `Barrel Horizontal` and `Barrel Vertical` offsets should be provided accordingly to the geometry.
     - In fact, tanks acting as barrels can consist of single origin brush only.
     - Barrel tanks can still have different fire rates, but they currently can't fire faster than the main tank, so it's better if the main tank has the same or higher fire rate.
     - The main tank can be a fake tank (i.e. not firing anything) used only for visuals and as the rotation reference of barrels which actually do damage.

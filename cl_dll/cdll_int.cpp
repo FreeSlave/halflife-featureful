@@ -590,6 +590,7 @@ so the HUD can reinitialize itself.
 */
 extern void HUD_ResetClientWeaponData();
 extern void EV_VidInit();
+extern void View_VidInit();
 
 int DLLEXPORT HUD_VidInit()
 {
@@ -604,6 +605,7 @@ int DLLEXPORT HUD_VidInit()
 	HUD_ResetClientWeaponData();
 	gHUD.VidInit();
 	EV_VidInit();
+	View_VidInit();
 	LoadDefaultSprites();
 	VGui_Startup();
 

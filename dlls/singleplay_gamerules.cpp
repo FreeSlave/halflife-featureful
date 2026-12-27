@@ -26,12 +26,6 @@
 #include	"skill.h"
 #include	"items.h"
 
-extern DLL_GLOBAL CGameRules	*g_pGameRules;
-extern DLL_GLOBAL bool	g_fGameOver;
-extern int gmsgDeathMsg;	// client dll messages
-extern int gmsgScoreInfo;
-extern int gmsgMOTD;
-
 //=========================================================
 //=========================================================
 CHalfLifeRules::CHalfLifeRules()

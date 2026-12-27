@@ -42,7 +42,7 @@ First, create a **templates/weapons.json** file in your mod directory (create **
 
 As you can see there're some custom options for `weapon_9mmhandgun` - in this example they change how the secondary fire of the weapon works without touching other bits.
 
-Now, we also want a new weapon. The way how GoldSource works doesn't allow us to create new classnames on the fly, so instead Featureful SDK provides some predefined classnames for [additional weapons](#additional-weapons). The `weapon_pistol` is one of them, so we use it. While we were able to afford making minor changes to `weapon_9mmhandgun` because the Glock already has an established behavior, we want a completely custom behavior for the `weapon_pistol`. We could define its full configuration in the same file, but it quickly becomes lengthy and ugly espeically if you add more custom weapons later. To overcome this problem the weapon template system allows to define a weapon template in a separate file which should be located in **templates/weapons/** subdirectory.
+Now, we also want a new weapon. GoldSource doesn't allow us to create new classnames on the fly, so instead Featureful SDK provides some predefined classnames for [additional weapons](#additional-weapons). The `weapon_pistol` is one of them, so we use it. While we were able to afford making minor changes to `weapon_9mmhandgun` because the Glock already has an established behavior, we want a completely custom behavior for the `weapon_pistol`. We could define its full configuration in the same file, but it quickly becomes lengthy and ugly especially if you add more custom weapons later. To overcome this problem the weapon template system allows you to define a weapon template in a separate file which should be located in **templates/weapons/** subdirectory.
 
 * Create the **templates/weapons/** subdirectory.
 * Create the **templates/weapons/python_custom.json** file.
@@ -714,7 +714,7 @@ A boolean - whether each weapon fire needs to be charged rather than performing 
 * Behavior when `false`:
     - Player starts pressing the attack button and the weapon starts charging, playing one of the [charge_anims](#charge_anims).
     - Player might stop pressing the attack button, effectively cancelling the attack - then the weapon goes to [cooldown](#cooldown_anims).
-    - After [charge_time](#charge_time) has passed the weapon starts firing regularily (as if it didn't have the charge fire configured) with [cycle_time](#cycle_time) periods.
+    - After [charge_time](#charge_time) has passed the weapon starts firing regularly (as if it didn't have the charge fire configured) with [cycle_time](#cycle_time) periods.
     - When player stops pressing the attack button or the weapon is out of ammo, it goes to [cooldown](#cooldown_anims).
 * Behavior when `true`:
     - Player starts pressing the attack button and the weapon starts charging, playing one of the [charge_anims](#charge_anims). So, same as with `false`.
@@ -1010,7 +1010,7 @@ Properties:
     - Default framerate is 35.
     - The smoke lifetime depends on the framerate and the number of frames.
 * `"forward_speed"` - initial smoke speed (in direction of firing). Default value is 20.
-* `"start_rising_frame"` - the frame fraction at which the smoke starts loosing its forward speed and starts gaining vertical velocity. This is the value between 0 and 1 (where 0 means start rising on the first frame). Default value is 0.25.
+* `"start_rising_frame"` - the frame fraction at which the smoke starts losing its forward speed and starts gaining vertical velocity. This is the value between 0 and 1 (where 0 means start rising on the first frame). Default value is 0.25.
 * `"rising_acceleration"` - how fast the smoke gains the vertical speed. Default value is 100.
 * `"interval"` - the minimum interval (in seconds) between smoke spawns. Use this to prevent spawning too much smoke on fast-firing weapons. Default value is 0.1.
 
@@ -1155,7 +1155,7 @@ To add the dynamically increasing kickback `"vertical_max"` or `"lateral_max"` s
 * `"lateral_modifier"` - how much each shot impacts the lateral kickback.
 * `"vertical_max"` - the maximum vertical kickback angle.
 * `"lateral_max"` - the maximum lateral kickback angle.
-* `"lateral_persistance"` - a positive integer value. The higher this value the less the chance the kickback starts going to the oppposite direction. Weapons start kickback to the right and with `"lateral_persistance"` may start going left during firing. This creates the famous 7-like or T-like spread pattern in Counter Strike.
+* `"lateral_persistance"` - a positive integer value. The higher this value the less the chance the kickback starts going to the opposite direction. Weapons start kickback to the right and with `"lateral_persistance"` may start going left during firing. This creates the famous 7-like or T-like spread pattern in Counter Strike.
 * `"vertical_persistance"` - same as `"lateral_persistance"` but for changing the vertical direction. The weapons start kickback up. This wasn't used in Counter Strike (so recoil always goes up) and added just for completeness.
 
 #### Kickback depending on the player movement
@@ -1520,7 +1520,7 @@ The type of grenade physics to apply to the projectile. This means the grenade v
 
 Possible values:
 
-* `false` - don't apply grenade physics (launch projectil as usual). This is the default value.
+* `false` - don't apply grenade physics (launch projectile as usual). This is the default value.
 * `true` or `"auto"` - apply grenade physics. Choose between 'classic' and 'anniversary' grenade throwing depending on the settings.
 * `"classic"` - apply grenade physics, force classic (pre-anniversary) style. Default max velocity is 500.
 * `"anniversary"` - apply grenade physics, force HL-25 anniversary style. Default max velocity is 1000. It also scales velocity with the view camera angle stronger than the classic style.
@@ -1561,7 +1561,7 @@ The default value is 1 which means no damage dropoff. Counter Strike uses values
 
 ### semiauto
 
-A boolean definding whether the player must release and press the attack button again in order to continue firing. Usually you want to provide a small [cycle_time](#cycle_time) to allow player to fire as fast as they click.
+A boolean defining whether the player must release and press the attack button again in order to continue firing. Usually you want to provide a small [cycle_time](#cycle_time) to allow player to fire as fast as they click.
 
 Examples: all pistols in Counter Strike, the pistol from Half-Life 2.
 
@@ -2264,7 +2264,7 @@ An object defining weapon reload options.
 
 ### anim
 
-Reload animatin can be defined in various forms:
+Reload animation can be defined in various forms:
 
 * An integer - index of reload animation.
 * Array of indices - to support multiple reload animations (they are still expected to have the same duration). In this form all animations have the same chance to play. Maximum 3 elements are allowed in the array.
@@ -2565,7 +2565,7 @@ The string to display on the fire mode switch (like it's done for Glock and FAMA
 
 ## switch_mode_back
 
-Same as [switch_mode](#switch_mode), but when switching back from alterantive mode to the primary mode. If some settings are omitted, the ones from `"switch_mode"` are used.
+Same as [switch_mode](#switch_mode), but when switching back from alternative mode to the primary mode. If some settings are omitted, the ones from `"switch_mode"` are used.
 
 ## switch_mode_common
 

@@ -807,6 +807,12 @@ TYPEDESCRIPTION	CBaseEntity::m_SaveData[] =
 
 	DEFINE_FIELD( CBaseEntity, m_flTouchedByJumpPad, FIELD_TIME ),
 	DEFINE_FIELD( CBaseEntity, m_flNextPainTime, FIELD_TIME ),
+
+	DEFINE_FIELD(CBaseEntity, ChildOffsetOrigin, FIELD_VECTOR),
+	DEFINE_FIELD(CBaseEntity, ChildOldAngles, FIELD_VECTOR),
+	DEFINE_FIELD(CBaseEntity, ChildOffsetAngles, FIELD_VECTOR),
+	DEFINE_FIELD(CBaseEntity, m_ParentHandle, FIELD_EHANDLE),
+	DEFINE_FIELD(CBaseEntity, m_ParentName, FIELD_STRING),
 };
 
 void CBaseEntity::KeyValue(KeyValueData* pkvd)
@@ -819,6 +825,9 @@ void CBaseEntity::KeyValue(KeyValueData* pkvd)
 		pkvd->fHandled = true;
 	} else if (FStrEq(pkvd->szKeyName, "displayname")) {
 		m_displayName = ALLOC_STRING( pkvd->szValue );
+		pkvd->fHandled = true;
+	} else if (FStrEq(pkvd->szKeyName, "parent") || FStrEq(pkvd->szKeyName, "movewith")) {
+		m_ParentName = ALLOC_STRING(pkvd->szValue);
 		pkvd->fHandled = true;
 	} else {
 		pkvd->fHandled = false;
@@ -2040,6 +2049,28 @@ const char* CBaseEntity::DisplayName()
 	return DefaultDisplayName();
 }
 
+void CBaseEntity::SetMySize(const Vector &vecMin, const Vector &vecMax)
+{
+	Vector vecMins = vecMin;
+	Vector vecMaxs = vecMax;
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate && entTemplate->IsSizeDefined())
+	{
+		vecMins = entTemplate->MinSize();
+		vecMaxs = entTemplate->MaxSize();
+	}
+
+	Vector customMinSize = CustomMinHullSize();
+	Vector customMaxSize = CustomMaxHullSize();
+
+	UTIL_SetSize(pev, customMinSize == g_vecZero ? vecMins : customMinSize, customMaxSize == g_vecZero ? vecMaxs : customMaxSize);
+}
+
+void CBaseEntity::SetMySize()
+{
+	SetMySize(DefaultMinHullSize(), DefaultMaxHullSize());
+}
+
 int CBaseEntity::IRelationship( CBaseEntity *pTarget )
 {
 	return R_NO;
@@ -2200,6 +2231,25 @@ float CBaseEntity::GetSkillValue(const SkillBasedValue &skillValue)
 	return RandomizeSkillValue(GetSkillValueRange(skillValue));
 }
 
+float CBaseEntity::GetSkillValueSupply(const SkillBasedValue &skillValue)
+{
+	FloatRange range = GetSkillValueRange(skillValue);
+	if (range.min >= range.max)
+		return range.min;
+
+	float result;
+	if (std::round(range.min) == range.min && std::round(range.max) == range.max)
+	{
+		result = static_cast<float>(UTIL_SharedRandomLong(static_cast<unsigned int>(m_lootRandomSeed), static_cast<int>(range.min), static_cast<int>(range.max)));
+	}
+	else
+	{
+		result = UTIL_SharedRandomFloat(static_cast<unsigned int>(m_lootRandomSeed), range.min, range.max);
+	}
+	m_lootRandomSeed = UTIL_LastRandomSeed();
+	return result;
+}
+
 void CBaseEntity::ApplyDamageInfoPatch(DamageInfo& curDamageInfo, const DamageInfoPatch& damageInfo)
 {
 	if (damageInfo.damage)
@@ -2353,6 +2403,11 @@ bool CBaseEntity::SetTraceHullAttackParamsFromTemplate(int eventIndex, TraceHull
 			}
 			params.soundScriptChance = attack->soundScriptChance;
 
+			if (attack->combatVolume)
+			{
+				params.combatVolume = *attack->combatVolume;
+			}
+
 			return true;
 		}
 	}
@@ -2401,6 +2456,31 @@ void CBaseEntity::InsertAISound(int iType, const Vector &vecOrigin, int iVolume,
 void CBaseEntity::InsertAISound(int iType, int iVolume, float flDuration)
 {
 	InsertAISound(iType, pev->origin, iVolume, flDuration);
+}
+
+extern cvar_t npc_extra_combat_sounds;
+
+void CBaseEntity::InsertExtraCombatSound(optional<int> assignedVolume, int defaultVolume)
+{
+	int volume = 0;
+	if (assignedVolume)
+	{
+		volume = *assignedVolume;
+	}
+	else
+	{
+		if (npc_extra_combat_sounds.value)
+			volume = defaultVolume;
+	}
+	if (volume > 0)
+	{
+		InsertAISound(bits_SOUND_COMBAT, Center(), volume, 0.3f);
+	}
+}
+
+void CBaseEntity::InsertExtraCombatSound()
+{
+	InsertExtraCombatSound(optional<int>());
 }
 
 void CBaseEntity::MarkAsNonBlockerForPlayer()
@@ -2501,6 +2581,17 @@ void CBaseEntity::DropLoot(bool gibbed)
 			}
 		}
 	}
+}
+
+bool CBaseEntity::CustomEquipmentDropIsEmpty()
+{
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (entTemplate)
+	{
+		auto& equipmentDrop = entTemplate->GetEquipmentDrop();
+		return equipmentDrop.has_value() && equipmentDrop->empty();
+	}
+	return false;
 }
 
 bool CBaseEntity::DropEquipment(const Vector& gunPos, const Vector& angles, bool extraVelocity)
@@ -3054,6 +3145,77 @@ void CBaseEntity::CheckDetonationOnTouch(bool& shouldDetonate, CBaseEntity* pOth
 			break;
 		}
 	}
+}
+
+void CBaseEntity::SetParent(string_t newParent)
+{
+	if (FStringNull(newParent)) return;
+
+	CBaseEntity* pParent = UTIL_FindEntityByTargetname(NULL, STRING(newParent));
+
+	if (pParent == 0)
+	{
+		if (!FStringNull(pev->targetname))
+			ALERT(at_warning, "Not found parent for %s with name %s\n", STRING(pev->classname), STRING(pev->targetname));
+		else
+			ALERT(at_warning, "Not found parent for %s\n", STRING(pev->classname));
+		return;
+	}
+
+	if (pParent == this)
+	{
+		if (pev->targetname)
+			ALERT(at_error, "%s with name %s is parent to itself\n", STRING(pev->classname), STRING(pev->targetname));
+		else
+			ALERT(at_error, "%s is parent to itself\n", STRING(pev->classname));
+		return;
+	}
+
+	m_ParentHandle = pParent;
+
+	//calculate offeset between child and parent coordinates
+	pParentOrigin = pParent->pev->origin;
+	ChildOffsetOrigin = pev->origin - pParentOrigin;
+
+	//calculate offset between child and parent angles
+	pParentAngles = pParent->pev->angles;
+	ChildOffsetAngles = pev->angles - pParentAngles;
+	ChildOldAngles = pev->angles;
+}
+
+void CBaseEntity::ProcessChild()
+{
+	CBaseEntity* pParent = m_ParentHandle;
+
+	if (!pParent)
+		return;
+
+	pParentOrigin = pParent->pev->origin;
+	pParentAngles = pParent->pev->angles;
+
+	Vector forward, right, up;
+	UTIL_MakeVectorsPrivate(pParentAngles, forward, right, up);
+
+	if (pParent->pev->flags & FL_MONSTER)
+		pev->origin = pParentOrigin + (forward * ChildOffsetOrigin.x) + (right * ChildOffsetOrigin.y) + (up * ChildOffsetOrigin.z);
+	else
+		pev->origin = pParentOrigin + (forward * ChildOffsetOrigin.x) + (-right * ChildOffsetOrigin.y) + (up * ChildOffsetOrigin.z);
+
+	float movetime = gpGlobals->frametime;
+	const float thinktime = pParent->pev->nextthink;
+	if (thinktime < pParent->pev->ltime + movetime)
+		movetime = Q_max(thinktime - pParent->pev->ltime, 0.0f);
+
+	pev->origin += pParent->pev->velocity * movetime;
+	//ALERT(at_console, "%s: %g, %g, %g\n", STRING(pev->classname), pev->origin.x, pev->origin.y, pev->origin.z);
+
+	UTIL_SetOrigin(pev, pev->origin);
+	if (ChildOldAngles != pev->angles)
+	{
+		ChildOffsetAngles = pev->angles - pParentAngles;
+	}
+	pev->angles = (pParentAngles + ChildOffsetAngles);
+	ChildOldAngles = pev->angles;
 }
 
 bool FilterEntity(CBaseEntity* pEntity, const EntityFilter& filter, CBaseEntity* pInitiator)

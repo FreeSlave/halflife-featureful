@@ -193,7 +193,7 @@ bool ReadJsonDocumentWithSchema(Document &document, const char *pMemFile, int fi
 				dependentPropertyName = it->name.GetString();
 			}
 
-			safe_snprintf(buf, sizeof(buf), "%s: dependencies constraint is unmet (incompatible properties are given) in \"%s\": '%s'\n", fileName, docPathBuffer.GetString(), dependentPropertyName);
+			safe_snprintf(buf, sizeof(buf), "%s: dependencies constraint is unmet (incompatible properties are given or dependent properties are not provided) in \"%s\": '%s'\n", fileName, docPathBuffer.GetString(), dependentPropertyName);
 		}
 		else
 		{

@@ -33,6 +33,8 @@ bookToC: false
 * **Headcrab.Leap** - jump sound.
 * **Headcrab.Attack** - attack sound on jump.
 * **Headcrab.Bite** - hit something.
+* **Headcrab.Use** - start following the ally player. Derived from **Headcrab.Idle**
+* **Headcrab.UnUse** - stop following the ally player. Derived from **Headcrab.Alert**
 
 ### Animation events
 
@@ -97,7 +99,7 @@ bookToC: false
 {{% /tab %}}
 
 {{% tab "Poisonous headcrab" %}}
-Mimick the HL2 headcrab by providing the custom model and adding the poison damage type to the headcrab's attack.
+Mimic the HL2 headcrab by providing the custom model and adding the poison damage type to the headcrab's attack.
 ```json
 {
     "headcrab_black": {

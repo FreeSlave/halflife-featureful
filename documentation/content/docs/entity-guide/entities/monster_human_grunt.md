@@ -11,6 +11,9 @@ bookToC: false
 
 * When human grunt checks for friendly fire he takes into account all allies, not only those who are in the same squad as him.
 * The model no longer requires the `ACT_RUN_HURT` and `ACT_WALK_HURT` activities to be present. If these are missing the regular `ACT_RUN` and `ACT_WALK` are used when grunt is hurt.
+* If `kick_grenade` and `throwback_grenade` sequences are present in the model, the human grunt is considered of being able to kick/throw back the hand grenades, like in PS2 version of Half-Life.
+    - The `kick_grenade` is expected to have an event of id `12`.
+    - The `throwback_grenade` is expected to have events `13` and `7` (in this order).
 
 ### New parameters
 
@@ -48,6 +51,18 @@ bookToC: false
 * **HGrunt.UnUse** - stop following the ally player. By default it uses the following sentences: `["!HG_ANSWER5", "!HG_QUEST4"]`.
 * **HGrunt.FriendlyFireComplaint** - hit by ally player. Empty by default.
 
+### Special activities
+
+* `ACT_LAND` - land on ground after rappelling.
+* `ACT_FLY` - fire a weapon while rappelling.
+* `ACT_CROUCH` - crouch before primary range attack.
+* `ACT_SIGNAL1` - signal advancing when in squad and found an enemy.
+* `ACT_SIGNAL2` - signal before attacking a new enemy.
+* `ACT_COWER` - "cower" in place when wanted to hind a cover spot, but couldn't.
+* `ACT_IDLE_ANGRY` - idle before primary range attack.
+* `ACT_GLIDE` - idle while rappelling (on the rope or from osprey).
+* `ACT_SPECIAL_ATTACK1` - drop grenade in place before going to cover.
+
 ### Attacks
 
 * *Melee Attack 1* - melee (kick).
@@ -66,6 +81,8 @@ bookToC: false
 * `9` - drop a timed grenade.
 * `10` - talk about found enemy that previously has eluded the squad.
 * `11` - drop a weapon (on death).
+* `12` - kick back grenade (PS2).
+* `13` - "hide" the found grenade in order to rethrow it later (PS2).
 
 ### Entity template examples
 
@@ -144,6 +161,40 @@ The [check melee]({{< ref "entity-templates/#check_melee_attack1" >}}) rules and
                 }
             }
         }
+    }
+}
+```
+{{% /tab %}}
+
+{{% tab "Equipment Drop rules" %}}
+Default [equipment drop]({{< ref "entity-templates/#equipment_drop" >}}) rules plus the rule for hand grenade dropping.
+
+```json
+{
+    "monster_human_grunt": {
+        "equipment_drop": [
+            {
+                "weapons": 1,
+                "classname": "weapon_9mmAR"
+            },
+            {
+                "weapons": 8,
+                "classname": "weapon_shotgun"
+            },
+            {
+                "weapons": 4,
+                "classname": "ammo_ARgrenades",
+                "at_position": "body"
+            },
+            {
+                "weapons": 2,
+                "classname": "weapon_handgrenade",
+                "ent_template": {
+                    "supply": 1
+                },
+                "at_position": "body"
+            }
+        ]
     }
 }
 ```

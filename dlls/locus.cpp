@@ -471,7 +471,7 @@ bool CCalcPosition::CalcPosition( CBaseEntity *pLocus, Vector* outVector )
 		pAnimatingSubject = pSubject->MyAnimatingPointer();
 		if (!pAnimatingSubject)
 		{
-			ALERT(at_console, "%s \"%s\" can't get attachment points from non-animating entity\n");
+			ALERT(at_console, "%s \"%s\" can't get attachment points from non-animating entity\n", STRING(pev->classname), STRING(pev->targetname));
 			return false;
 		}
 	}
@@ -726,8 +726,8 @@ bool CCalcRatio::CalcRatio( CBaseEntity *pLocus, float* outResult )
 	case CALCRATIO_TRANSFORM_COSINE: fBasis = std::cos(fBasis * (M_PI_F / 180.0f)); break;
 	case CALCRATIO_TRANSFORM_SINE: fBasis = std::sin(fBasis * (M_PI_F / 180.0f)); break;
 	case CALCRATIO_TRANSFORM_TANGENT: fBasis = std::tan(fBasis * (M_PI_F / 180.0f)); break;
-	case CALCRATIO_TRANSFORM_ACOSINE: fBasis = std::acos(fBasis) * (180.0f / M_PI_F); break;
-	case CALCRATIO_TRANSFORM_ASINE: fBasis = std::asin(fBasis) * (180.0f / M_PI_F); break;
+	case CALCRATIO_TRANSFORM_ACOSINE: fBasis = std::acos(SafeArcAg(fBasis)) * (180.0f / M_PI_F); break;
+	case CALCRATIO_TRANSFORM_ASINE: fBasis = std::asin(SafeArcAg(fBasis)) * (180.0f / M_PI_F); break;
 	case CALCRATIO_TRANSFORM_ATANGENT: fBasis = std::atan(fBasis) * (180.0f / M_PI_F); break;
 	}
 
@@ -972,7 +972,7 @@ bool CCalcSubVelocity::CalcVelocity( CBaseEntity *pLocus, Vector* outResult )
 		pAnimatingSubject = pLocus->MyAnimatingPointer();
 		if (!pAnimatingSubject)
 		{
-			ALERT(at_console, "%s \"%s\" can't get attachment points from non-animating entity\n");
+			ALERT(at_console, "%s \"%s\" can't get attachment points from non-animating entity\n", STRING(pev->classname), STRING(pev->targetname));
 			return false;
 		}
 	}

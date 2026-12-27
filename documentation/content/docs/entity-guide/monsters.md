@@ -14,8 +14,7 @@ For the list of monsters refer to [entities page]({{< ref "entity-guide#monster-
 
 ## Common behavior changes
 
-* After battle, in alert state, monsters try to freeroam and investigate danger sounds if `npc_active_after_combat` is set.
-* Monsters forget their enemies if they didn't see an enemy for some period of time and `npc_forget_enemy_time` is set.
+* Some monster behavior traits can be configured via the [npc cvars]({{< ref "cvars/#npc" >}}) - set them in the **features/featureful_exec.cfg**.
 * When look for cover from danger, monsters will try to just run away if could not find a cover.
 * When monster's path to the scripted sequence is blocked by an ally monster, the first monster will ask the second one to move away.
 
@@ -72,7 +71,7 @@ In base Half-Life save-load or level transition made monsters reset their AI sch
 
 ## Following monsters features
 
-Following monsters are monsters who can follow the player upon being 'used' (and stop following upon the next use). Most land monsters (except headcrabs, shockroaches and snarks) automatically become following monsters if they're set to be player's allies.
+Following monsters are monsters who can follow the player upon being 'used' (and stop following upon the next use). Most land monsters (except snarks and penguins) automatically become following monsters if they're set to be player's allies.
 
 * New parameter `Follow fail policy` that configures what the following monster should do if can't build a path to the player, with the following options:
     - `Default for monster` - behavior depends on the monster. Most monsters will just stop for a few seconds. Scientists will refuse continuing following altogether.

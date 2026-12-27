@@ -26,6 +26,6 @@ bookToC: false
 
 * **Snark.Die** - death sound.
 * **Snark.Gibbed** - gibbing sound.
-* **Snark.Squeak** - squeek before blowing up.
+* **Snark.Squeak** - squeak before blowing up.
 * **Snark.Deploy** - bite sound. The pitch gets higher as snark gets closer to the detonation time.
 * **Snark.Bounce** - bouncing off the ground. The pitch gets higher as snark gets closer to the detonation time.

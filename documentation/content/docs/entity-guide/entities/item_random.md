@@ -8,7 +8,7 @@ entityCategory: pickup
 
 Spawns a random item from the list and removes itself. If entity has a targetname, it needs to be triggered in order to spawn a random item.
 
-Configuring probablities for each `item_random` is a tedious work, so it's better to use [info_item_random]({{< ref info_item_random >}}) in combination with [item_random_proxy]({{< ref item_random_proxy >}}) to avoid repeating yourself.
+Configuring probabilities for each `item_random` is a tedious work, so it's better to use [info_item_random]({{< ref info_item_random >}}) in combination with [item_random_proxy]({{< ref item_random_proxy >}}) to avoid repeating yourself.
 
 ### Parameters
 

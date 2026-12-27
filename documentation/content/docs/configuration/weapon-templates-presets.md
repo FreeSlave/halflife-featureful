@@ -61,7 +61,7 @@ As a mod developer you need to take into account that CS handles weapons differe
 * Most CS weapons use different [spread]({{< ref "weapon-templates#spread" >}}) and [kickback]({{< ref "weapon-templates#kickback" >}}) rules.
     - The fire spread gets wider with each fire, making the player to use short burst fire to keep the shots accurate (unlike HL where the spread is randomized in a constant range independent of previous shots).
     - Kickback (recoil) is server-side, i.e. it actually affects the direction of the next shot (unlike HL where the recoil is client-side and purely visual).
-    - The kickback (recoil) inscreases with each fire making the player control their pointing devices to compensate for the recoil.
+    - The kickback (recoil) increases with each shot, forcing the player to compensate for it by adjusting their aim.
     - Both spread and kickback depend on whether the player is in on the ground, moving or ducking. Usually the weapons shoot more accurate when player is ducking and less accurate when player is moving or not on the ground (e.g. in jump or on the ladder).
 * Weapons have [range modifier]({{< ref "weapon-templates#range_modifier" >}}) that decreases the damage on longer distances. In HL the bullet damage is constant independent of the distance.
 * Most CS weapons can shoot underwater, except for FAMAS, Galil and shotguns. While this does little impact in CS as it usually doesn't feature maps with water deep enough for players to swim, this is something to remember when you're making a mod.
@@ -299,7 +299,7 @@ Required sounds:
 ```
 
 {{% hint info %}}
-TMP has a silencer attached so it's configuired to make less noise for AI.
+TMP has a silencer attached so it's configured to make less noise for AI.
 {{% /hint %}}
 
 {{% hint warning %}}
@@ -776,7 +776,7 @@ Required sounds:
 
 ## Condition Zero Deleted Scenes
 
-The templates for Condition Zero Deleted Scenes weapons are stored in the **templates/weapons/czds/** directory. Not all weapons are implemented yet. Condition Zero Deleted Scenes includes all the weapons from Counter Strike - for them refer to [Counter Strike](#counter-strike) templates presetes.
+The templates for Condition Zero Deleted Scenes weapons are stored in the **templates/weapons/czds/** directory. Not all weapons are implemented yet. Condition Zero Deleted Scenes includes all the weapons from Counter Strike - for them refer to [Counter Strike](#counter-strike) templates presets.
 
 {{% details_header title="Camera" %}}
 ```json

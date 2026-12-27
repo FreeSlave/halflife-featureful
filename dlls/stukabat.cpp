@@ -151,7 +151,7 @@ public:
 	void Move( float interval = 0.1f ) override;
 	void MoveExecute( CBaseEntity *target, const Vector &direction, float interval ) override;
 	bool ShouldAdvanceRoute( float waypointDistance ) override;
-	int CheckLocalMove( const Vector &start, const Vector &end, CBaseEntity *pTarget, float *pflDist ) override;
+	int CheckLocalMove( const Vector &start, const Vector &end, CBaseEntity *pTarget, float *pflDist, int flags = 0 ) override;
 	void StartTask(Task_t *pTask ) override;
 	void RunTask( Task_t *pTask ) override;
 	Schedule_t *GetSchedule() override;
@@ -317,7 +317,6 @@ Schedule_t slStukaRestPerch[] =
 {
 	{
 		tlStukaRestPerch,
-		ARRAYSIZE( tlStukaRestPerch ),
 		bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE | bits_COND_NEW_ENEMY,
 		0,
 		"StukaRestPerch"
@@ -338,7 +337,6 @@ Schedule_t slStukaFreeroam[] =
 {
 	{
 		tlStukaFreeroam,
-		ARRAYSIZE( tlStukaFreeroam ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SCHEDULE_SUGGESTED |
 		bits_COND_LIGHT_DAMAGE |
@@ -361,7 +359,6 @@ Schedule_t slStukaDie[] =
 {
 	{
 		tlStukaDie,
-		ARRAYSIZE( tlStukaDie ),
 		0,
 		0,
 		"StukaDeath"
@@ -378,7 +375,6 @@ Schedule_t slStukaGroundTakeOff[] =
 {
 	{
 		tlStukaGroundTakeOff,
-		ARRAYSIZE( tlStukaGroundTakeOff ),
 		0,
 		0,
 		"StukaGroundTakeOff"
@@ -396,7 +392,6 @@ Schedule_t slStukaGroundTakeOffAndFly[] =
 {
 	{
 		tlStukaGroundTakeOffAndFly,
-		ARRAYSIZE( tlStukaGroundTakeOffAndFly ),
 		0,
 		0,
 		"StukaGroundTakeOffAndFly"
@@ -421,7 +416,6 @@ Schedule_t slStukaVictoryDance[] =
 {
 	{
 		tlStukaVictoryDance,
-		ARRAYSIZE( tlStukaVictoryDance ),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_NEW_ENEMY |
@@ -708,6 +702,9 @@ void CStukabat::MonsterThink()
 	if ( HasMemory( bits_MEMORY_KILLED ) )
 		return;
 
+	if (m_IdealMonsterState == MONSTERSTATE_PRONE)
+		return;
+
 	Vector direction = ( NextLocationInRoute() - pev->origin ).Normalize();
 
 	if ( m_flightSpeed <= 0 )
@@ -750,10 +747,10 @@ bool CStukabat::ShouldAdvanceRoute( float waypointDistance )
 	return FBitSet( pev->flags, FL_ONGROUND ) ? delta.Length2D() <= 8 : delta.Length() <= 8;
 }
 
-int CStukabat::CheckLocalMove( const Vector &start, const Vector &end, CBaseEntity *pTarget, float *pflDist )
+int CStukabat::CheckLocalMove( const Vector &start, const Vector &end, CBaseEntity *pTarget, float *pflDist, int flags )
 {
 	if ( pev->movetype == MOVETYPE_STEP )
-		return CBaseMonster::CheckLocalMove( start, end, pTarget, pflDist );
+		return CBaseMonster::CheckLocalMove( start, end, pTarget, pflDist, flags );
 
 	TraceResult tr;
 	TRACE_MONSTER_HULL( edict(), start, end, dont_ignore_monsters, edict(), &tr );
@@ -1084,6 +1081,8 @@ Schedule_t *CStukabat::GetSchedule()
 			}
 			return GetScheduleOfType( SCHED_IDLE_STAND );
 		}
+		break;
+	default:
 		break;
 	}
 

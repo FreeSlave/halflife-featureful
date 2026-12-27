@@ -413,7 +413,6 @@ int CHudAmmo::VidInit()
 
 	// If we've already loaded weapons, let's get new sprites
 	gWR.LoadAllWeaponSprites();
-	gFR.LoadSprites();
 
 	const int res = GetSpriteRes( ScreenWidth, ScreenHeight );
 	int factor;
@@ -655,18 +654,19 @@ int CHudAmmo::MsgFunc_HideWeapon( const char *pszName, int iSize, void *pbuf )
 int CHudAmmo::MsgFunc_AddFollower(const char *pszName, int iSize, void *pbuf)
 {
 	BEGIN_READ( pbuf, iSize );
-	int type = READ_BYTE();
-	int entIndex = READ_LONG();
+	std::string className = READ_STRING();
+	const char* entTemplateName = READ_STRING();
+	int entIndex = READ_SHORT();
 	int health = READ_SHORT();
 	int maxHealth = READ_SHORT();
-	gFR.AddFollower(type, entIndex, health, maxHealth);
+	gFR.AddFollower(className.c_str(), entTemplateName, entIndex, health, maxHealth);
 	return 1;
 }
 
 int CHudAmmo::MsgFunc_UpdFollower(const char *pszName, int iSize, void *pbuf)
 {
 	BEGIN_READ( pbuf, iSize );
-	int entIndex = READ_LONG();
+	int entIndex = READ_SHORT();
 	int health = READ_SHORT();
 	gFR.UpdateFollower(entIndex, health);
 	return 1;
@@ -675,7 +675,7 @@ int CHudAmmo::MsgFunc_UpdFollower(const char *pszName, int iSize, void *pbuf)
 int CHudAmmo::MsgFunc_DelFollower(const char *pszName, int iSize, void *pbuf)
 {
 	BEGIN_READ( pbuf, iSize );
-	int entIndex = READ_LONG();
+	int entIndex = READ_SHORT();
 	gFR.RemoveFollower(entIndex);
 	return 1;
 }
@@ -822,7 +822,7 @@ int CHudAmmo::MsgFunc_WeaponList( const char *pszName, int iSize, void *pbuf )
 
 	if( Weapon.iId < 0 || Weapon.iId >= MAX_WEAPONS )
 		return 0;
-	if( Weapon.iSlot < 0 || Weapon.iSlot >= WEAPON_SLOTS_HARDLIMIT + 1 )
+	if( Weapon.iSlot < 0 || Weapon.iSlot >= WEAPON_SLOTS_HARDLIMIT )
 		return 0;
 	if( Weapon.iSlotPos < 0 || Weapon.iSlotPos >= MAX_WEAPON_POSITIONS + 1 )
 		return 0;
@@ -1526,19 +1526,40 @@ client_sprite_t *GetSpriteList( client_sprite_t *pList, const char *psz, int iRe
 	return NULL;
 }
 
-void FollowerResource::LoadSprites()
+void FollowerResource::AddFollower(const char* className, const char* entTemplateName, int entIndex, int health, int maxHealth)
 {
-	grunt_full = gHUD.GetSpriteIndex( "grunt_full" );
-	grunt_empty = gHUD.GetSpriteIndex( "grunt_empty" );
-	medic_full = gHUD.GetSpriteIndex( "medic_full" );
-	medic_empty = gHUD.GetSpriteIndex( "medic_empty" );
-	torch_full = gHUD.GetSpriteIndex( "torch_full" );
-	torch_empty = gHUD.GetSpriteIndex( "torch_empty" );
-}
+	if (!*className)
+		return;
 
-void FollowerResource::AddFollower(int type, int entIndex, int health, int maxHealth)
-{
-	if (!type)
+	const FollowerHudSpec* spec = nullptr;
+	if (*entTemplateName)
+		spec = gHUD.m_followersSpec.GetFollowerSpec(entTemplateName);
+	if (!spec)
+		spec = gHUD.m_followersSpec.GetFollowerSpec(className);
+
+	const FollowerHudSpec* defaultSpec = gHUD.m_followersSpec.GetDefaultFollowerSpec();
+
+	int spriteFull = -1;
+	int spriteEmpty = -1;
+	int color = 0;
+
+	if (spec && !spec->spriteFull.empty() && !spec->spriteEmpty.empty())
+	{
+		spriteFull = gHUD.GetSpriteIndex(spec->spriteFull.c_str());
+		spriteEmpty = gHUD.GetSpriteIndex(spec->spriteEmpty.c_str());
+	}
+	else if (!defaultSpec->spriteFull.empty() && !defaultSpec->spriteEmpty.empty())
+	{
+		spriteFull = gHUD.GetSpriteIndex(defaultSpec->spriteFull.c_str());
+		spriteEmpty = gHUD.GetSpriteIndex(defaultSpec->spriteEmpty.c_str());
+	}
+
+	if (spec && spec->packedColor)
+		color = *spec->packedColor;
+	else if (defaultSpec->packedColor)
+		color = *defaultSpec->packedColor;
+
+	if (spriteFull == -1 || spriteEmpty == -1)
 		return;
 
 	int i;
@@ -1561,10 +1582,16 @@ void FollowerResource::AddFollower(int type, int entIndex, int health, int maxHe
 	}
 	if (i < MAX_FOLLOWERS)
 	{
-		followers[i].type = type;
-		followers[i].entIndex = entIndex;
-		followers[i].health = health;
-		followers[i].maxHealth = maxHealth;
+		Follower follower;
+
+		follower.entIndex = entIndex;
+		follower.health = health;
+		follower.maxHealth = maxHealth;
+		follower.color = color;
+		follower.spriteFull = spriteFull;
+		follower.spriteEmpty = spriteEmpty;
+
+		followers[i] = follower;
 	}
 }
 
@@ -1589,7 +1616,7 @@ void FollowerResource::RemoveFollower(int entIndex)
 		// Clear all followers
 		for (i=0; i<MAX_FOLLOWERS; ++i)
 		{
-			followers[i].entIndex = 0;
+			followers[i] = Follower{};
 		}
 	}
 	else
@@ -1598,7 +1625,7 @@ void FollowerResource::RemoveFollower(int entIndex)
 		{
 			if (followers[i].entIndex == entIndex)
 			{
-				followers[i].entIndex = 0;
+				followers[i] = Follower{};
 				break;
 			}
 		}
@@ -1625,47 +1652,18 @@ void FollowerResource::DrawFollowers( float flTime )
 	{
 		if (followers[i].entIndex && followers[i].maxHealth)
 		{
-			int sprite_full, sprite_empty;
-
 			int r, g, b;
-			if (gHUD.m_Nightvision.IsOn())
-				UnpackRGB( r, g, b, 0x00FFFFFF );
-			else
-				UnpackRGB( r, g, b, RGB_GREENISH );
-
-
-			switch (followers[i].type) {
-			case 1:
-				sprite_full = grunt_full;
-				sprite_empty = grunt_empty;
-				break;
-			case 2:
-				sprite_full = medic_full;
-				sprite_empty = medic_empty;
-				break;
-			case 3:
-				sprite_full = torch_full;
-				sprite_empty = torch_empty;
-				break;
-			case 4:
-				sprite_full = grunt_full;
-				sprite_empty = grunt_empty;
-				r = 240;
-				g = 240;
-				b = 240;
-				break;
-			case 5:
-				sprite_full = grunt_full;
-				sprite_empty = grunt_empty;
-				r = 95;
-				g = 95;
-				b = 255;
-				break;
-			default:
-				sprite_full = grunt_full;
-				sprite_empty = grunt_empty;
-				break;
+			if (followers[i].color == 0)
+			{
+				UnpackRGB(r, g, b, gHUD.HUDColor());
 			}
+			else
+			{
+				UnpackRGB(r, g, b, followers[i].color);
+			}
+
+			int sprite_full = followers[i].spriteFull;
+			int sprite_empty = followers[i].spriteEmpty;
 
 			if (sprite_empty < 0 || sprite_full < 0)
 				continue;
@@ -1686,7 +1684,7 @@ void FollowerResource::DrawFollowers( float flTime )
 				followers[i].removeTime = flTime + REMOVE_FOLLOWER_TIME;
 
 			float healthFraction = (float)followers[i].health/(float)followers[i].maxHealth;
-			if (healthFraction < 0.4)
+			if (healthFraction < 0.4f)
 			{
 				r = 255;
 				g = 0;

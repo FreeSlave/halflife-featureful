@@ -85,6 +85,18 @@ const char objectHintCatalogSchema[] = R"(
 			"additionalProperties": {
 				"type": "string"
 			}
+		},
+		"category_mapping": {
+			"type": "object",
+			"properties": {
+				"ammo": {
+					"type": "string"
+				},
+				"weapon": {
+					"type": "string"
+				}
+			},
+			"additionalProperties": false
 		}
 	},
 	"additionalProperties": false
@@ -115,6 +127,16 @@ const ObjectHintSpec* ObjectHintCatalog::GetSpecByPickupName(const char* name)
 	_temp = name;
 	auto it = _pickupMapping.find(_temp);
 	return it != _pickupMapping.end() ? GetSpec(it->second) : nullptr;
+}
+
+const ObjectHintSpec* ObjectHintCatalog::GetSpecForAmmoEntity()
+{
+	return _ammo.empty() ? nullptr : GetSpec(_ammo);
+}
+
+const ObjectHintSpec* ObjectHintCatalog::GetSpecForWeaponEntity()
+{
+	return _weapon.empty() ? nullptr : GetSpec(_weapon);
 }
 
 float ObjectHintCatalog::GetMaxDistance() const
@@ -283,6 +305,11 @@ bool ObjectHintCatalog::ReadFromDocument(const rapidjson::Document& document, co
 			}
 		}
 	}
+
+	HandleJSONMember(document, "category_mapping", [this](const Value& value) {
+		UpdatePropertyFromJson(_ammo, value, "ammo");
+		UpdatePropertyFromJson(_weapon, value, "weapon");
+	});
 
 	return true;
 }

@@ -302,6 +302,8 @@ public:
 	void Spawn() override;
 	void Precache() override;
 	const char* DefaultModel() override { return "models/spore_ammo.mdl"; }
+	Vector DefaultMinHullSize() override { return Vector( -16, -16, -16 ); }
+	Vector DefaultMaxHullSize() override { return Vector( 16, 16, 16 ); }
 	void EXPORT IdleThink();
 	void EXPORT AmmoTouch( CBaseEntity *pOther );
 	TakeDamageResult TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, const DamageInfo& damageInfo ) override;
@@ -362,7 +364,7 @@ void CSporeAmmo::Spawn()
 {
 	Precache();
 	SetMyModel();
-	UTIL_SetSize(pev, Vector( -16, -16, -16 ), Vector( 16, 16, 16 ));
+	SetMySize();
 	pev->takedamage = DAMAGE_YES;
 	pev->solid			= SOLID_BBOX;
 	pev->movetype		= MOVETYPE_NONE;
@@ -386,6 +388,8 @@ void CSporeAmmo::Spawn()
 	SetTouch (&CSporeAmmo::AmmoTouch);
 
 	pev->nextthink = gpGlobals->time + 4;
+
+	InitLootRandomSeed();
 }
 
 //=========================================================
@@ -475,7 +479,27 @@ void CSporeAmmo::AmmoTouch( CBaseEntity *pOther )
 	if (!pPlayer->CanHaveItem(this))
 		return;
 
-	bool bResult = pOther->GiveAmmo( AMMO_SPORE_GIVE, "spores" ) != -1;
+	bool bResult;
+	auto handled = pPlayer->HandleCustomSupplyFrom(this);
+	if (handled.has_value())
+	{
+		bResult = *handled;
+	}
+	else
+	{
+		int sporeGive = AMMO_SPORE_GIVE;
+		const EntTemplate* entTemplate = GetMyEntTemplate();
+		if (entTemplate)
+		{
+			const SupplyInfo& supply = entTemplate->GetSupplyInfo();
+			if (supply.base.IsDefined())
+			{
+				sporeGive = static_cast<int>(GetSkillValueSupply(supply.base));
+			}
+		}
+		bResult = pOther->GiveAmmo( sporeGive, "spores" ) != -1;
+	}
+
 	if (bResult)
 	{
 		EmitSoundScript(ammoSoundScript);

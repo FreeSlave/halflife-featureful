@@ -179,6 +179,11 @@ void GetSequenceInfo( void *pmodel, entvars_t *pev, float *pflFrameRate, float *
 		*pflGroundSpeed = std::sqrt( pseqdesc->linearmovement[0] * pseqdesc->linearmovement[0] + pseqdesc->linearmovement[1] * pseqdesc->linearmovement[1] + pseqdesc->linearmovement[2] * pseqdesc->linearmovement[2] );
 		*pflGroundSpeed = *pflGroundSpeed * pseqdesc->fps / ( pseqdesc->numframes - 1 );
 	}
+	else if (pseqdesc->numframes == 1 && pseqdesc->activity == ACT_SMALL_FLINCH)
+	{
+		*pflFrameRate = 256.0f * pseqdesc->fps;
+		*pflGroundSpeed = 0.0f;
+	}
 	else
 	{
 		*pflFrameRate = 256.0f;
@@ -189,6 +194,8 @@ void GetSequenceInfo( void *pmodel, entvars_t *pev, float *pflFrameRate, float *
 const char *GetSequenceName( void *pmodel, int iSequence )
 {
 	studiohdr_t *pstudiohdr = (studiohdr_t *)pmodel;
+	if (!pstudiohdr || pstudiohdr->ident != IDSTUDIOHEADER)
+		return nullptr;
 	if (!pstudiohdr || iSequence < 0 || iSequence >= pstudiohdr->numseq)
 	{
 		if (pstudiohdr)
@@ -239,10 +246,14 @@ int GetAnimationEvent(void *pmodel, entvars_t *pev, MonsterEvent_t *pMonsterEven
 
 		if (animevent_floorframe.value)
 		{
-			flStart = std::floor(flStart);
-			const float flooredEnd = std::floor(flEnd);
-			if (flStart != flooredEnd)
-				flEnd = Q_min(flEnd, flooredEnd + 0.001f);
+			const float flooredStart = std::floor(flStart);
+			if (flooredStart == std::round(flStart))
+			{
+				flStart = flooredStart;
+				const float flooredEnd = std::floor(flEnd);
+				if (flStart != flooredEnd)
+					flEnd = Q_min(flEnd, flooredEnd + 0.001f);
+			}
 		}
 	}
 	else

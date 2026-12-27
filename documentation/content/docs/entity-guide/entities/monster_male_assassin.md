@@ -8,6 +8,7 @@ bookToC: false
 ### Changes
 
 * When male assassin checks for friendly fire he takes into account all allies, not only those who are in the same squad as him.
+* With the right set of animations the male assassins can kick/throw back grenades, just like [monster_human_grunt]({{< ref monster_human_grunt >}}) in PS2 version of Half-Life.
 
 ### Parameters
 
@@ -40,6 +41,10 @@ bookToC: false
 * **Massn.UnUse** - stop following the ally player. Empty by default.
 * **Massn.FriendlyFireComplaint** - hit by ally player. Empty by default.
 
+### Special activities
+
+* Same as [monster_human_grunt]({{< ref monster_human_grunt >}})
+
 ### Attacks
 
 Same as [monster_human_grunt]({{< ref "monster_human_grunt/#attacks" >}}).
@@ -51,3 +56,43 @@ Same as [monster_human_grunt]({{< ref "monster_human_grunt/#animation-events" >}
 ### Bugfixes
 
 * Opposing Force male assassin model didn't set proper hitgroups for hitboxes (which prevented taking the increased headshot damage). The sample mod has the hitgroups fixed. If you use custom models, make sure the proper hitgroups are set for hitboxes.
+
+### Entity template examples
+
+{{% tabs %}}
+
+{{% tab "Equipment Drop rules" %}}
+Default [equipment drop]({{< ref "entity-templates/#equipment_drop" >}}) rules plus the rule for hand grenade dropping.
+
+```json
+{
+    "monster_male_assassin": {
+        "equipment_drop": [
+            {
+                "weapons": 1,
+                "classname": "weapon_9mmAR"
+            },
+            {
+                "weapons": 8,
+                "classname": "weapon_sniperrifle"
+            },
+            {
+                "weapons": 4,
+                "classname": "ammo_ARgrenades",
+                "at_position": "body"
+            },
+            {
+                "weapons": 2,
+                "classname": "weapon_handgrenade",
+                "ent_template": {
+                    "supply": 1
+                },
+                "at_position": "body"
+            }
+        ]
+    }
+}
+```
+{{% /tab %}}
+
+{{% /tabs %}}

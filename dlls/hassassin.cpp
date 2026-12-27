@@ -30,8 +30,7 @@
 #include	"game.h"
 #include	"gamerules.h"
 #include	"graphic_debug.h"
-
-#define FEATURE_HASSSASSIN_DROP_AMMO 0
+#include	"studio.h"
 
 //=========================================================
 // monster-specific schedule types
@@ -60,6 +59,7 @@ class CHAssassin : public CFollowingMonster
 public:
 	void Spawn() override;
 	void Precache() override;
+	void CheckModelSequences();
 	const char* DefaultModel() override { return "models/hassassin.mdl"; }
 	float DefaultHealth() override { return GetSkillValue("hassassin_health"); }
 	void SetYawSpeed() override;
@@ -73,7 +73,7 @@ public:
 	Schedule_t *GetScheduleOfType( int Type ) override;
 	bool DefaultInterestedInCoverFromDanger() override { return true; }
 	bool CheckMeleeAttack1( float flDot, float flDist ) override;	// jump
-	// BOOL CheckMeleeAttack2( float flDot, float flDist );
+	bool CheckMeleeAttack2( float flDot, float flDist ) override;
 	bool CheckRangeAttack1( float flDot, float flDist ) override;	// shoot
 	bool CheckRangeAttack2( float flDot, float flDist ) override;	// throw grenade
 	void StartTask( Task_t *pTask ) override;
@@ -85,7 +85,6 @@ public:
 	void IdleSound() override;
 	PainSoundRule DefaultPainSoundRule() override;
 	void PainSound() override;
-	void OnDying(bool gibbed, CBaseEntity* pKiller) override;
 	CUSTOM_SCHEDULES
 
 	int Save( CSave &save ) override;
@@ -138,6 +137,8 @@ public:
 	float m_nextWalkFootstep;
 
 	int m_iShell;
+
+	bool m_hasMeleeAttack2;
 
 	static const NamedSoundScript shotSoundScript;
 	static const NamedSoundScript cloakSoundScript;
@@ -260,33 +261,6 @@ PainSoundRule CHAssassin::DefaultPainSoundRule()
 void CHAssassin::PainSound()
 {
 	EmitSoundScript(painSoundScript);
-}
-
-void CHAssassin::OnDying(bool gibbed, CBaseEntity* pKiller)
-{
-#if FEATURE_HASSSASSIN_DROP_AMMO || FEATURE_MONSTERS_DROP_HANDGRENADES
-	if( g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) )
-	{
-		// drop the gun!
-		Vector vecGunPos;
-		Vector vecGunAngles;
-
-		GetAttachment( 0, vecGunPos, vecGunAngles );
-#if FEATURE_HASSSASSIN_DROP_AMMO
-		DropItem( "ammo_9mmclip", vecGunPos, vecGunAngles );
-#endif
-#if FEATURE_MONSTERS_DROP_HANDGRENADES
-		CBaseEntity* pGrenadeEnt = DropItem( "weapon_handgrenade", BodyTarget( pev->origin ), vecGunAngles );
-		if (pGrenadeEnt)
-		{
-			CBasePlayerWeapon* pGrenadeWeap = pGrenadeEnt->MyWeaponPointer();
-			if (pGrenadeWeap)
-				pGrenadeWeap->m_iDefaultAmmo = 1;
-		}
-#endif
-	}
-#endif
-	CFollowingMonster::OnDying(gibbed, pKiller);
 }
 
 //=========================================================
@@ -487,6 +461,8 @@ void CHAssassin::Spawn()
 
 	ResetTalkWaitTime();
 	FollowingMonsterInit();
+
+	CheckModelSequences();
 }
 
 //=========================================================
@@ -509,7 +485,49 @@ void CHAssassin::Precache()
 	UTIL_PrecacheOther("grenade", GetProjectileOverrides());
 
 	m_iShell = PRECACHE_MODEL( "models/shell.mdl" );// brass shell
-}	
+
+	if (pev->modelindex)
+		CheckModelSequences();
+}
+
+void CHAssassin::CheckModelSequences()
+{
+	const EntTemplate* entTemplate = GetMyEntTemplate();
+	if (!entTemplate)
+		return;
+
+	void *pmodel = GET_MODEL_PTR(ENT(pev));
+	if (!pmodel)
+		return;
+
+	studiohdr_t *pstudiohdr = (studiohdr_t *)pmodel;
+
+	m_hasMeleeAttack2 = false;
+	mstudioseqdesc_t *pseqdesc = (mstudioseqdesc_t *)( (byte *)pstudiohdr + pstudiohdr->seqindex );
+	for (int i = 0; i < pstudiohdr->numseq && !m_hasMeleeAttack2; ++i)
+	{
+		if (pseqdesc[i].activity == ACT_MELEE_ATTACK2)
+		{
+			if (pseqdesc[i].numevents > 0)
+			{
+				mstudioevent_t *pevent = (mstudioevent_t *)( (byte *)pstudiohdr + pseqdesc[i].eventindex );
+				for (int j = 0; j < pseqdesc[i].numevents; ++j)
+				{
+					const EntTemplate::TraceHullAttack* traceHullAttack = entTemplate->GetTraceHullAttackForEvent(pevent[j].event);
+					if (traceHullAttack)
+					{
+						m_hasMeleeAttack2 = true;
+						break;
+					}
+				}
+			}
+			else
+			{
+				break;
+			}
+		}
+	}
+}
 
 //=========================================================
 // AI Schedules Specific to this monster
@@ -522,7 +540,7 @@ Task_t tlAssassinFail[] =
 {
 	{ TASK_STOP_MOVING, 0 },
 	{ TASK_SET_ACTIVITY, (float)ACT_IDLE },
-	{ TASK_WAIT_FACE_ENEMY, (float)2 },
+	{ TASK_WAIT_FAIL_FACE_ENEMY, 0.0f },
 	// { TASK_WAIT_PVS, (float)0 },
 	{ TASK_SET_SCHEDULE, (float)SCHED_CHASE_ENEMY },
 };
@@ -531,13 +549,14 @@ Schedule_t slAssassinFail[] =
 {
 	{
 		tlAssassinFail,
-		ARRAYSIZE( tlAssassinFail ),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_PROVOKED |
 		bits_COND_CAN_RANGE_ATTACK1 |
 		bits_COND_CAN_RANGE_ATTACK2 |
 		bits_COND_CAN_MELEE_ATTACK1 |
+		bits_COND_CAN_MELEE_ATTACK2 |
+		bits_COND_NEW_ENEMY |
 		bits_COND_HEAR_SOUND,
 		bits_SOUND_DANGER |
 		bits_SOUND_PLAYER_IF_NOT_ALLY,
@@ -560,7 +579,6 @@ Schedule_t slAssassinExposed[] =
 {
 	{
 		tlAssassinExposed,
-		ARRAYSIZE( tlAssassinExposed ),
 		bits_COND_CAN_MELEE_ATTACK1,
 		0,
 		"AssassinExposed",
@@ -587,7 +605,6 @@ Schedule_t slAssassinTakeCoverFromEnemy[] =
 {
 	{
 		tlAssassinTakeCoverFromEnemy,
-		ARRAYSIZE( tlAssassinTakeCoverFromEnemy ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CAN_MELEE_ATTACK1 |
 		bits_COND_HEAR_SOUND,
@@ -618,7 +635,6 @@ Schedule_t slAssassinTakeCoverFromEnemy2[] =
 {
 	{
 		tlAssassinTakeCoverFromEnemy2,
-		ARRAYSIZE( tlAssassinTakeCoverFromEnemy2 ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_CAN_MELEE_ATTACK2 |
 		bits_COND_HEAR_SOUND,
@@ -645,7 +661,6 @@ Schedule_t slAssassinTakeCoverFromBestSound[] =
 {
 	{
 		tlAssassinTakeCoverFromBestSound,
-		ARRAYSIZE( tlAssassinTakeCoverFromBestSound ),
 		bits_COND_NEW_ENEMY,
 		0,
 		"AssassinTakeCoverFromBestSound"
@@ -667,7 +682,6 @@ Schedule_t slAssassinHide[] =
 {
 	{
 		tlAssassinHide,
-		ARRAYSIZE( tlAssassinHide ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_SEE_ENEMY |
 		bits_COND_SEE_FEAR |
@@ -695,7 +709,6 @@ Schedule_t slAssassinHunt[] =
 {
 	{
 		tlAssassinHunt,
-		ARRAYSIZE( tlAssassinHunt ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		// bits_COND_SEE_ENEMY |
@@ -720,7 +733,6 @@ Schedule_t slAssassinJump[] =
 {
 	{
 		tlAssassinJump,
-		ARRAYSIZE( tlAssassinJump ),
 		0, 
 		0, 
 		"AssassinJump"
@@ -741,7 +753,6 @@ Schedule_t slAssassinJumpAttack[] =
 {
 	{
 		tlAssassinJumpAttack,
-		ARRAYSIZE( tlAssassinJumpAttack ),
 		0, 
 		0,
 		"AssassinJumpAttack"
@@ -770,7 +781,6 @@ Schedule_t slAssassinJumpLand[] =
 {
 	{
 		tlAssassinJumpLand,
-		ARRAYSIZE( tlAssassinJumpLand ),
 		0,
 		0,
 		"AssassinJumpLand"
@@ -814,6 +824,15 @@ bool CHAssassin::CheckMeleeAttack1( float flDot, float flDist )
 		m_vecJumpVelocity = ( vecDest - pev->origin ) * JumpSpeedFactor();
 
 		return true;
+	}
+	return false;
+}
+
+bool CHAssassin::CheckMeleeAttack2( float flDot, float flDist )
+{
+	if (m_hasMeleeAttack2)
+	{
+		return CFollowingMonster::CheckMeleeAttack2(flDot, flDist);
 	}
 	return false;
 }
@@ -1024,6 +1043,11 @@ Schedule_t *CHAssassin::GetSchedule()
 			Schedule_t* regenSchedule = GetRegenerationSchedule();
 			if (regenSchedule)
 				return regenSchedule;
+
+			if (m_hasMeleeAttack2 && HasConditions( bits_COND_CAN_MELEE_ATTACK2 ))
+			{
+				return GetScheduleOfType( SCHED_MELEE_ATTACK2 );
+			}
 
 			// jump player!
 			if( HasConditions( bits_COND_CAN_MELEE_ATTACK1 ) )

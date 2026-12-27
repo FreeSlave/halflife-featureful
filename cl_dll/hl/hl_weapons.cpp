@@ -73,11 +73,10 @@ void AlertMessage( ALERT_TYPE atype, const char *szFmt, ... )
 	static char string[1024];
 
 	va_start( argptr, szFmt );
-	vsprintf( string, szFmt, argptr );
+	vsnprintf( string, sizeof(string), szFmt, argptr );
 	va_end( argptr );
 
-	gEngfuncs.Con_Printf( "cl:  " );
-	gEngfuncs.Con_Printf( string );
+	gEngfuncs.Con_Printf( "cl:  %s", string );
 }
 
 //Returns if it's multiplayer.
@@ -156,6 +155,10 @@ int __MsgFunc_WeaponTool(const char* pszName, int iSize, void* pbuf)
 	BEGIN_READ( pbuf, iSize );
 	int id = READ_BYTE();
 	int toolIndex = READ_BYTE();
+
+	if (toolIndex >= MAX_TOOL_WEAPONS)
+		return 1;
+
 	AccessWeaponInfo(id).params.toolIndex = toolIndex;
 	InitToolWeaponSprite(id);
 	return 1;
@@ -656,6 +659,11 @@ Run Weapon firing code on client
 */
 void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cmd, double time, unsigned int random_seed )
 {
+	auto isValidAmmoType = [](int ammoType)
+	{
+		return ammoType >= 0 && ammoType < MAX_AMMO_TYPES;
+	};
+
 	int i;
 	int buttonsChanged;
 	CBasePlayerWeapon *pCurrent;
@@ -716,8 +724,11 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		pCurrent->m_iSecondaryAmmoType = (int)from->client.vuser3[2];
 		pCurrent->m_iPrimaryAmmoType = (int)from->client.vuser4[0];
-		player.m_rgAmmo[pCurrent->m_iPrimaryAmmoType] = (int)from->client.vuser4[1];
-		player.m_rgAmmo[pCurrent->m_iSecondaryAmmoType] = (int)from->client.vuser4[2];
+
+		if (isValidAmmoType(pCurrent->m_iPrimaryAmmoType))
+			player.m_rgAmmo[pCurrent->m_iPrimaryAmmoType] = (int)from->client.vuser4[1];
+		if (isValidAmmoType(pCurrent->m_iSecondaryAmmoType))
+			player.m_rgAmmo[pCurrent->m_iSecondaryAmmoType] = (int)from->client.vuser4[2];
 
 		pCurrent->SetWeaponData(*pfrom);
 	}
@@ -789,7 +800,7 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 	to->client.m_iId = from->client.m_iId;
 
 	// Now see if we issued a changeweapon command ( and we're not dead )
-	if( cmd->weaponselect && ( player.pev->deadflag != ( DEAD_DISCARDBODY + 1 ) ) )
+	if( cmd->weaponselect && cmd->weaponselect < MAX_WEAPONS && ( player.pev->deadflag != ( DEAD_DISCARDBODY + 1 ) ) )
 	{
 		// Switched to a different weapon?
 		if( from->weapondata[cmd->weaponselect].m_iId == cmd->weaponselect )
@@ -868,8 +879,10 @@ void HUD_WeaponsPostThink( local_state_s *from, local_state_s *to, usercmd_t *cm
 
 		to->client.vuser3[2] = pCurrent->m_iSecondaryAmmoType;
 		to->client.vuser4[0] = pCurrent->m_iPrimaryAmmoType;
-		to->client.vuser4[1] = player.m_rgAmmo[pCurrent->m_iPrimaryAmmoType];
-		to->client.vuser4[2] = player.m_rgAmmo[pCurrent->m_iSecondaryAmmoType];
+		if (isValidAmmoType(pCurrent->m_iPrimaryAmmoType))
+			to->client.vuser4[1] = player.m_rgAmmo[pCurrent->m_iPrimaryAmmoType];
+		if (isValidAmmoType(pCurrent->m_iSecondaryAmmoType))
+			to->client.vuser4[2] = player.m_rgAmmo[pCurrent->m_iSecondaryAmmoType];
 
 		pCurrent->GetWeaponData(*pto);
 

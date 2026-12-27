@@ -69,6 +69,8 @@ enum
 {
 	TASK_HGRUNT_ALLY_FACE_TOSS_DIR = LAST_TALKMONSTER_TASK + 1,
 	TASK_HGRUNT_ALLY_SPEAK_SENTENCE,
+	TASK_HGRUNT_ALLY_GET_PATH_TO_GRENADE,
+	TASK_HGRUNT_ALLY_THROW_BACK_GRENADE,
 	LAST_HGRUNT_ALLY_TASK
 };
 //=========================================================
@@ -103,6 +105,11 @@ enum
 #define		HGRUNT_ALLY_AE_GREN_DROP	( 9 )
 #define		HGRUNT_ALLY_AE_CAUGHT_ENEMY	( 10) // grunt established sight with an enemy (player only) that had previously eluded the squad.
 #define		HGRUNT_ALLY_AE_DROP_GUN		( 11) // grunt (probably dead) is dropping his mp5.
+#define		HGRUNT_ALLY_AE_GREN_KICK ( 12 )
+#define		HGRUNT_ALLY_AE_GREN_HIDE ( 13 )
+
+#define GRENADE_PICKUP_DISTANCE 48.0f
+#define GRENADE_RUN_AND_PICKUP_DISTANCE 192.0f
 //=========================================================
 // monster-specific schedule types
 //=========================================================
@@ -118,6 +125,7 @@ enum
 	SCHED_HGRUNT_ALLY_WAIT_FACE_ENEMY,
 	SCHED_HGRUNT_ALLY_TAKECOVER_FAILED,// special schedule type that forces analysis of conditions and picks the best possible schedule to recover from this type of failure.
 	SCHED_HGRUNT_ALLY_ELOF_FAIL,
+	SCHED_HGRUNT_ALLY_THROW_BACK_GRENADE,
 	LAST_HGRUNT_ALLY_SCHEDULE,
 };
 
@@ -147,6 +155,7 @@ public:
 	void Spawn() override;
 	int GetDefaultVoicePitch() override;
 	void Precache() override;
+	void CheckModelSequences();
 	const char* DefaultModel() override { return "models/hgrunt_opfor.mdl"; }
 	float DefaultHealth() override { return GetSkillValue("hgrunt_ally_health"); }
 	void SetYawSpeed() override;
@@ -199,6 +208,13 @@ public:
 	const char* DefaultSentenceGroup(int group) override;
 
 	bool FOkToSpeak();
+	virtual bool CanDropGrenade() const {
+		return FBitSet(pev->weapons, FGRUNT_HANDGRENADE);
+	}
+	bool CanThrowBackGrenades() {
+		return m_hasKickGrenadeSequence && m_hasThrowBackSequence;
+	}
+
 	void JustSpoke() override;
 
 	void DropMyItems(bool isGibbed);
@@ -207,12 +223,12 @@ public:
 	DamageInfo DefaultHandleTraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo &inputDamageInfo, Vector vecDir, TraceResult *ptr) override;
 	DamageInfo DefaultTransformDamageInfo(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& inputDamageInfo) override;
 	TakeDamageResult TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo ) override;
+	void OnDying(bool gibbed, CBaseEntity* pKiller) override;
 	int DefaultToleranceLevel() override { return TOLERANCE_HIGH; }
 	int IRelationship( CBaseEntity *pTarget ) override;
 
 	void SetHead(int head) override;
 
-	int FollowerType() override {return FOLLOWER_TYPE_GRUNT;}
 	float CoverRadius( void ) {
 		if (IsFollowingPlayer())
 			return CTalkMonster::CoverRadius() / 2.0f;
@@ -245,6 +261,11 @@ public:
 	int		m_iShotgunShell;
 	int		m_iM249Shell;
 	int		m_iM249Link;
+
+	bool m_hasSpecialAttack1;
+	bool m_hasKickGrenadeSequence;
+	bool m_hasThrowBackSequence;
+	EHANDLE m_hGrenadePickUp;
 
 	static int g_fGruntAllyQuestion;
 
@@ -297,6 +318,11 @@ const NamedSoundScript CHFGrunt::m249ReloadSoundScript = {
 	"HGruntAlly.ReloadM249"
 };
 
+#define MEDIC_EAGLE (1 << 0)
+#define MEDIC_HANDGUN (1 << 1)
+#define MEDIC_NEEDLE (1 << 2)
+#define MEDIC_HANDGRENADE (1 << 3)
+
 class CMedic : public CHFGrunt
 {
 public:
@@ -323,7 +349,10 @@ public:
 	void StopFollowing( bool clearSchedule, bool saySentence = true ) override;
 	void ClearFollowedPlayer() override;
 	bool SetAnswerQuestion(CTalkMonster *pSpeaker) override;
-	int FollowerType() override {return FOLLOWER_TYPE_MEDIC;}
+
+	bool CanDropGrenade() const override {
+		return FBitSet(pev->weapons, MEDIC_HANDGRENADE);
+	}
 
 	void DropMyItems(bool isGibbed);
 
@@ -391,6 +420,7 @@ TYPEDESCRIPTION	CHFGrunt::m_SaveData[] =
 	DEFINE_FIELD( CHFGrunt, m_fStanding, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CHFGrunt, m_fFirstEncounter, FIELD_BOOLEAN ),
 	DEFINE_FIELD( CHFGrunt, m_iHead, FIELD_INTEGER ),
+	DEFINE_FIELD( CHFGrunt, m_hGrenadePickUp, FIELD_EHANDLE ),
 };
 
 IMPLEMENT_SAVERESTORE( CHFGrunt, CTalkMonster )
@@ -481,38 +511,13 @@ void CHFGrunt::ReportAIState(ALERT_TYPE level)
 //=========================================================
 
 //=========================================================
-// FGruntFail
-//=========================================================
-Task_t	tlFGruntFail[] =
-{
-	{ TASK_STOP_MOVING,			0				},
-	{ TASK_SET_ACTIVITY,		(float)ACT_IDLE },
-	{ TASK_WAIT,				(float)2		},
-	{ TASK_WAIT_PVS,			(float)0		},
-};
-
-Schedule_t	slFGruntFail[] =
-{
-	{
-		tlFGruntFail,
-		ARRAYSIZE ( tlFGruntFail ),
-		bits_COND_CAN_RANGE_ATTACK1 |
-		bits_COND_CAN_RANGE_ATTACK2 |
-		bits_COND_CAN_MELEE_ATTACK1 |
-		bits_COND_CAN_MELEE_ATTACK2,
-		0,
-		"FGrunt Fail"
-	},
-};
-
-//=========================================================
 // FGrunt Combat Fail
 //=========================================================
 Task_t	tlFGruntCombatFail[] =
 {
 	{ TASK_STOP_MOVING,			0				},
 	{ TASK_SET_ACTIVITY,		(float)ACT_IDLE },
-	{ TASK_WAIT_FACE_ENEMY,		(float)2		},
+	{ TASK_WAIT_FAIL_FACE_ENEMY,	0.0f		},
 	{ TASK_WAIT_PVS,			(float)0		},
 };
 
@@ -520,9 +525,9 @@ Schedule_t	slFGruntCombatFail[] =
 {
 	{
 		tlFGruntCombatFail,
-		ARRAYSIZE ( tlFGruntCombatFail ),
 		bits_COND_CAN_RANGE_ATTACK1	|
-		bits_COND_CAN_RANGE_ATTACK2,
+		bits_COND_CAN_RANGE_ATTACK2 |
+		bits_COND_NEW_ENEMY,
 		0,
 		"FGrunt Combat Fail"
 	},
@@ -548,7 +553,6 @@ Schedule_t	slFGruntVictoryDance[] =
 {
 	{
 		tlFGruntVictoryDance,
-		ARRAYSIZE ( tlFGruntVictoryDance ),
 		bits_COND_NEW_ENEMY		|
 		bits_COND_HEAR_SOUND |
 		bits_COND_SCHEDULE_SUGGESTED |
@@ -576,7 +580,6 @@ Schedule_t slFGruntEstablishLineOfFire[] =
 {
 	{
 		tlFGruntEstablishLineOfFire,
-		ARRAYSIZE ( tlFGruntEstablishLineOfFire ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -606,7 +609,6 @@ Schedule_t	slFGruntFoundEnemy[] =
 {
 	{
 		tlFGruntFoundEnemy,
-		ARRAYSIZE ( tlFGruntFoundEnemy ),
 		bits_COND_HEAR_SOUND,
 
 		bits_SOUND_DANGER,
@@ -630,7 +632,6 @@ Schedule_t	slFGruntCombatFace[] =
 {
 	{
 		tlFGruntCombatFace1,
-		ARRAYSIZE ( tlFGruntCombatFace1 ),
 		bits_COND_NEW_ENEMY				|
 		bits_COND_ENEMY_DEAD			|
 		bits_COND_ENEMY_LOST			|
@@ -671,7 +672,6 @@ Schedule_t	slFGruntSignalSuppress[] =
 {
 	{
 		tlFGruntSignalSuppress,
-		ARRAYSIZE ( tlFGruntSignalSuppress ),
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
 		bits_COND_LIGHT_DAMAGE		|
@@ -709,7 +709,6 @@ Schedule_t	slFGruntSuppress[] =
 {
 	{
 		tlFGruntSuppress,
-		ARRAYSIZE ( tlFGruntSuppress ),
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
 		bits_COND_LIGHT_DAMAGE		|
@@ -740,7 +739,6 @@ Schedule_t	slFGruntWaitInCover[] =
 {
 	{
 		tlFGruntWaitInCover,
-		ARRAYSIZE ( tlFGruntWaitInCover ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_HEAR_SOUND		|
 		bits_COND_CAN_RANGE_ATTACK1	|
@@ -774,7 +772,6 @@ Schedule_t	slFGruntTakeCover[] =
 {
 	{
 		tlFGruntTakeCover1,
-		ARRAYSIZE ( tlFGruntTakeCover1 ),
 		0,
 		0,
 		"TakeCover"
@@ -800,7 +797,6 @@ Schedule_t	slFGruntGrenadeCover[] =
 {
 	{
 		tlFGruntGrenadeCover1,
-		ARRAYSIZE ( tlFGruntGrenadeCover1 ),
 		0,
 		0,
 		"GrenadeCover"
@@ -822,7 +818,6 @@ Schedule_t	slFGruntTossGrenadeCover[] =
 {
 	{
 		tlFGruntTossGrenadeCover1,
-		ARRAYSIZE ( tlFGruntTossGrenadeCover1 ),
 		0,
 		0,
 		"TossGrenadeCover"
@@ -847,10 +842,30 @@ Schedule_t	slFGruntTakeCoverFromBestSound[] =
 {
 	{
 		tlFGruntTakeCoverFromBestSound,
-		ARRAYSIZE ( tlFGruntTakeCoverFromBestSound ),
 		0,
 		0,
 		"FGruntTakeCoverFromBestSound"
+	},
+};
+
+Task_t tlFGruntTakeCoverFromBestSoundOrThrowBack[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_HGRUNT_ALLY_THROW_BACK_GRENADE },
+	{ TASK_STOP_MOVING, (float)0 },
+	{ TASK_FIND_COVER_FROM_BEST_SOUND, (float)0 },
+	{ TASK_RUN_PATH, (float)0 },
+	{ TASK_WAIT_FOR_MOVEMENT, (float)0 },
+	{ TASK_REMEMBER, (float)bits_MEMORY_INCOVER },
+	{ TASK_TURN_LEFT, (float)179 },
+};
+
+Schedule_t slFGruntTakeCoverFromBestSoundOrThrowBack[] =
+{
+	{
+		tlFGruntTakeCoverFromBestSoundOrThrowBack,
+		0,
+		0,
+		"FGruntTakeCoverFromBestSoundOrThrowBack"
 	},
 };
 
@@ -873,7 +888,6 @@ Schedule_t slFGruntHideReload[] =
 {
 	{
 		tlFGruntHideReload,
-		ARRAYSIZE ( tlFGruntHideReload ),
 		bits_COND_HEAVY_DAMAGE	|
 		bits_COND_ENEMY_DEAD	| // stop running away if enemy is already dead
 		bits_COND_ENEMY_LOST	|
@@ -899,7 +913,6 @@ Schedule_t	slFGruntSweep[] =
 {
 	{
 		tlFGruntSweep,
-		ARRAYSIZE ( tlFGruntSweep ),
 
 		bits_COND_NEW_ENEMY		|
 		bits_COND_LIGHT_DAMAGE	|
@@ -941,7 +954,6 @@ Schedule_t	slFGruntRangeAttack1A[] =
 {
 	{
 		tlFGruntRangeAttack1A,
-		ARRAYSIZE ( tlFGruntRangeAttack1A ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -982,7 +994,6 @@ Schedule_t	slFGruntRangeAttack1B[] =
 {
 	{
 		tlFGruntRangeAttack1B,
-		ARRAYSIZE ( tlFGruntRangeAttack1B ),
 		bits_COND_NEW_ENEMY			|
 		bits_COND_ENEMY_DEAD		|
 		bits_COND_ENEMY_LOST		|
@@ -1013,13 +1024,53 @@ Schedule_t	slFGruntRangeAttack2[] =
 {
 	{
 		tlFGruntRangeAttack2,
-		ARRAYSIZE ( tlFGruntRangeAttack2 ),
 		0,
 		0,
 		"RangeAttack2"
 	},
 };
 
+Task_t tlFGruntThrowBack[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_COWER },
+	{ TASK_STOP_MOVING, 0 },
+	{ TASK_HGRUNT_ALLY_GET_PATH_TO_GRENADE, 0 },
+	{ TASK_RUN_PATH, 0 },
+	{ TASK_WAIT_FOR_MOVEMENT, 0 },
+	{ TASK_HGRUNT_ALLY_THROW_BACK_GRENADE, 0 },
+	{ TASK_TURN_LEFT, 179 },
+};
+
+Schedule_t slFGruntThrowBack[] =
+{
+	{
+		tlFGruntThrowBack,
+		0,
+		0,
+		"FGruntThrowBack"
+	},
+};
+
+Task_t tlFGruntThrowBackOrTakeCover[] =
+{
+	{ TASK_SET_FAIL_SCHEDULE, (float)SCHED_TAKE_COVER_FROM_BEST_SOUND },
+	{ TASK_STOP_MOVING, 0 },
+	{ TASK_HGRUNT_ALLY_GET_PATH_TO_GRENADE, 0 },
+	{ TASK_RUN_PATH, 0 },
+	{ TASK_WAIT_FOR_MOVEMENT, 0 },
+	{ TASK_HGRUNT_ALLY_THROW_BACK_GRENADE, 0 },
+	{ TASK_TURN_LEFT, 179 },
+};
+
+Schedule_t slFGruntThrowBackOrTakeCover[] =
+{
+	{
+		tlFGruntThrowBackOrTakeCover,
+		0,
+		0,
+		"FGruntThrowBackOrTakeCover"
+	},
+};
 
 //=========================================================
 // repel
@@ -1027,15 +1078,16 @@ Schedule_t	slFGruntRangeAttack2[] =
 Task_t	tlFGruntRepel[] =
 {
 	{ TASK_STOP_MOVING,			(float)0		},
+	{ TASK_MAKE_SPACE_FOR_REPEL,			(float)0		},
 	{ TASK_FACE_IDEAL,			(float)0		},
 	{ TASK_PLAY_SEQUENCE,		(float)ACT_GLIDE 	},
+	{ TASK_MAKE_SPACE_FOR_REPEL,			(float)0		},
 };
 
 Schedule_t	slFGruntRepel[] =
 {
 	{
 		tlFGruntRepel,
-		ARRAYSIZE ( tlFGruntRepel ),
 		bits_COND_SEE_ENEMY			|
 		bits_COND_NEW_ENEMY			|
 		bits_COND_LIGHT_DAMAGE		|
@@ -1056,15 +1108,16 @@ Schedule_t	slFGruntRepel[] =
 Task_t	tlFGruntRepelAttack[] =
 {
 	{ TASK_STOP_MOVING,			(float)0		},
+	{ TASK_MAKE_SPACE_FOR_REPEL,			(float)0		},
 	{ TASK_FACE_ENEMY,			(float)0		},
 	{ TASK_PLAY_SEQUENCE,		(float)ACT_FLY 	},
+	{ TASK_MAKE_SPACE_FOR_REPEL,			(float)0		},
 };
 
 Schedule_t	slFGruntRepelAttack[] =
 {
 	{
 		tlFGruntRepelAttack,
-		ARRAYSIZE ( tlFGruntRepelAttack ),
 		bits_COND_ENEMY_OCCLUDED,
 		0,
 		"Repel Attack"
@@ -1073,7 +1126,6 @@ Schedule_t	slFGruntRepelAttack[] =
 
 DEFINE_CUSTOM_SCHEDULES( CHFGrunt )
 {
-	slFGruntFail,
 	slFGruntCombatFail,
 	slFGruntVictoryDance,
 	slFGruntEstablishLineOfFire,
@@ -1093,6 +1145,9 @@ DEFINE_CUSTOM_SCHEDULES( CHFGrunt )
 	slFGruntRangeAttack2,
 	slFGruntRepel,
 	slFGruntRepelAttack,
+	slFGruntThrowBack,
+	slFGruntThrowBackOrTakeCover,
+	slFGruntTakeCoverFromBestSoundOrThrowBack,
 };
 
 
@@ -1126,6 +1181,45 @@ void CHFGrunt::StartTask( Task_t *pTask )
 		}
 		break;
 
+	case TASK_HGRUNT_ALLY_GET_PATH_TO_GRENADE:
+	{
+		CGrenade *pGrenade = nullptr;
+		float flDistance = 0.0f;
+		const float minTimeBeforeDetonation = 1.5f;
+		while ( (pGrenade = (CGrenade *)UTIL_FindEntityByClassname( pGrenade, "grenade" )) != nullptr )
+		{
+			if (pGrenade->m_isClaimed)
+				continue;
+			if (!pGrenade->m_isTimed)
+				continue;
+			flDistance = (pGrenade->pev->origin - pev->origin).Length();
+			if ( flDistance < GRENADE_RUN_AND_PICKUP_DISTANCE )
+				break;
+		}
+		if ( pGrenade && (flDistance < GRENADE_PICKUP_DISTANCE ||
+						 ( pGrenade->pev->dmgtime - gpGlobals->time >= minTimeBeforeDetonation && MoveToLocation( ACT_RUN, 2.0f, pGrenade->pev->origin ))
+						 ) )
+		{
+			m_hGrenadePickUp = pGrenade;
+			pGrenade->m_isClaimed = true;
+			pev->dmgtime = pGrenade->pev->dmgtime;
+			TaskComplete();
+		}
+		else
+			TaskFail("no grenade or can't get to it");
+		break;
+	}
+
+	case TASK_HGRUNT_ALLY_THROW_BACK_GRENADE:
+	{
+		CBaseEntity *pGrenade = m_hGrenadePickUp;
+		if (pGrenade && (pGrenade->pev->origin - pev->origin).IsLengthLessThan(GRENADE_PICKUP_DISTANCE))
+			m_IdealActivity = ACT_SPECIAL_ATTACK2;
+		else
+			TaskFail("no grenade claimed");
+		break;
+	}
+
 	default:
 		CTalkMonster::StartTask( pTask );
 		break;
@@ -1149,6 +1243,10 @@ void CHFGrunt::RunTask( Task_t *pTask )
 			}
 			break;
 		}
+	case TASK_HGRUNT_ALLY_THROW_BACK_GRENADE:
+		if (m_fSequenceFinished)
+			TaskComplete();
+		break;
 	default:
 		{
 			CTalkMonster::RunTask( pTask );
@@ -1181,7 +1279,7 @@ CBaseEntity* CHFGrunt::DropMyItem(const char* entityName, const Vector& vecGunPo
 
 void CHFGrunt::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		Vector vecGunPos;
 		Vector vecGunAngles;
@@ -1211,17 +1309,6 @@ void CHFGrunt::DropMyItems(bool isGibbed)
 			{
 				DropMyItem( "ammo_ARgrenades", isGibbed ? vecGunPos : BodyTarget( pev->origin ), vecGunAngles, isGibbed );
 			}
-#if FEATURE_MONSTERS_DROP_HANDGRENADES
-			if ( FBitSet (pev->weapons, FGRUNT_HANDGRENADE ) ) {
-				CBaseEntity* pGrenadeEnt = DropMyItem( "weapon_handgrenade", BodyTarget( pev->origin ), vecGunAngles, isGibbed );
-				if (pGrenadeEnt)
-				{
-					CBasePlayerWeapon* pGrenadeWeap = pGrenadeEnt->MyWeaponPointer();
-					if (pGrenadeWeap)
-						pGrenadeWeap->m_iDefaultAmmo = 1;
-				}
-			}
-#endif
 		}
 	}
 	pev->weapons = 0;
@@ -1713,9 +1800,16 @@ void CHFGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )
 
 		case HGRUNT_ALLY_AE_GREN_TOSS:
 		{
+			CGrenade *pGrenade = m_hGrenadePickUp.Entity<CGrenade>();
 			UTIL_MakeVectors( pev->angles );
-			// CGrenade::ShootTimed( pev, pev->origin + gpGlobals->v_forward * 34 + Vector (0, 0, 32), m_vecTossVelocity, 3.5 );
-			//LRC - a bit of a hack. Ideally the grunts would work out in advance whether it's ok to throw.
+
+			if (pGrenade)
+			{
+				pGrenade->Rethrow( pev, GetGunPosition(), gpGlobals->v_forward * 500 + Vector( 0, 0, 150 ), pev->dmgtime - gpGlobals->time );
+				m_hGrenadePickUp = 0;
+				break;
+			}
+
 			if (m_pCine)
 			{
 				Vector vecToss = g_vecZero;
@@ -1817,6 +1911,22 @@ void CHFGrunt::HandleAnimEvent( MonsterEvent_t *pEvent )
 			}
 		}
 		break;
+
+		case HGRUNT_ALLY_AE_GREN_KICK:
+		{
+			CGrenade *pGrenade = m_hGrenadePickUp.Entity<CGrenade>();
+			if (pGrenade)
+			{
+				UTIL_MakeVectors( pev->angles );
+				pGrenade->Rethrow( pev, pev->velocity + gpGlobals->v_forward * 500 + Vector( 0, 0, 150 ), pev->dmgtime - gpGlobals->time );
+				m_hGrenadePickUp = 0;
+			}
+			break;
+		}
+		case HGRUNT_ALLY_AE_GREN_HIDE:
+			if (m_hGrenadePickUp != 0)
+				m_hGrenadePickUp->pev->effects |= EF_NODRAW;
+			break;
 
 		default:
 			CTalkMonster::HandleAnimEvent( pEvent );
@@ -1933,6 +2043,8 @@ void CHFGrunt::SpawnHelper()
 
 	m_HackedGunPos = Vector ( 0, 0, 55 );
 	m_iSentence = -1;
+
+	CheckModelSequences();
 }
 
 //=========================================================
@@ -1965,6 +2077,13 @@ void CHFGrunt::Precache()
 	RegisterTalkMonster(true, true);
 }
 
+void CHFGrunt::CheckModelSequences()
+{
+	m_hasSpecialAttack1 = LookupActivity(ACT_SPECIAL_ATTACK1) != ACTIVITY_NOT_AVAILABLE;
+	m_hasKickGrenadeSequence = LookupSequence("kick_grenade") != -1;
+	m_hasThrowBackSequence = LookupSequence("throwback_grenade") != -1;
+}
+
 void CHFGrunt::PrecacheCommon()
 {
 	RegisterAndPrecacheSoundScript(NPC::swishSoundScript);// because we use the basemonster SWIPE animation event
@@ -1973,6 +2092,9 @@ void CHFGrunt::PrecacheCommon()
 	m_iBrassShell = PRECACHE_MODEL ("models/shell.mdl");// brass shell
 
 	PrecacheEquipmentDrop();
+
+	if (pev->modelindex)
+		CheckModelSequences();
 }
 
 const char* CHFGrunt::DefaultSentenceGroup(int group)
@@ -2159,6 +2281,18 @@ TakeDamageResult CHFGrunt::TakeDamage( entvars_t *pevInflictor, entvars_t *pevAt
 	return CTalkMonster::TakeDamage(pevInflictor, pevAttacker, damageInfo);
 }
 
+void CHFGrunt::OnDying(bool gibbed, CBaseEntity *pKiller)
+{
+	CGrenade *pGrenade = m_hGrenadePickUp.Entity<CGrenade>();
+	if (pGrenade)
+	{
+		UTIL_MakeVectors( pev->angles );
+		pGrenade->Rethrow( pev, pev->velocity + gpGlobals->v_forward * 100 + Vector( 0, 0, 50 ), pev->dmgtime - gpGlobals->time );
+		m_hGrenadePickUp = 0;
+	}
+	CTalkMonster::OnDying(gibbed, pKiller);
+}
+
 //=========================================================
 // AI Schedules Specific to this monster
 //=========================================================
@@ -2169,11 +2303,38 @@ Schedule_t* CHFGrunt::GetScheduleOfType ( int Type )
 	{
 	case SCHED_TAKE_COVER_FROM_ENEMY:
 		{
-			return &slFGruntTakeCover[ 0 ];
+			if (InSquad())
+			{
+				return &slFGruntTakeCover[0];
+			}
+			else
+			{
+				const bool canDropGrenade = m_hasSpecialAttack1 && CanDropGrenade();
+
+				if (!canDropGrenade || m_hEnemy == 0 || m_hEnemy->pev->movetype == MOVETYPE_FLY ||
+					((m_hEnemy->Center() - pev->origin).Length2D() >= 512) ||
+					AllyMonsterInRange(pev->origin, 256, false))
+				{
+					return &slFGruntTakeCover[0];
+				}
+
+				return RANDOM_LONG(0, 1) ? &slFGruntGrenadeCover[0] : &slFGruntTakeCover[0];
+			}
 		}
 		break;
 	case SCHED_TAKE_COVER_FROM_BEST_SOUND:
 		{
+			if (CanThrowBackGrenades())
+			{
+				if (RANDOM_LONG(0, 1) == 0)
+				{
+					// Prefer attempt to throw the grenade, then try cover
+					return slFGruntThrowBackOrTakeCover;
+				}
+
+				// Try throwing the grenade back only if failed to find a cover
+				return slFGruntTakeCoverFromBestSoundOrThrowBack;
+			}
 			return &slFGruntTakeCoverFromBestSound[ 0 ];
 		}
 		break;
@@ -2274,7 +2435,7 @@ Schedule_t* CHFGrunt::GetScheduleOfType ( int Type )
 				return &slFGruntCombatFail[ 0 ];
 			}
 
-			return &slFGruntFail[ 0 ];
+			return CTalkMonster::GetScheduleOfType(SCHED_FAIL);
 		}
 		break;
 	case SCHED_HGRUNT_ALLY_REPEL:
@@ -2291,6 +2452,10 @@ Schedule_t* CHFGrunt::GetScheduleOfType ( int Type )
 			return &slFGruntRepelAttack[ 0 ];
 		}
 		break;
+	case SCHED_HGRUNT_ALLY_THROW_BACK_GRENADE:
+		{
+			return slFGruntThrowBack;
+		}
 	default:
 		{
 			return CTalkMonster::GetScheduleOfType ( Type );
@@ -2357,6 +2522,23 @@ int CHFGrunt::LookupActivity(int activity)
 		{
 			return LookupSequence( "throwgrenade" );
 		}
+	case ACT_SPECIAL_ATTACK2:
+	{
+		if (CanThrowBackGrenades())
+		{
+			CBaseEntity *pGrenade = m_hGrenadePickUp;
+			if (!pGrenade)
+				return LookupActivity( ACT_IDLE_ANGRY );
+			else if ( pGrenade->pev->dmgtime - gpGlobals->time < 1.0f )
+				return LookupSequence( "kick_grenade" );
+			else
+				return LookupSequence( "throwback_grenade" );
+		}
+		else
+		{
+			return CFollowingMonster::LookupActivity(activity);
+		}
+	}
 	case ACT_RUN:
 		if ( pev->health <= FGRUNT_LIMP_HEALTH )
 		{
@@ -2636,7 +2818,7 @@ Schedule_t *CHFGrunt::GetSchedule()
 		if( HasConditions( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) && CanIdleFlinch() )
 		{
 			// flinch if hurt
-			return GetScheduleOfType( SCHED_SMALL_FLINCH );
+			return GetScheduleOfType( SCHED_ALERT_SMALL_FLINCH );
 		}
 
 		Schedule_t* reloadSched = GetIdleReloadSchedule();
@@ -2905,7 +3087,10 @@ public:
 	void TraceAttack(entvars_t *pevInflictor, entvars_t *pevAttacker, const DamageInfo& damageInfo, Vector vecDir, TraceResult *ptr) override;
 	void PrescheduleThink() override;
 	bool CanFireWhileRappelling() override { return false; }
-	int FollowerType() override {return FOLLOWER_TYPE_TORCH;}
+
+	bool CanDropGrenade() const override {
+		return FBitSet(pev->weapons, TORCH_HANDGRENADE);
+	}
 
 	void DropMyItems(bool isGibbed);
 
@@ -3165,7 +3350,7 @@ void CTorch::UpdateOnRemove()
 
 void CTorch::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		if (!isGibbed) {
 			pev->body = TORCH_GUN_NONE;
@@ -3342,11 +3527,6 @@ void CDeadTorch::Spawn()
 #define MEDIC_CLIP_SIZE 17
 #define MEDIC_CLIP_SIZE_EAGLE 7
 
-#define MEDIC_EAGLE (1 << 0)
-#define MEDIC_HANDGUN (1 << 1)
-#define MEDIC_NEEDLE (1 << 2)
-#define MEDIC_HANDGRENADE (1 << 3)
-
 // Weapon group
 #define MEDIC_GUN_GROUP					3
 #define MEDIC_GUN_EAGLE					0
@@ -3403,7 +3583,6 @@ Schedule_t	slMedicHeal[] =
 {
 	{
 		tlMedicHeal,
-		ARRAYSIZE ( tlMedicHeal ),
 		bits_COND_LIGHT_DAMAGE|
 		bits_COND_HEAVY_DAMAGE|
 		bits_COND_HEAR_SOUND|
@@ -3423,7 +3602,6 @@ Schedule_t	slMedicRestoreTarget[] =
 {
 	{
 		tlMedicRestoreTarget,
-		ARRAYSIZE ( tlMedicRestoreTarget ),
 		0,
 		0,
 		"Restore Target"
@@ -3439,7 +3617,6 @@ Schedule_t	slMedicDrawGun[] =
 {
 	{
 		tlMedicDrawGun,
-		ARRAYSIZE ( tlMedicDrawGun ),
 		0,	// Don't interrupt or he'll end up running around with a needle all the time
 		0,
 		"DrawGun"
@@ -3887,7 +4064,7 @@ void CMedic::GibMonster()
 
 void CMedic::DropMyItems(bool isGibbed)
 {
-	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN))
+	if (g_pGameRules->FMonsterCanDropWeapons(this) && !FBitSet(pev->spawnflags, SF_MONSTER_DONT_DROP_GUN) && !CustomEquipmentDropIsEmpty())
 	{
 		if (!isGibbed) {
 			SetBodygroup( gunGroup, MEDIC_GUN_NONE );

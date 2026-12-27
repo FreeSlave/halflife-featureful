@@ -262,7 +262,7 @@ public:
 	float	m_flNextSpitTime;// last time the PitDrone used the spit attack.
 	float	m_flNextHopTime;
 	int m_iInitialAmmo;
-	bool shouldAttackWithLeftClaw;
+	bool m_shouldAttackWithLeftClaw;
 
 	static const NamedSoundScript idleSoundScript;
 	static const NamedSoundScript alertSoundScript;
@@ -287,6 +287,7 @@ TYPEDESCRIPTION	CPitdrone::m_SaveData[] =
 	DEFINE_FIELD(CPitdrone, m_iInitialAmmo, FIELD_INTEGER),
 	DEFINE_FIELD(CPitdrone, m_flNextSpitTime, FIELD_TIME),
 	DEFINE_FIELD(CPitdrone, m_flNextHopTime, FIELD_TIME),
+	DEFINE_FIELD(CPitdrone, m_shouldAttackWithLeftClaw, FIELD_BOOLEAN),
 };
 
 IMPLEMENT_SAVERESTORE(CPitdrone, CFollowingMonster)
@@ -488,7 +489,7 @@ void CPitdrone::HandleAnimEvent(MonsterEvent_t *pEvent)
 		params.damageInfo.damage = GetSkillValue("pitdrone_dmg_whip");
 		params.missSoundScript = attackMissSoundScript;
 		SetTraceHullAttackParamsFromTemplate(pEvent->event, params);
-		if (shouldAttackWithLeftClaw)
+		if (m_shouldAttackWithLeftClaw)
 		{
 			params.punchAngle.z = params.punchAngle.z * -1.0f;
 			params.knockRight = params.knockRight * -1.0f;
@@ -496,7 +497,7 @@ void CPitdrone::HandleAnimEvent(MonsterEvent_t *pEvent)
 
 		PerformTraceHullAttack(params);
 
-		shouldAttackWithLeftClaw = !shouldAttackWithLeftClaw;
+		m_shouldAttackWithLeftClaw = !m_shouldAttackWithLeftClaw;
 	}
 	break;
 
@@ -544,6 +545,7 @@ void CPitdrone::HandleAnimEvent(MonsterEvent_t *pEvent)
 
 		ProjectileParameters params("pitdronespike", vecSpitOrigin, UTIL_VecToAngles(vecSpitDir), vecSpitDir, this, GetProjectileOverrides());
 		CreateAndLaunchAsProjectile(params);
+		InsertExtraCombatSound();
 
 		SendSpray(vecSpitOrigin, vecSpitDir, GetVisual(tinySpitVisual), 15, 210, 25);
 	}
@@ -757,7 +759,6 @@ Schedule_t	slPDroneRangeAttack1[] =
 {
 	{
 		tlPDroneRangeAttack1,
-		ARRAYSIZE(tlPDroneRangeAttack1),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -782,7 +783,6 @@ Schedule_t slPDroneChaseEnemy[] =
 {
 	{
 		tlPDroneChaseEnemy1,
-		ARRAYSIZE(tlPDroneChaseEnemy1),
 		bits_COND_NEW_ENEMY |
 		bits_COND_ENEMY_DEAD |
 		bits_COND_ENEMY_LOST |
@@ -811,7 +811,6 @@ Schedule_t slPDroneHurtHop[] =
 {
 	{
 		tlPDroneHurtHop,
-		ARRAYSIZE( tlPDroneHurtHop ),
 		0,
 		0,
 		"PDroneHurtHop"
@@ -845,7 +844,6 @@ Schedule_t slPDroneEat[] =
 {
 	{
 		tlPDroneEat,
-		ARRAYSIZE(tlPDroneEat),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_NEW_ENEMY,
@@ -885,7 +883,6 @@ Schedule_t slPDroneSniffAndEat[] =
 {
 	{
 		tlPDroneSniffAndEat,
-		ARRAYSIZE(tlPDroneSniffAndEat),
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_NEW_ENEMY,
@@ -914,7 +911,6 @@ Schedule_t slPDroneHideReload[] =
 {
 	{
 		tlPDroneHideReload,
-		ARRAYSIZE( tlPDroneHideReload ),
 		bits_COND_HEAVY_DAMAGE |
 		bits_COND_HEAR_SOUND,
 		bits_SOUND_DANGER,
@@ -950,7 +946,6 @@ Schedule_t slPDroneVictoryDance[] =
 {
 	{
 		tlPDroneVictoryDance,
-		ARRAYSIZE( tlPDroneVictoryDance ),
 		bits_COND_NEW_ENEMY |
 		bits_COND_LIGHT_DAMAGE |
 		bits_COND_HEAVY_DAMAGE,
