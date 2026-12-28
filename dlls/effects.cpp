@@ -638,14 +638,14 @@ void CLightning::StrikeUse( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_T
 		SetUse( NULL );
 }
 
-int IsPointEntity( CBaseEntity *pEnt )
+bool IsPointEntity( CBaseEntity *pEnt )
 {
 	if( !pEnt->pev->modelindex )
-		return 1;
+		return true;
 	if( FClassnameIs( pEnt->pev, "info_target" ) || FClassnameIs( pEnt->pev, "info_landmark" ) || FClassnameIs( pEnt->pev, "path_corner" ) )
-		return 1;
+		return true;
 
-	return 0;
+	return false;
 }
 
 void CLightning::StrikeThink()
@@ -1103,11 +1103,11 @@ void CLaser::KeyValue( KeyValueData *pkvd )
 		CBeam::KeyValue( pkvd );
 }
 
-int CLaser::IsOn()
+bool CLaser::IsOn()
 {
-	if( pev->effects & EF_NODRAW )
-		return 0;
-	return 1;
+	if (FBitSet(pev->effects, EF_NODRAW))
+		return false;
+	return true;
 }
 
 void CLaser::TurnOff()

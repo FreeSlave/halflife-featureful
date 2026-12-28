@@ -787,10 +787,10 @@ bool CMultiSource::IsTriggered( CBaseEntity * )
 	if( i == m_iTotal )
 	{
 		if( !m_globalstate || gGlobalState.EntityGetState( m_globalstate ) == GLOBAL_ON )
-			return 1;
+			return true;
 	}
 
-	return 0;
+	return false;
 }
 
 void CMultiSource::Register()

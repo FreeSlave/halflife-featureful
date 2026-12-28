@@ -84,7 +84,7 @@ public:
 	void EXPORT DoorTouch( CBaseEntity *pOther );
 
 	// local functions
-	int DoorActivate(bool activatedByUse = false);
+	bool DoorActivate(bool activatedByUse = false);
 	void EXPORT DoorGoUp();
 	void EXPORT DoorGoDown();
 	void EXPORT DoorHitTop();
@@ -954,7 +954,7 @@ NODE_LINKENT CBaseDoor::HandleLinkEnt(int afCapMask, bool nodeQueryStatic)
 //
 // Causes the door to "do its thing", i.e. start moving, and cascade activation.
 //
-int CBaseDoor::DoorActivate(bool activatedByUse)
+bool CBaseDoor::DoorActivate(bool activatedByUse)
 {
 	if( !UTIL_IsMasterTriggered( m_sMaster, m_hActivator ) )
 	{
@@ -962,7 +962,7 @@ int CBaseDoor::DoorActivate(bool activatedByUse)
 		{
 			PlayLockSounds( pev, &m_ls, true, false );
 		}
-		return 0;
+		return false;
 	}
 
 	if( FBitSet( pev->spawnflags, SF_DOOR_NO_AUTO_RETURN ) && (m_toggle_state == TS_AT_TOP || (m_iObeyTriggerMode == 2 && m_toggle_state == TS_GOING_UP)) )
@@ -987,7 +987,7 @@ int CBaseDoor::DoorActivate(bool activatedByUse)
 		DoorGoUp();
 	}
 
-	return 1;
+	return true;
 }
 
 //

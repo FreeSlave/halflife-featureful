@@ -1882,7 +1882,7 @@ void CBaseEntity::SetMyObjectCollisionBox(const Vector& defaultMins, const Vecto
 	pev->absmax = pev->origin + vecMaxs;
 }
 
-int CBaseEntity::Intersects( CBaseEntity *pOther )
+bool CBaseEntity::Intersects( CBaseEntity *pOther )
 {
 	if( pOther->pev->absmin.x > pev->absmax.x ||
 		pOther->pev->absmin.y > pev->absmax.y ||
@@ -1890,8 +1890,8 @@ int CBaseEntity::Intersects( CBaseEntity *pOther )
 		pOther->pev->absmax.x < pev->absmin.x ||
 		pOther->pev->absmax.y < pev->absmin.y ||
 		pOther->pev->absmax.z < pev->absmin.z )
-		return 0;
-	return 1;
+		return false;
+	return true;
 }
 
 void CBaseEntity::MakeDormant()
@@ -1910,7 +1910,7 @@ void CBaseEntity::MakeDormant()
 	UTIL_SetOrigin( pev, pev->origin );
 }
 
-int CBaseEntity::IsDormant()
+bool CBaseEntity::IsDormant()
 {
 	return FBitSet( pev->flags, FL_DORMANT );
 }

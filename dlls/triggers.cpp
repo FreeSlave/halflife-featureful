@@ -2230,8 +2230,8 @@ public:
 
 	static edict_t *FindLandmark( const char *pLandmarkName );
 	static int ChangeList( LEVELLIST *pLevelList, int maxList );
-	static int AddTransitionToList( LEVELLIST *pLevelList, int listCount, const char *pMapName, const char *pLandmarkName, edict_t *pentLandmark );
-	static int InTransitionVolume( CBaseEntity *pEntity, char *pVolumeName );
+	static bool AddTransitionToList( LEVELLIST *pLevelList, int listCount, const char *pMapName, const char *pLandmarkName, edict_t *pentLandmark );
+	static bool InTransitionVolume( CBaseEntity *pEntity, char *pVolumeName );
 
 	int Save( CSave &save ) override;
 	int Restore( CRestore &restore ) override;
@@ -2476,24 +2476,24 @@ void CChangeLevel::TouchChangeLevel( CBaseEntity *pOther )
 
 // Add a transition to the list, but ignore duplicates
 // (a designer may have placed multiple trigger_changelevels with the same landmark)
-int CChangeLevel::AddTransitionToList( LEVELLIST *pLevelList, int listCount, const char *pMapName, const char *pLandmarkName, edict_t *pentLandmark )
+bool CChangeLevel::AddTransitionToList( LEVELLIST *pLevelList, int listCount, const char *pMapName, const char *pLandmarkName, edict_t *pentLandmark )
 {
 	int i;
 
 	if( !pLevelList || !pMapName || !pLandmarkName || !pentLandmark )
-		return 0;
+		return false;
 
 	for( i = 0; i < listCount; i++ )
 	{
 		if( pLevelList[i].pentLandmark == pentLandmark && strcmp( pLevelList[i].mapName, pMapName ) == 0 )
-			return 0;
+			return false;
 	}
 	strcpy( pLevelList[listCount].mapName, pMapName );
 	strcpy( pLevelList[listCount].landmarkName, pLandmarkName );
 	pLevelList[listCount].pentLandmark = pentLandmark;
 	pLevelList[listCount].vecLandmarkOrigin = VARS( pentLandmark )->origin;
 
-	return 1;
+	return true;
 }
 
 int BuildChangeList( LEVELLIST *pLevelList, int maxList )
@@ -2501,7 +2501,7 @@ int BuildChangeList( LEVELLIST *pLevelList, int maxList )
 	return CChangeLevel::ChangeList( pLevelList, maxList );
 }
 
-int CChangeLevel::InTransitionVolume( CBaseEntity *pEntity, char *pVolumeName )
+bool CChangeLevel::InTransitionVolume( CBaseEntity *pEntity, char *pVolumeName )
 {
 	edict_t	*pentVolume;
 
@@ -2515,7 +2515,7 @@ int CChangeLevel::InTransitionVolume( CBaseEntity *pEntity, char *pVolumeName )
 			pEntity = CBaseEntity::Instance( pEntity->pev->aiment );
 	}
 
-	int inVolume = 1;	// Unless we find a trigger_transition, everything is in the volume
+	bool inVolume = true;	// Unless we find a trigger_transition, everything is in the volume
 
 	pentVolume = FIND_ENTITY_BY_TARGETNAME( NULL, pVolumeName );
 	while( !FNullEnt( pentVolume ) )
@@ -2525,9 +2525,9 @@ int CChangeLevel::InTransitionVolume( CBaseEntity *pEntity, char *pVolumeName )
 		if( pVolume && FClassnameIs( pVolume->pev, "trigger_transition" ) )
 		{
 			if( pVolume->Intersects( pEntity ) )	// It touches one, it's in the volume
-				return 1;
+				return true;
 			else
-				inVolume = 0;	// Found a trigger_transition, but I don't intersect it -- if I don't find another, don't go!
+				inVolume = false;	// Found a trigger_transition, but I don't intersect it -- if I don't find another, don't go!
 		}
 		pentVolume = FIND_ENTITY_BY_TARGETNAME( pentVolume, pVolumeName );
 	}

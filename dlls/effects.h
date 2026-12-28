@@ -339,7 +339,7 @@ public:
 	CSprite* CreateTerminalSprite(string_t spriteName);
 	void	TurnOn();
 	void	TurnOff();
-	int	IsOn();
+	bool	IsOn();
 
 	void	FireAtPoint( TraceResult &point, entvars_t *pevAttacker = NULL );
 

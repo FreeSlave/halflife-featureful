@@ -408,7 +408,6 @@ public:
 	virtual void AddPoints( int score, bool bAllowNegativeScore ) { AddFloatPoints((float)score, bAllowNegativeScore); }
 	virtual void AddPointsToTeam( int score, bool bAllowNegativeScore ) {}
 	virtual int AddPlayerItem( CBasePlayerWeapon *pItem ) { return DID_NOT_GET_ITEM; }
-	virtual bool RemovePlayerItem( CBasePlayerWeapon *pItem ) { return false; }
 	virtual int GiveAmmo( int iAmount, const char *szName ) { return -1; }
 	virtual float GetDelay() { return 0; }
 	virtual bool IsMoving() { return pev->velocity != g_vecZero; }
@@ -562,9 +561,9 @@ public:
 
 	void SUB_UseTargets( CBaseEntity *pActivator, USE_TYPE useType = USE_TOGGLE, float value = 0.0f );
 	// Do the bounding boxes of these two intersect?
-	int Intersects( CBaseEntity *pOther );
+	bool Intersects( CBaseEntity *pOther );
 	void MakeDormant();
-	int IsDormant();
+	bool IsDormant();
 
 	static CBaseEntity *Instance( edict_t *pent )
 	{

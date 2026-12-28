@@ -54,6 +54,7 @@ int CHudNightvision::Init()
 void CHudNightvision::Reset()
 {
 	m_fOn = false;
+	m_progress = 0.0f;
 }
 
 int CHudNightvision::VidInit()
