@@ -562,9 +562,9 @@ public:
 
 	void SUB_UseTargets( CBaseEntity *pActivator, USE_TYPE useType = USE_TOGGLE, float value = 0.0f );
 	// Do the bounding boxes of these two intersect?
-	int Intersects( CBaseEntity *pOther );
+	bool Intersects( CBaseEntity *pOther );
 	void MakeDormant();
-	int IsDormant();
+	bool IsDormant();
 
 	static CBaseEntity *Instance( edict_t *pent )
 	{
