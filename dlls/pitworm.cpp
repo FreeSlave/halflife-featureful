@@ -44,6 +44,10 @@ public:
 	{
 		SetMyObjectCollisionBox(Vector( -400, -400, 0 ), Vector( 400, 400, 850 ));
 	}
+	bool HandleDoorBlockage(CBaseEntity *pDoor)
+	{
+		return pev->deadflag != DEAD_NO;
+	}
 	bool FVisible(CBaseEntity* pEntity, CBaseEntity** ppSightBlocker = nullptr) override;
 	bool FVisible(const Vector& vecOrigin, CBaseEntity** ppSightBlocker = nullptr) override;
 
@@ -725,6 +729,8 @@ void CPitWorm::DyingThink()
 		m_flLevelSpeed = 5;
 		ResetSequenceInfo();
 		DeathSound();
+
+		m_flDeathStartTime = gpGlobals->time;
 
 		UTIL_RemoveAndClean(m_pBeam);
 		UTIL_RemoveAndClean(m_pSprite);
