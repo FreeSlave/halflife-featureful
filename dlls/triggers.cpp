@@ -5530,6 +5530,11 @@ void CTriggerPlayerFreeze::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, U
 			}
 		}
 
+		if (freezeType == 0 && FStrEq(STRING(pev->targetname), "lock_player") && FStrEq(STRING(gpGlobals->mapname), "of7a0"))
+		{
+			freezeType = USE_FREEZE_ON;
+		}
+
 		switch (freezeType) {
 		case USE_FREEZE_OFF:
 			pPlayer->EnableControl(true);
