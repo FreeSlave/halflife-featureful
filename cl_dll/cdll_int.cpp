@@ -40,6 +40,8 @@
 
 #include "vgui_int.h"
 #include "vgui_TeamFortressViewport.h"
+#include "filesystem_utils.h"
+#include "shared_commands.h"
 
 #include "cl_fx.h"
 
@@ -630,6 +632,8 @@ int DLLEXPORT Initialize( cl_enginefunc_t *pEnginefuncs, int iVersion )
 		gEngfuncs.pfnFilteredClientCmd = pEnginefuncs->pfnFilteredClientCmd;
 	}
 
+	FileSystem_LoadFileSystem();
+
 	EV_HookEvents();
 
 	CL_LoadParticleMan();
@@ -637,6 +641,9 @@ int DLLEXPORT Initialize( cl_enginefunc_t *pEnginefuncs, int iVersion )
 	gEngfuncs.pfnRegisterVariable( "cl_game_build_commit", g_VCSInfo_Commit, 0 );
 	gEngfuncs.pfnRegisterVariable( "cl_game_build_commit_date", g_VCSInfo_CommitDate, 0 );
 	gEngfuncs.pfnRegisterVariable( "cl_game_build_branch", g_VCSInfo_Branch, 0 );
+
+	gEngfuncs.pfnAddCommand("filesystem_client_file_exists", FileExistsCommand);
+	gEngfuncs.pfnAddCommand("filesystem_client_list_directory", ListDirectoryCommand);
 
 	return 1;
 }
@@ -1079,6 +1086,8 @@ void DLLEXPORT HUD_Shutdown()
 		miniMem->Shutdown();
 	}
 	CL_UnloadParticleMan();
+
+	FileSystem_FreeFileSystem();
 }
 
 extern "C" int DLLEXPORT HUD_GetRenderInterface( int version, void *renderfuncs, void *callback )

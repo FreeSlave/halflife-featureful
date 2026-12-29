@@ -41,6 +41,8 @@
 #include "weapon_templates.h"
 #include "weapon_carry_categories.h"
 #include "ai_debug.h"
+#include "filesystem_utils.h"
+#include "shared_commands.h"
 
 #include <chrono>
 
@@ -1612,6 +1614,8 @@ static void ExecuteServerCommand(const char* pfile, int size)
 // This gets called one time when the game is initialied
 void GameDLLInit()
 {
+	FileSystem_LoadFileSystem();
+
 	ReadServerFeatures();
 	ReadEnabledWeapons();
 	ReadMaxAmmos();
@@ -1792,6 +1796,14 @@ void GameDLLInit()
 	g_engfuncs.pfnAddServerCommand("get_skill_for_entity_template", PrintSkillReplacementForEntTemplate);
 	g_engfuncs.pfnAddServerCommand("get_skill", PrintSkillVariable);
 	g_engfuncs.pfnAddServerCommand("point_contents", PrintPointContents);
+
+	g_engfuncs.pfnAddServerCommand("filesystem_server_file_exists", FileExistsCommand);
+	g_engfuncs.pfnAddServerCommand("filesystem_server_list_directory", ListDirectoryCommand);
+}
+
+void GameDLLShutdown()
+{
+	FileSystem_FreeFileSystem();
 }
 
 bool ItemsPickableByTouch()

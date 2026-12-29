@@ -219,6 +219,7 @@ set (SVDLL_SOURCES
 	../game_shared/damageinfo.cpp
 	../game_shared/error_collector.cpp
 	../game_shared/file_utils.cpp
+	../game_shared/filesystem_utils.cpp
 	../game_shared/fx_types.cpp
 	../game_shared/gib.cpp
 	../game_shared/json_config.cpp
@@ -226,6 +227,7 @@ set (SVDLL_SOURCES
 	../game_shared/random_utils.cpp
 	../game_shared/schema_definitions.cpp
 	../game_shared/schema_weapons.cpp
+	../game_shared/shared_commands.cpp
 	../game_shared/sound_channel.cpp
 	../game_shared/soundscripts.cpp
 	../game_shared/string_set.cpp
@@ -235,6 +237,7 @@ set (SVDLL_SOURCES
 	../game_shared/util_shared.cpp
 	../game_shared/weapon_parameters.cpp
 	../game_shared/weapon_templates.cpp
+	../public/interface.cpp
 	../public/safe_snprintf.c
 )
 

@@ -22,6 +22,7 @@
 void ParseModConfigs();
 void SetWeaponParameters();
 extern void GameDLLInit();
+extern void GameDLLShutdown();
 
 #define MAX_NORMAL_HEALTH 100
 #define MAX_NORMAL_BATTERY 100

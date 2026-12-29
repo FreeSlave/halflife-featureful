@@ -123,10 +123,6 @@ void OnFreeEntPrivateData(edict_s* pEdict)
 	}
 }
 
-void GameDLLShutdown()
-{
-}
-
 int ShouldCollide(edict_t *pentTouched, edict_t *pentOther)
 {
 	if (!g_hasCorrectShouldCollide)
