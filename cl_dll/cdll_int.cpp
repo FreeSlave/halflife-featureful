@@ -56,6 +56,16 @@
 
 IParticleMan *g_pParticleMan = NULL;
 
+static bool isHL25 = false;
+static bool isGSX = false;
+static bool isSomeXash = false;
+static bool g_needsFullscreenVguiHack = false;
+
+bool IsAnyXash()
+{
+	return isSomeXash;
+}
+
 void CL_LoadParticleMan();
 void CL_UnloadParticleMan();
 
@@ -66,6 +76,8 @@ void CL_UnloadParticleMan();
 extern engine_studio_api_t IEngineStudio;
 
 #include "hud_renderer.h"
+
+#define GOLDSOURCE_LINUX (GOLDSOURCE_SUPPORT && !XASH_64BIT && XASH_LINUX && !XASH_MOBILE_PLATFORM)
 
 #if OPENGL_AVAILABLE
 decltype(&glFogi) GL_glFogi = nullptr;
@@ -152,9 +164,78 @@ void* LoadLibFunc(void* lib, const char *name)
 {
 	return dlsym(lib, name);
 }
+
+#if GOLDSOURCE_LINUX
+#include <SDL2/SDL_video.h>
+
+#define SDL2_FULL_LIBNAME "libSDL2-2.0.so.0"
+
+decltype(SDL_GL_GetCurrentWindow)* pfnSDL_GL_GetCurrentWindow = nullptr;
+decltype(SDL_GetWindowFlags)* pfnSDL_GetWindowFlags = nullptr;
+decltype(SDL_GetWindowPosition)* pfnSDL_GetWindowPosition = nullptr;
+
+struct SDLFunction
+{
+	void** ppfnFunc;
+	const char* name;
+};
+static SDLFunction sdlFunctions[] = {
+	{(void**)&pfnSDL_GL_GetCurrentWindow, "SDL_GL_GetCurrentWindow"},
+	{(void**)&pfnSDL_GetWindowFlags, "SDL_GetWindowFlags"},
+	{(void**)&pfnSDL_GetWindowPosition, "SDL_GetWindowPosition"}
+};
+
+void* sdl2Lib = nullptr;
+
+void LoadSDL2()
+{
+	sdl2Lib = dlopen(SDL2_FULL_LIBNAME, RTLD_NOW|RTLD_LOCAL);
+	if (sdl2Lib)
+	{
+		for (size_t j=0; j<ARRAYSIZE(sdlFunctions); ++j) {
+			*(sdlFunctions[j].ppfnFunc) = dlsym(sdl2Lib, sdlFunctions[j].name);
+			if (*sdlFunctions[j].ppfnFunc == nullptr) {
+				gEngfuncs.Con_Printf("Could not load SDL2 function %s: %s\n", sdlFunctions[j].name, dlerror());
+			}
+		}
+	}
+	else
+	{
+		gEngfuncs.Con_Printf("Could not load SDL2: %s\n", dlerror());
+	}
+}
+
+void UnloadSDL2()
+{
+	for (size_t j=0; j<ARRAYSIZE(sdlFunctions); ++j) {
+		*(sdlFunctions[j].ppfnFunc) = nullptr;
+	}
+	if (sdl2Lib)
+		dlclose(sdl2Lib);
+	sdl2Lib = nullptr;
+}
 #endif
 
 #endif
+
+#endif
+
+bool GetFullscreenOffset_GoldSourceVguiHack(int& x, int& y)
+{
+	x = y = 0;
+#if GOLDSOURCE_LINUX
+	if (g_needsFullscreenVguiHack && pfnSDL_GL_GetCurrentWindow && pfnSDL_GetWindowPosition)
+	{
+		SDL_Window* window = pfnSDL_GL_GetCurrentWindow();
+		if (!window)
+			return false;
+
+		pfnSDL_GetWindowPosition(window, &x, &y);
+		return true;
+	}
+#endif
+	return false;
+}
 
 cl_enginefunc_t gEngfuncs;
 CHud gHUD;
@@ -594,6 +675,23 @@ extern void View_VidInit();
 
 int DLLEXPORT HUD_VidInit()
 {
+	const bool isHardware = IEngineStudio.IsHardware() != 0;
+
+	g_needsFullscreenVguiHack = false;
+#if GOLDSOURCE_LINUX
+	if (isHL25)
+	{
+		if (pfnSDL_GL_GetCurrentWindow && pfnSDL_GetWindowFlags)
+		{
+			SDL_Window* window = pfnSDL_GL_GetCurrentWindow();
+			if (window  && (pfnSDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN))
+			{
+				g_needsFullscreenVguiHack = true;
+			}
+		}
+	}
+#endif
+
 	if (!g_bindingsChecked && IsAnyXash())
 	{
 		g_bindingsChecked = true;
@@ -601,7 +699,7 @@ int DLLEXPORT HUD_VidInit()
 	}
 
 	manualSaveIsDisabled = false;
-	gHUD.m_iHardwareMode = IEngineStudio.IsHardware() != 0;
+	gHUD.m_iHardwareMode = isHardware;
 	HUD_ResetClientWeaponData();
 	gHUD.VidInit();
 	EV_VidInit();
@@ -754,6 +852,16 @@ the hud variables.
 
 void DLLEXPORT HUD_Init()
 {
+	isGSX = !isSomeXash && gEngfuncs.pfnGetCvarPointer("gsx_version") != nullptr;
+	isHL25 = !isGSX && !isSomeXash && gEngfuncs.pfnGetCvarPointer("gl_use_shaders") != nullptr;
+
+#if GOLDSOURCE_LINUX
+	if (isHL25)
+	{
+		LoadSDL2();
+	}
+#endif
+
 	HookClientCommands();
 	InitInput();
 	ParseDefaultShortcuts(g_DefaultCmdKeys, "default_keys.cfg");
@@ -956,6 +1064,9 @@ bool HUD_MessageBox( const char *msg )
 
 void DLLEXPORT HUD_Shutdown()
 {
+#if GOLDSOURCE_LINUX
+	UnloadSDL2();
+#endif
 	ShutdownInput();
 #if OPENGL_AVAILABLE
 	UnloadOpenGL();
@@ -970,17 +1081,10 @@ void DLLEXPORT HUD_Shutdown()
 	CL_UnloadParticleMan();
 }
 
-static bool isSomeXash = false;
-
 extern "C" int DLLEXPORT HUD_GetRenderInterface( int version, void *renderfuncs, void *callback )
 {
 	isSomeXash = true;
 	return 0;
-}
-
-bool IsAnyXash()
-{
-	return isSomeXash;
 }
 
 bool IsXashFWGS()

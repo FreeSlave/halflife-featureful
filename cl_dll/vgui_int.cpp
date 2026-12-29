@@ -20,6 +20,8 @@
 #include "vgui_TeamFortressViewport.h"
 #include "vgui_ControlConfigPanel.h"
 
+extern bool GetFullscreenOffset_GoldSourceVguiHack(int& x, int& y);
+
 namespace
 {
 
@@ -66,11 +68,83 @@ protected:
 
 }
 
+static int g_rootX = 0, g_rootY = 0;
+static bool g_rootMoved = false;
+
+class CRootOriginFix : public vgui::Panel
+{
+public:
+	CRootOriginFix() : vgui::Panel(0, 0, 0, 0)
+	{
+		setPaintEnabled(false);
+		setPaintBackgroundEnabled(false);
+		setPaintBorderEnabled(false);
+	}
+
+protected:
+	void paintTraverse(bool repaint) override
+	{
+		vgui::Panel* root = getParent();
+		int offsetX, offsetY;
+		if (!root || !GetFullscreenOffset_GoldSourceVguiHack(offsetX, offsetY))
+			return;
+
+		int x, y;
+		root->getPos(x, y);
+		if (x == 0 && y == 0)
+			return;
+
+		g_rootX = x;
+		g_rootY = y;
+		g_rootMoved = true;
+
+		root->setPos(0, 0);
+		root->solveTraverse();
+	}
+};
+
+class CRootOriginRestore : public vgui::Panel
+{
+public:
+	CRootOriginRestore() : vgui::Panel(0, 0, 0, 0) {}
+
+protected:
+	void paintTraverse(bool repaint) override
+	{
+		vgui::Panel* root = getParent();
+		if (root && g_rootMoved)
+		{
+			root->setPos(g_rootX, g_rootY);
+			g_rootMoved = false;
+		}
+	}
+};
+
 using namespace vgui;
 
 void VGui_ViewportPaintBackground( int extents[4] )
 {
-	gEngfuncs.VGui_ViewportPaintBackground( extents );
+	int sx, sy;
+	vgui::Panel* root = (vgui::Panel*)gEngfuncs.VGui_GetPanel();
+
+	if (root && GetFullscreenOffset_GoldSourceVguiHack(sx, sy) && (sx != 0 || sy != 0))
+	{
+		int original[4] =
+		{
+			extents[0] + g_rootX, extents[1] + g_rootY,
+			extents[2] + g_rootX, extents[3] + g_rootY
+		};
+
+		root->setPos(g_rootX, g_rootY);
+		root->solveTraverse();
+
+		gEngfuncs.VGui_ViewportPaintBackground(original);
+
+		root->setPos(0, 0);
+		root->solveTraverse();
+		return;
+	}
+	gEngfuncs.VGui_ViewportPaintBackground(extents);
 }
 
 void* VGui_GetPanel()
@@ -87,6 +161,13 @@ void VGui_Startup()
 	root->setLayout( new BorderLayout( 0 ) );
 
 	// root->getSurfaceBase()->setEmulatedCursorVisible( true );
+
+	static CRootOriginFix* originFix = nullptr;
+	if (!originFix)
+	{
+		originFix = new CRootOriginFix();
+		originFix->setParent(root);
+	}
 
 	if( gViewPort != NULL )
 	{
@@ -108,6 +189,13 @@ void VGui_Startup()
 	TexturePanel *texturePanel = new TexturePanel();
 	texturePanel->setParent( gViewPort );
 	*/
+
+	static CRootOriginRestore* originRestore = nullptr;
+	if (!originRestore)
+	{
+		originRestore = new CRootOriginRestore();
+		originRestore->setParent(root);
+	}
 }
 
 void VGui_Shutdown()
@@ -115,8 +203,3 @@ void VGui_Shutdown()
 	delete gViewPort;
 	gViewPort = NULL;
 }
-
-
-
-
-
