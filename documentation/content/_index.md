@@ -54,6 +54,8 @@ Half-Life Featureful is not just an SDK developed in isolation. It is the result
 * [Half-Life: Military Duty - Operation Firestorm](https://www.moddb.com/mods/military-duty)
 * [X - Conundrum](https://www.moddb.com/mods/x-conundrum) - demo available (the mod has since branched off and now uses its own game code).
 * [Retrograde](https://www.moddb.com/mods/retrograde) (the mod has since branched off and now uses its own game code)
+* [Half-Life: Isotope](https://www.moddb.com/mods/half-life-isotope) - demo available.
+* [Half-Life: Resonance Aftershock](https://www.moddb.com/mods/half-life-resonance-aftershock) - demo available.
 * [Half-Life: The Shotgun Manifesto](https://www.moddb.com/mods/half-life-the-shotgun-manifesto) - demo available.
 * [Half-Life: Sleep-Deprived](https://www.moddb.com/mods/half-life-sleep-deprived) (the mod has since branched off and now uses its own game code)
 * [Half-Life: Static Interference](https://www.moddb.com/mods/half-life-static-interference) - demo available.

@@ -159,11 +159,34 @@ The cvars related to node graph building: they must be set before the graph rebu
 * `nodegraph_testhull_drop_delay`. When the graph needs rebuilding the game creates a test hull which is later used to walk paths between nodes and create connections. This is the delay (in seconds) before the test hull is teleported to the first node and the *Node Graph out of Date. Rebuilding...* message is shown. Default value is 1.
 * `nodegraph_build_delay`. After the `nodegraph_testhull_drop_delay` has passed, the test hull waits a bit before it actually starts building a node graph. This is the delay (in seconds) after the *Node Graph out of Date. Rebuilding...* message is shown and before the node graph building is called. Default value is 1. Together with `nodegraph_testhull_drop_delay` this means the actual node graph building is delayed by 2 seconds following the map loading by default. The delay might be necessary to allow other entities properly initialize and move themselves. However, 2 seconds might be too much (especially inconvenient when you need to launch your maps to generate node graphs before release), so you may experiment with lower delays.
 
+### Item respawn
+
+In multiplayer items and weapons respawn after a certain time. Wall chargers get recharged.
+
+* `mp_weapon_respawndelay` - weapon respawn time. Value -2 means default delay (20 seconds). Value -1 means weapons never respawn (non-exhaustible weapons still repsawn instantly if `mp_weaponstay` is set).
+* `mp_ammo_respawndelay` - ammo respawn time. Value -2 means default delay (20 seconds). Value -1 means ammo items never respawn.
+* `mp_item_respawndelay` - items (like healthkits and batteries) respawn time. Value -2 means default delay (30 seconds). Value -1 means items never respawn.
+* `mp_healthcharger_rechargetime` - health charger recharge time. Value -2 means default delay (30 seconds). Other negative values and 0 mean to never recharge.
+* `mp_hevcharger_rechargetime` - HEV charger recharge time. Value -2 means default delay (30 seconds). Other negative values and 0 mean to never recharge.
+
+{{% hint info %}}
+The items dropped from monsters are set to never respawn independent of cvars.
+{{% /hint %}}
+
 ### Weapons
 
 * `mp_allowdropammo` - whether the ammo drop via the `dropammo` and `dropammo2` commands are allowed in multiplayer. The default value is 1.
 * `sp_allowdropammo` - whether the ammo drop via the `dropammo` and `dropammo2` commands are allowed in singleplayer. The default value is 0.
 * `mp_playtexturesounds` - whether the material-specific hit sounds should be played in multiplayer for melee hits. The default value is 1. Note: in Half-Life they didn't play in multiplayer (set `mp_playtexturesounds` to 0 to retain this behavior).
+
+### Co-op
+
+The following cvars are used only when the server is launched with `coop` cvar set to non-zero value.
+
+* `mp_npckill` - whether ally monsters can be harmed
+    - 0 - can't be hurt.
+    - 1 - can be hurt as usual.
+    - 2 - can't be hurt by other allies (players and other monsters).
 
 ### Speedrunning and movement
 

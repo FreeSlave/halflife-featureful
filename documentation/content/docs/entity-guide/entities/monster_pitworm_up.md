@@ -7,6 +7,10 @@ bookToC: false
 
 The boss worm creature from Opposing Force.
 
+## Bugfixes
+
+* Fixed Pit Worm blocking the doors while it's dying which might have softlocked the player in the original Opposing Force campaign if the player activates the bridge at a certain time.
+
 ### Skill variables
 
 * **sk_pitworm_health** - monster's health.

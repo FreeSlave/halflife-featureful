@@ -91,8 +91,14 @@ Some Half-Life behavior aspects were changed from vanilla to better alternatives
 * `monsters_delegate_squad_leadership`
 * `monsters_eat_for_health`
 
-Also some [vortigaunt's]({{< ref monster_alien_slave >}}) and [bullsquid's]({{< ref monster_bullchicken >}}) new abilities are enabled by default - they can be disabled via the [skill.cfg]({{< ref skill-variables >}}).
+There're also some [cvars]({{< ref "cvars/#server-cvars" >}}) that you might be interested in changing in [featureful_exec.cfg](https://github.com/FreeSlave/halflife-featureful/blob/featureful/features/featureful_exec.cfg):
 
-[Sentry turrets]({{< ref monster_sentry >}}) now retract after 15 seconds of searching the enemy, like other turrets. In Half-Life they retract after 1 million seconds (essentially never). Use `sk_sentry_searchtime` skill variable to change this duration.
+* Set `items_physics_fix "4"` to ensure the items won't fall through when they're spawned close to the walls.
+* Set `npc_forget_enemy_time` to some value, e.g. 15, to let monsters forget about their enemy if they didn't see the enemy for this duration.
+* Set `npc_tridepth "2"` to let better path-finding for NPCs who follow the player in locations without nodes.
+* Set `npc_trace_hull_attack_retry "1"` to let monsters perform better melee attack checks.
+* Set `npc_fail_duration` to some lower value (e.g. 1) to make NPC responsive sooner after they fail an AI schedule.
+* Set `nodegraph_linknodes_retry "1"` for better node linking on stairs.
+* Set `nodegraph_testhull_drop_delay` and `nodegraph_build_delay` to some smaller values (e.g. 0.5) so the node graph is built sooner after the map load.
 
-There're also some [cvars]({{< ref "cvars/#server-cvars" >}}) that you might be interested in changing in [featureful_exec.cfg](https://github.com/FreeSlave/halflife-featureful/blob/featureful/features/featureful_exec.cfg).
+See more: [Compatibility]({{< ref compatibility >}}).
