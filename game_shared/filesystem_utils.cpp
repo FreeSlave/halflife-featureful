@@ -59,7 +59,7 @@ static bool FileSystem_InitializeGameDirectory()
 	const std::size_t BufferSize = MAX_PATH + 1;
 	gameDirectory.resize(BufferSize);
 
-	const DWORD charactersWritten = GetModuleFileNameA(NULL, gameDirectory.data(), BufferSize);
+	const DWORD charactersWritten = GetModuleFileNameA(NULL, &gameDirectory[0], BufferSize);
 
 	if (charactersWritten == BufferSize)
 	{
