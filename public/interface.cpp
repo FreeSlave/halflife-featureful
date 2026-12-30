@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include "interface.h"
+#include "build.h"
 
 #if !defined ( _WIN32 )
 // Linux doesn't have this function so this emulates its functionality
@@ -141,6 +142,8 @@ CSysModule	*Sys_LoadModule( const char *pModuleName )
 {
 #if defined ( _WIN32 )
 	HMODULE hDLL = LoadLibrary( pModuleName );
+#elif XASH_ANDROID
+	HMODULE hDLL  = dlopen(pModuleName, RTLD_NOW);
 #else
 	HMODULE hDLL  = NULL;
 	char szAbsoluteModuleName[1024];
@@ -174,7 +177,9 @@ CSysModule	*Sys_LoadModule( const char *pModuleName )
 #elif defined(OSX)
 		printf("Error:%s\n",dlerror());
 		_snprintf( str, sizeof(str), "%s.dylib", szAbsoluteModuleName );
-		hDLL = dlopen(str, RTLD_NOW);		
+		hDLL = dlopen(str, RTLD_NOW);
+#elif XASH_ANDROID
+		printf("Error:%s\n",dlerror());
 #else
 		printf("Error:%s\n",dlerror());
 		_snprintf( str, sizeof(str), "%s.so", szAbsoluteModuleName );

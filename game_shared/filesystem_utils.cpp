@@ -34,6 +34,7 @@
 #include "hud.h"
 #endif
 
+#include "build.h"
 #include "interface.h"
 
 #include "filesystem_utils.h"
@@ -122,6 +123,8 @@ bool FileSystem_LoadFileSystem()
 	const char* szFsModule = "filesystem_stdio.dll";
 #elif defined(OSX)
 	const char* szFsModule = "filesystem_stdio.dylib";
+#elif XASH_ANDROID
+	const char* szFsModule = "libfilesystem_stdio.so";
 #else
 	const char* szFsModule = "filesystem_stdio.so";
 #endif
