@@ -63,6 +63,11 @@ static bool isGSX = false;
 static bool isSomeXash = false;
 static bool g_needsFullscreenVguiHack = false;
 
+bool IsHL25()
+{
+	return isHL25;
+}
+
 bool IsAnyXash()
 {
 	return isSomeXash;
@@ -96,6 +101,10 @@ decltype(&glPushMatrix) GL_glPushMatrix = nullptr;
 decltype(&glPopMatrix) GL_glPopMatrix = nullptr;
 decltype(&glFrustum) GL_glFrustum = nullptr;
 
+decltype(&glIsTexture) GL_glIsTexture = nullptr;
+decltype(&glGetIntegerv) GL_glGetIntegerv = nullptr;
+decltype(&glGetTexParameteriv) GL_glGetTexParameteriv = nullptr;
+
 struct OpenGLFunction
 {
 	void** ppfnFunc;
@@ -113,7 +122,10 @@ static OpenGLFunction openglFunctions[] = {
 	{(void**)&GL_glLoadIdentity, "glLoadIdentity"},
 	{(void**)&GL_glPushMatrix, "glPushMatrix"},
 	{(void**)&GL_glPopMatrix, "glPopMatrix"},
-	{(void**)&GL_glFrustum, "glFrustum"}
+	{(void**)&GL_glFrustum, "glFrustum"},
+	{(void**)&GL_glIsTexture, "glIsTexture"},
+	{(void**)&GL_glGetIntegerv, "glGetIntegerv"},
+	{(void**)&GL_glGetTexParameteriv, "glGetTexParameteriv"},
 };
 
 #ifdef _WIN32

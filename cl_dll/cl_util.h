@@ -177,6 +177,7 @@ float UTIL_ApproachAngle( float target, float value, float speed );
 HSPRITE LoadSprite( const char *pszName );
 
 bool HUD_MessageBox( const char *msg );
+bool IsHL25();
 bool IsAnyXash();
 bool IsXashFWGS();
 bool LibrarySideFullbrightSupportIsOn();

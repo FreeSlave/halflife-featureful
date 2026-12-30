@@ -1105,6 +1105,7 @@ struct ClientFeatures
 	fixed_string<64> water_hit_ripple;
 
 	bool fullbright_textures;
+	bool fix_hl25_studio_textures;
 };
 
 #define MAX_DLIGHTS 32

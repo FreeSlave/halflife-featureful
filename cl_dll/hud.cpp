@@ -139,6 +139,7 @@ ClientFeatures::ClientFeatures()
 	water_hit_puff = "sprites/mommaspout.spr";
 
 	fullbright_textures = true;
+	fix_hl25_studio_textures = true;
 }
 
 static cvar_t* CVAR_CREATE_INTVALUE(const char* name, int value, int flags)
@@ -1154,6 +1155,7 @@ void CHud::ParseClientFeatures()
 		{ "use_divider_sprite", clientFeatures.use_divider_sprite },
 		{ "weaponmode_uses_hud_color", clientFeatures.weaponmode_uses_hud_color },
 		{ "fullbright_textures", clientFeatures.fullbright_textures },
+		{ "fix_hl25_studio_textures", clientFeatures.fix_hl25_studio_textures },
 	};
 	KeyValueDefinition<ClientFeatures::VerticalAlign> verticalAligns[] = {
 		{ "health_vertical_align", clientFeatures.health_vertical_align },

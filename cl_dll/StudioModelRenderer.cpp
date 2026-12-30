@@ -54,6 +54,54 @@ extern Vector g_vViewUp;
 extern cvar_t *default_fov;
 extern cvar_t *cl_viewmodel_fov;
 
+#if OPENGL_AVAILABLE
+static void DisableMipmaps(int texnum)
+{
+	GLuint id = (GLuint)( texnum & 0xFFFF );
+
+	if (!id || !GL_glIsTexture( id ))
+		return;
+
+	GL_glBindTexture(GL_TEXTURE_2D, id);
+
+	GLint filter = 0;
+	GL_glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, &filter);
+
+	if ( filter == GL_LINEAR_MIPMAP_LINEAR || filter == GL_LINEAR_MIPMAP_NEAREST )
+		GL_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	else if ( filter == GL_NEAREST_MIPMAP_LINEAR || filter == GL_NEAREST_MIPMAP_NEAREST )
+		GL_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+}
+
+static void ApplyStudioTextureFix(studiohdr_t *hdr, model_t *model)
+{
+	if (!hdr)
+		return;
+
+	if (hdr->textureindex == 0)
+	{
+		if (!model || !model->texinfo)
+			return;
+
+		// <name>T.mdl
+		hdr = (studiohdr_t *)IEngineStudio.Mod_Extradata( (model_t*)model->texinfo );
+
+		if (!hdr || hdr->textureindex == 0)
+			return;
+	}
+
+	GLint previous = 0;
+	GL_glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+
+	mstudiotexture_t *textures = (mstudiotexture_t *)( (byte *)hdr + hdr->textureindex );
+
+	for (int i = 0; i < hdr->numtextures; i++)
+		DisableMipmaps(textures[i].index);
+
+	GL_glBindTexture(GL_TEXTURE_2D, (GLuint)previous);
+}
+#endif
+
 /////////////////////
 // Implementation of CStudioModelRenderer.h
 #define LEGS_BONES_COUNT	8
@@ -1828,6 +1876,12 @@ void CStudioModelRenderer::StudioRenderModel()
 		else
 			StudioRenderFinal();
 	}
+#if OPENGL_AVAILABLE
+	if (IEngineStudio.IsHardware() && IsHL25() && gHUD.clientFeatures.fix_hl25_studio_textures)
+	{
+		ApplyStudioTextureFix(m_pStudioHeader, m_pRenderModel);
+	}
+#endif
 }
 
 /*

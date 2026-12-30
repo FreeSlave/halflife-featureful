@@ -39,11 +39,17 @@ extern decltype(&glBindTexture) GL_glBindTexture;
 extern decltype(&glTexImage2D) GL_glTexImage2D;
 extern decltype(&glTexParameteri) GL_glTexParameteri;
 
+// For custom viewmodel fov
 extern decltype(&glMatrixMode) GL_glMatrixMode;
 extern decltype(&glLoadIdentity) GL_glLoadIdentity;
 extern decltype(&glPushMatrix) GL_glPushMatrix;
 extern decltype(&glPopMatrix) GL_glPopMatrix;
 extern decltype(&glFrustum) GL_glFrustum;
+
+// To fix studio model texturs on hl25
+extern decltype(&glIsTexture) GL_glIsTexture;
+extern decltype(&glGetIntegerv) GL_glGetIntegerv;
+extern decltype(&glGetTexParameteriv) GL_glGetTexParameteriv;
 
 #endif
 
