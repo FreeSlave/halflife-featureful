@@ -4,5 +4,6 @@
 
 char* ReadFileContents(const char* fileName, int& fileSize);
 void FreeFileContents(char* pMemFile);
+bool FileExists(const char* fileName);
 
 #endif

@@ -28,6 +28,7 @@
 #include	"soundent.h"
 #include	"game.h"
 #include	"visuals_utils.h"
+#include	"file_utils.h"
 
 // houndeye does 20 points of damage spread over a sphere 384 units in diameter, and each additional 
 // squad member increases the BASE damage by 110%, per the spec.
@@ -1588,13 +1589,7 @@ void CDeadHoundeye::Precache()
 	{
 		if (!g_checkedHoundeyeDeadModel)
 		{
-			int fileSize;
-			byte* pMemFile = g_engfuncs.pfnLoadFileForMe(HOUNDEYE_DEAD_MODEL, &fileSize);
-			if (pMemFile)
-			{
-				g_hasHoundeyeDeadModel = true;
-				g_engfuncs.pfnFreeFile(pMemFile);
-			}
+			g_hasHoundeyeDeadModel = FileExists(HOUNDEYE_DEAD_MODEL);
 			g_checkedHoundeyeDeadModel = true;
 
 			ALERT(at_aiconsole, "%s model %s\n", HOUNDEYE_DEAD_MODEL, g_hasHoundeyeDeadModel ? "exists" : "doesn't exist");

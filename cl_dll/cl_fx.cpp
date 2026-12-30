@@ -11,6 +11,7 @@
 #include "hl_palette.h"
 #include "particleman.h"
 #include "studio_getters.h"
+#include "file_utils.h"
 
 model_t* cl_sprite_ricochet = nullptr;
 model_t* cl_sprite_dot = nullptr;
@@ -45,12 +46,9 @@ void LoadDefaultSprites()
 
 	{
 		const char* const dotIndexPath = "sprites/dot_index.spr";
-		int fileSize;
-		auto pfile = gEngfuncs.COM_LoadFile(dotIndexPath, 5, &fileSize);
-		if (pfile)
+		if (FileExists(dotIndexPath))
 		{
 			cl_sprite_dot_index = const_cast<model_t*>(gEngfuncs.GetSpritePointer(gEngfuncs.pfnSPR_Load(dotIndexPath)));
-			gEngfuncs.COM_FreeFile(pfile);
 		}
 		else
 		{

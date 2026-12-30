@@ -2,9 +2,11 @@
 
 #if CLIENT_DLL
 #include "cl_dll.h"
+#include "filesystem_utils.h"
 #elif SERVER_DLL
 #include "extdll.h"
 #include "enginecallback.h"
+#include "filesystem_utils.h"
 #else
 #include <cstdio>
 #include <cstdlib>
@@ -43,4 +45,26 @@ void FreeFileContents(char* pMemFile)
 #else
 	free(pMemFile);
 #endif
+}
+
+bool FileExists(const char* fileName)
+{
+#if CLIENT_DLL || SERVER_DLL
+	if (g_pFileSystem)
+	{
+		return g_pFileSystem->FileExists(fileName);
+	}
+	else
+	{
+		int fileSize;
+		char *pMemFile = ReadFileContents(fileName, fileSize);
+		if (pMemFile)
+		{
+			FreeFileContents(pMemFile);
+			return true;
+		}
+		return false;
+	}
+#endif
+	return false;
 }

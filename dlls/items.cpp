@@ -31,6 +31,7 @@
 #include "animation.h"
 #include "common_soundscripts.h"
 #include "inventory.h"
+#include "file_utils.h"
 
 class CWorldItem : public CBaseEntity
 {
@@ -1145,13 +1146,7 @@ public:
 	{
 		if (!g_checkedFlashligthModel)
 		{
-			int fileSize;
-			byte* pMemFile = g_engfuncs.pfnLoadFileForMe( FLASHLIGHT_MODEL, &fileSize );
-			if (pMemFile)
-			{
-				g_hasFlashlightModel = true;
-				g_engfuncs.pfnFreeFile( pMemFile );
-			}
+			g_hasFlashlightModel = FileExists(FLASHLIGHT_MODEL);
 			g_checkedFlashligthModel = true;
 		}
 
