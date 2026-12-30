@@ -1022,6 +1022,18 @@ void ClientUserInfoChanged( edict_t *pEntity, char *infobuffer )
 bool g_PlayerFullyInitialized[MAX_CLIENTS];
 static int g_serveractive = 0;
 
+std::set<edict_t*> g_parentedEnts;
+
+void RegisterParentedEnt(edict_t* ent)
+{
+	g_parentedEnts.insert(ent);
+}
+
+void UnregisterParentedEnt(edict_t* ent)
+{
+	g_parentedEnts.erase(ent);
+}
+
 void ServerDeactivate()
 {
 	//ALERT( at_console, "ServerDeactivate()\n" );
@@ -1038,37 +1050,34 @@ void ServerDeactivate()
 	// Peform any shutdown operations here...
 	//
 	memset(g_PlayerFullyInitialized, 0, sizeof(g_PlayerFullyInitialized));
+	g_parentedEnts.clear();
 }
 
 void ServerActivate( edict_t *pEdictList, int edictCount, int clientMax )
 {
-	int		i;
-	CBaseEntity	*pClass;
-
 	//ALERT( at_console, "ServerActivate()\n" );
 
 	// Every call to ServerActivate should be matched by a call to ServerDeactivate
 	g_serveractive = 1;
 
 	// Activate can change the entity's position (e.g. func_train), which is important for parenting system, so do a separate loop before Activate loop
-	for( i = 0; i < edictCount; i++ )
+	for( int i = clientMax + 1; i < edictCount; i++ )
 	{
 		if (pEdictList[i].free)
 			continue;
 
-		if ((i > 0 && i <= clientMax) || !pEdictList[i].pvPrivateData)
-			continue;
-
-		pClass = CBaseEntity::Instance( &pEdictList[i] );
+		CBaseEntity	*pClass = CBaseEntity::OwnInstance( &pEdictList[i] );
 		if (pClass && !FBitSet(pClass->pev->flags, FL_DORMANT))
 		{
 			if (pClass->m_ParentHandle == 0)
 				pClass->SetParent();
+			if (pClass->m_ParentHandle != 0)
+				RegisterParentedEnt(&pEdictList[i]);
 		}
 	}
 
 	// Clients have not been initialized yet
-	for( i = 0; i < edictCount; i++ )
+	for( int i = 0; i < edictCount; i++ )
 	{
 		if( pEdictList[i].free )
 			continue;
@@ -1077,7 +1086,7 @@ void ServerActivate( edict_t *pEdictList, int edictCount, int clientMax )
 		if( (i > 0 && i <= clientMax) || !pEdictList[i].pvPrivateData )
 			continue;
 
-		pClass = CBaseEntity::Instance( &pEdictList[i] );
+		CBaseEntity	*pClass = CBaseEntity::Instance( &pEdictList[i] );
 		// Activate this entity if it's got a class & isn't dormant
 		if( pClass && !( pClass->pev->flags & FL_DORMANT ) )
 		{
@@ -1172,26 +1181,19 @@ void StartFrame()
 	if( g_fGameOver )
 		return;
 
+	for (edict_t* pEdict : g_parentedEnts)
 	{
-		edict_t *pEdict = g_engfuncs.pfnPEntityOfEntIndex(1);
+		if (pEdict->free)
+			continue;
 
-		if (pEdict)
-		{
-			for (int i = 1; i < gpGlobals->maxEntities; i++, pEdict++)
-			{
-				if (pEdict->free)
-					continue;
+		CBaseEntity *pEntity = CBaseEntity::OwnInstance(pEdict);
+		if (!pEntity)
+			continue;
 
-				CBaseEntity *pEntity = CBaseEntity::OwnInstance(pEdict);
-				if (!pEntity)
-					continue;
+		if (pEntity->m_ParentHandle == 0)
+			continue;
 
-				if (pEntity->m_ParentHandle == 0)
-					continue;
-
-				pEntity->ProcessChild();
-			}
-		}
+		pEntity->ProcessChild();
 	}
 
 	gpGlobals->teamplay = teamplay.value;

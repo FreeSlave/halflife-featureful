@@ -103,6 +103,8 @@ bool CBaseDMStart::IsTriggered( CBaseEntity *pEntity )
 	return master;
 }
 
+extern void UnregisterParentedEnt(edict_t* ent);
+
 // This updates global tables that need to know about entities being removed
 void CBaseEntity::UpdateOnRemove()
 {
@@ -127,6 +129,8 @@ void CBaseEntity::UpdateOnRemove()
 
 	UTIL_RemoveAndClean(m_passiveRegenSprite);
 	UTIL_RemoveAndClean(m_activeRegenSprite);
+
+	UnregisterParentedEnt(edict());
 }
 
 // Convenient way to delay removing oneself
