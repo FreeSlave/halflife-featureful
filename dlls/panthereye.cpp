@@ -243,8 +243,6 @@ void CPantherEye::HandleAnimEvent( MonsterEvent_t *pEvent )
 			params.damageInfo.damage = GetSkillValue("panthereye_dmg_claw");
 			params.hitSoundScript = attackHitSoundScript;
 			params.missSoundScript = attackMissSoundScript;
-			params.soundScript = attackSoundScript;
-			params.soundScriptChance = 0.5f;
 			SetTraceHullAttackParamsFromTemplate(pEvent->event, params);
 			PerformTraceHullAttack(params);
 			break;
@@ -262,8 +260,6 @@ void CPantherEye::HandleAnimEvent( MonsterEvent_t *pEvent )
 			params.damageInfo.damage = GetSkillValue("panthereye_dmg_claw");
 			params.hitSoundScript = attackHitSoundScript;
 			params.missSoundScript = attackMissSoundScript;
-			params.soundScript = attackSoundScript;
-			params.soundScriptChance = 0.5f;
 			SetTraceHullAttackParamsFromTemplate(pEvent->event, params);
 			PerformTraceHullAttack(params);
 			break;
@@ -281,8 +277,6 @@ void CPantherEye::HandleAnimEvent( MonsterEvent_t *pEvent )
 			params.damageInfo.damage = GetSkillValue("panthereye_dmg_claw");
 			params.hitSoundScript = attackHitSoundScript;
 			params.missSoundScript = attackMissSoundScript;
-			params.soundScript = attackSoundScript;
-			params.soundScriptChance = 0.5f;
 			SetTraceHullAttackParamsFromTemplate(pEvent->event, params);
 			PerformTraceHullAttack(params);
 			break;
@@ -335,6 +329,10 @@ void CPantherEye::StartTask(Task_t *pTask)
 	{
 		if (GetLeapAttackStart().setTouchEarly)
 			SetLeapAttackTouch();
+	}
+	else if (pTask->iTask == TASK_MELEE_ATTACK1)
+	{
+		EmitSoundScript(attackSoundScript);
 	}
 }
 
