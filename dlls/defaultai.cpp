@@ -1677,6 +1677,9 @@ Schedule_t* CBaseMonster::GetScheduleOfType( int Type )
 					return slFaceScript;
 				case SCRIPT_MOVE_TELEPORT:
 					return slTeleportToScript;
+				default:
+					ALERT( at_error, "%s \"%s\": unknown m_fMoveTo value %d\n", STRING( m_pCine->pev->classname ), STRING( m_pCine->pev->targetname ), m_pCine->m_fMoveTo );
+					return slWaitScript;
 			}
 			break;
 		}
