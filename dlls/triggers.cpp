@@ -6588,7 +6588,11 @@ void CMotionManager::AffectTargets(CBaseEntity* pActivator)
 		{
 			do
 			{
-				Affect( pTarget, pActivator );
+				// The threads carry the name of their manager: with that name as the target
+				// each new thread was found again and got its own thread.
+				if( pTarget != this && !FClassnameIs( pTarget->pev, "motion_thread" ))
+					Affect( pTarget, pActivator );
+
 				pTarget = UTIL_FindEntityByTargetname(pTarget, STRING(pev->target), pActivator);
 			} while ( pTarget );
 		}
