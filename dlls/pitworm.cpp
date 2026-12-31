@@ -44,7 +44,7 @@ public:
 	{
 		SetMyObjectCollisionBox(Vector( -400, -400, 0 ), Vector( 400, 400, 850 ));
 	}
-	bool HandleDoorBlockage(CBaseEntity *pDoor)
+	bool HandleDoorBlockage(CBaseEntity *pDoor) override
 	{
 		return pev->deadflag != DEAD_NO;
 	}

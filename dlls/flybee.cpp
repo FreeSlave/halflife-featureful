@@ -56,7 +56,7 @@ public:
 	Schedule_t *GetSchedule() override;
 	Schedule_t *GetScheduleOfType( int Type ) override;
 
-	void OnDying(bool gibbed, CBaseEntity* pKiller)
+	void OnDying(bool gibbed, CBaseEntity* pKiller) override
 	{
 		CFlyingMonster::OnDying(gibbed, pKiller);
 		ClearBits(pev->flags, FL_FLY);
