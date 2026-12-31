@@ -259,8 +259,10 @@ void CustomAudio_Init()
 	gEngfuncs.pfnHookUserMsg(GAMESOUNDMSG_NAME, __MsgFunc_GameSound);
 	gEngfuncs.pfnHookUserMsg(MUSICMSG_NAME, __MsgFunc_CDTrack);
 
+#ifdef GOLDSOURCE_SUPPORT
 	volumeCvar = gEngfuncs.pfnGetCvarPointer("volume");
 	mp3VolumeCvar = gEngfuncs.pfnGetCvarPointer("MP3Volume");
+#endif
 }
 
 void CustomAudio_VidInit()
