@@ -223,10 +223,50 @@ const char* UseTypeToString(USE_TYPE useType)
 	}
 }
 
+// Targets are used at once: entities which trigger each other without a delay never returned.
+namespace
+{
+const int MAX_FIRE_DEPTH = 128; // entities which wait for each other
+const int MAX_FIRE_CHAIN = 4096; // all of one chain, two calls per entity multiply
+
+int s_fireDepth, s_fireCount;
+bool s_fireReported;
+
+struct CFireChain
+{
+	CFireChain()
+	{
+		if( !s_fireDepth++ )
+		{
+			s_fireCount = 0;
+			s_fireReported = false;
+		}
+		s_fireCount++;
+	}
+
+	~CFireChain() { s_fireDepth--; }
+
+	bool Endless( const char *targetName ) const
+	{
+		if( s_fireDepth <= MAX_FIRE_DEPTH && s_fireCount <= MAX_FIRE_CHAIN )
+			return false;
+
+		if( !s_fireReported )
+			ALERT( at_error, "endless chain of triggers stopped at \"%s\"\n", targetName );
+		s_fireReported = true;
+		return true;
+	}
+};
+}
+
 void FireTargets(const char *targetName, CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value, bool (*FilterEntities)(CBaseEntity*, CBaseEntity*, CBaseEntity*, USE_TYPE, float))
 {
 	CBaseEntity* pTarget = NULL;
 	if( !targetName || *targetName == '\0' )
+		return;
+
+	CFireChain chain;
+	if( chain.Endless( targetName ) )
 		return;
 
 	const char* useTypeString = UseTypeToString(useType);
