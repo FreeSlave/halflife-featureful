@@ -7,6 +7,10 @@ bookToC: false
 
 [TWHL](https://twhl.info/wiki/page/monster_houndeye)
 
+### Bugfixes
+
+* Fixed houndeyes not immediately dying if they're killed in their sleep.
+
 ### Changes
 
 * Squad leader can play `leaderlook` animation (a feature missing in Half-Life).

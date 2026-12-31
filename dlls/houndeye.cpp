@@ -1205,55 +1205,63 @@ IMPLEMENT_CUSTOM_SCHEDULES( CHoundeye, CFollowingMonster )
 //=========================================================
 Schedule_t *CHoundeye::GetScheduleOfType( int Type ) 
 {
-	if (FBitSet(pev->spawnflags, SF_HOUNDEYE_START_SLEEPING))
+	if (IsFullyAlive())
 	{
-		return &slHoundDeepSleep[0];
-	}
-	if( m_iAsleep )
-	{
-		if (m_iAsleep == HOUNDEYE_FORCE_URGENT_WAKING)
+		if (FBitSet(pev->spawnflags, SF_HOUNDEYE_START_SLEEPING))
 		{
-			return &slHoundWakeUrgent[0];
+			return &slHoundDeepSleep[0];
 		}
-		if (m_iAsleep == HOUNDEYE_FORCE_LAZY_WAKING)
+		if( m_iAsleep )
 		{
-			return &slHoundWakeLazyNoWait[0];
-		}
-		// if the hound is sleeping, must wake and stand!
-		if( HasConditions( bits_COND_HEAR_SOUND ) )
-		{
-			CSound *pWakeSound = PBestSound();
-			ASSERT( pWakeSound != NULL );
-			if( pWakeSound )
+			if (m_iAsleep == HOUNDEYE_FORCE_URGENT_WAKING)
 			{
-				MakeIdealYaw( pWakeSound->m_vecOrigin );
-
-				if( FLSoundVolume( pWakeSound ) >= HOUNDEYE_SOUND_STARTLE_VOLUME )
-				{
-					// awakened by a loud sound
-					return &slHoundWakeUrgent[0];
-				}
+				return &slHoundWakeUrgent[0];
 			}
-			// sound was not loud enough to scare the bejesus out of houndeye
-			return &slHoundWakeLazy[0];
+			if (m_iAsleep == HOUNDEYE_FORCE_LAZY_WAKING)
+			{
+				return &slHoundWakeLazyNoWait[0];
+			}
+			// if the hound is sleeping, must wake and stand!
+			if( HasConditions( bits_COND_HEAR_SOUND ) )
+			{
+				CSound *pWakeSound = PBestSound();
+				ASSERT( pWakeSound != NULL );
+				if( pWakeSound )
+				{
+					MakeIdealYaw( pWakeSound->m_vecOrigin );
+
+					if( FLSoundVolume( pWakeSound ) >= HOUNDEYE_SOUND_STARTLE_VOLUME )
+					{
+						// awakened by a loud sound
+						return &slHoundWakeUrgent[0];
+					}
+				}
+				// sound was not loud enough to scare the bejesus out of houndeye
+				return &slHoundWakeLazy[0];
+			}
+			else if( HasConditions( bits_COND_NEW_ENEMY ) )
+			{
+				MakeIdealYaw( m_vecEnemyLKP );
+				// get up fast, to fight.
+				return &slHoundWakeUrgent[0];
+			}
+			else if( HasConditions( bits_COND_LIGHT_DAMAGE | bits_COND_HEAVY_DAMAGE ) )
+			{
+				return &slHoundWakeUrgent[0];
+			}
+			else
+			{
+				// hound is waking up on its own
+				return &slHoundWakeLazy[0];
+			}
 		}
-		else if( HasConditions( bits_COND_NEW_ENEMY ) )
+		if ( m_iBlink == HOUNDEYE_HALF_BLINK )
 		{
-			MakeIdealYaw( m_vecEnemyLKP );
-			// get up fast, to fight.
-			return &slHoundWakeUrgent[0];
-		}
-		else
-		{
-			// hound is waking up on its own
-			return &slHoundWakeLazy[0];
+			pev->skin = HOUNDEYE_EYE_OPEN;
+			m_iBlink = HOUNDEYE_BLINK;
 		}
 	}
-	if ( m_iBlink == HOUNDEYE_HALF_BLINK )
-	{
-		pev->skin = HOUNDEYE_EYE_OPEN;
-		m_iBlink = HOUNDEYE_BLINK;
-	}
+
 	switch( Type )
 	{
 	case SCHED_IDLE_STAND:
