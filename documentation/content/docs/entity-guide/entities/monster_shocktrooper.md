@@ -5,6 +5,12 @@ bookToC: false
 
 # ![](/images/opfor.png) monster_shocktrooper
 
+{{% hint warning %}}
+The original shock trooper model from Opposing Force (**models/strooper.mdl**) has a bug with `limpingwalk` sequence (used by shock trooper when it's low on health) - the sequence doesn't have a looping flag, so the monster plays the sequence once and then just moves towards its goal without animation. The fixed model is distributed with the sample mod. Make sure your shock trooper model has a looping flag on the `limpingwalk` sequence.
+
+The `frontkick` sequence on the original model references sounds by wrong paths (missing the **.wav** extension). This is fixed in the sample mod as well.
+{{% /hint %}}
+
 ### Parameters
 
 * See [monster_human_grunt]({{< ref "monster_human_grunt/#new-parameters" >}}).
@@ -48,6 +54,3 @@ bookToC: false
 * [shock_beam visuals]({{< ref "shock_beam/#visuals" >}}).
 * [spore visuals]({{< ref "spore/#visuals" >}}).
 
-### Bugfixes
-
-The original shock trooper model from Opposing Force (**models/strooper.mdl**) has a bug with `limpingwalk` sequence (used by shock trooper when it's low on health) - the sequence doesn't have a looping flag, so the monster plays the sequence once and then just moves towards its goal without animation. The fixed model is distributed with the sample mod. Make sure your shock trooper model has a looping flag on the `limpingwalk` sequence.

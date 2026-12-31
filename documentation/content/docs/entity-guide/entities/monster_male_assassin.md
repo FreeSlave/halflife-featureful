@@ -5,6 +5,10 @@ bookToC: false
 
 # ![](/images/opfor.png) monster_male_assassin
 
+{{% hint warning %}}
+The **massn.mdl** from Opposing Force lacks [head hitgroup]({{< ref hitgroups >}}) (so shooting the monster's head doesn't count as a headshot). This is not a code problem, but a model problem. Make sure the model hitgroups are set properly. The model distributed in the sample mod has its head hitgroup fixes.
+{{% /hint %}}
+
 ### Changes
 
 * When male assassin checks for friendly fire he takes into account all allies, not only those who are in the same squad as him.

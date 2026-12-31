@@ -42,6 +42,10 @@ bookToC: false
 * **Voltigore.Use** - start following the ally player. Derived from **Voltigore.Idle**
 * **Voltigore.UnUse** - stop following the ally player. Derived from **Voltigore.Alert**
 
+{{% hint info %}}
+The original **voltigore.mdl** from Opposing Force references death sounds in dying sequences by wrong paths (missing the **.wav** extension). The model distributed with the sample mod removes these events altogether (to avoid the console messages about missing sounds). The death sounds are played via the soundscript.
+{{% /hint %}}
+
 ### Visuals
 
 * **Voltigore.ChargeBeam** - beams played while preparing the range attack.

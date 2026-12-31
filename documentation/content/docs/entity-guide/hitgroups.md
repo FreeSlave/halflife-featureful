@@ -21,6 +21,10 @@ Half-Life defines some standard hitgroups, supported by the common game logic:
 
 Other values are for special use (e.g. helmets, armor vests) - the npc-specific game logic defines what they are.
 
+{{% hint warning %}}
+Some Opposing Force models lack proper hitgroups. When adding an npc model to your mod make sure the hitgroups on its model are properly set.
+{{% /hint %}}
+
 ## Damage multiplier
 
 When a certain hitgroup is getting hit, the incoming damage can be modified to simulate weakspots/critical hits or the armored parts.

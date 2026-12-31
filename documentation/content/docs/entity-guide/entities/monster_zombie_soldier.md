@@ -5,6 +5,10 @@ bookToC: false
 
 # ![](/images/opfor.png) monster_zombie_soldier
 
+{{% hint warning %}}
+The **zombie_soldier.mdl** from Opposing Force lacks [hitgroups]({{< ref hitgroups >}}) (so shooting the monster's head doesn't count as a headshot for example). This is not a code problem, but a model problem. Make sure the model hitgroups are set properly. The model distributed in the sample mod has its hitgroups fixes.
+{{% /hint %}}
+
 ### Skill variables
 
 * **sk_zombie_soldier_health** - monster's health.
