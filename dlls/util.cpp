@@ -1620,6 +1620,7 @@ void UTIL_StringToRandomVector( float *pVector, const char *pString )
 		if (*pstr != '.') return;
 		pstr++;
 		if (*pstr != ' ') return;
+		while (*pstr == ' ') pstr++;
 
 		UTIL_StringToVector(pAltVec, pstr);
 
