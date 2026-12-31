@@ -148,13 +148,13 @@ jobs:
       if: startsWith(matrix.os, 'ubuntu')
       uses: actions/upload-artifact@v4
       with:
-        name: hlsdk-${{ needs.definitions.outputs.branch }}-linux
+        name: build-${{ needs.definitions.outputs.branch }}-linux
         path: dist/${{ needs.definitions.outputs.gamedir }}
     - name: Upload windows artifact
       if: startsWith(matrix.os, 'windows')
       uses: actions/upload-artifact@v4
       with:
-        name: hlsdk-${{ needs.definitions.outputs.branch }}-windows
+        name: build-${{ needs.definitions.outputs.branch }}-windows
         path: dist/${{ needs.definitions.outputs.gamedir }}
 
   merge:
@@ -165,7 +165,7 @@ jobs:
         uses: actions/upload-artifact/merge@v4
         with:
           name: hlsdk-${{ needs.definitions.outputs.branch }}
-          pattern: hlsdk-${{ needs.definitions.outputs.branch }}-*
+          pattern: build-${{ needs.definitions.outputs.branch }}-*
           delete-merged: true
 
   android:
