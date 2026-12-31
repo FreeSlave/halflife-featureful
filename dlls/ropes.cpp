@@ -234,6 +234,7 @@ void CRope::KeyValue( KeyValueData* pkvd )
 
 CRope::CRope()
 {
+	m_iSegments = 16;	// as in the FGD, the key may be missing
 	mBodyModel = MAKE_STRING( "models/rope16.mdl" );
 	mEndingModel = MAKE_STRING( "models/rope16.mdl" );
 
