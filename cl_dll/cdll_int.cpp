@@ -44,6 +44,7 @@
 #include "shared_commands.h"
 
 #include "cl_fx.h"
+#include "cl_sound.h"
 
 #include "IParticleMan_Active.h"
 #include "CBaseParticle.h"
@@ -274,6 +275,7 @@ typedef struct cmd_function_s
 xcommand_t originalSaveFunction = nullptr;
 xcommand_t originalAutoSaveFunction = nullptr;
 xcommand_t originalSetVideoModeFunction = nullptr;
+xcommand_t originalStopSoundFunction = nullptr;
 bool manualSaveIsDisabled = false;
 
 static void CallSaveCommand()
@@ -306,6 +308,13 @@ static void SetVideoModeCommand()
 		originalSetVideoModeFunction();
 }
 
+static void CallStopSoundCommand()
+{
+	CustomAudio_StopSounds();
+	if (originalStopSoundFunction)
+		originalStopSoundFunction();
+}
+
 static cmd_function_t* GetClientCommand(const char* name)
 {
 	auto pCmd = reinterpret_cast<cmd_function_t*>(gEngfuncs.pfnGetFirstCmdFunctionHandle());
@@ -336,6 +345,7 @@ void HookClientCommands()
 	originalSaveFunction = hookCommand("save", &CallSaveCommand);
 	originalAutoSaveFunction = hookCommand("autosave", &CallAutoSaveCommand);
 	originalSetVideoModeFunction = hookCommand("_setvideomode", &SetVideoModeCommand);
+	originalStopSoundFunction = hookCommand("stopsound", &CallStopSoundCommand);
 }
 
 int __MsgFunc_UseSound( const char *pszName, int iSize, void *pbuf )
@@ -719,6 +729,7 @@ int DLLEXPORT HUD_VidInit()
 
 	manualSaveIsDisabled = false;
 	gHUD.m_iHardwareMode = isHardware;
+	CustomAudio_VidInit();
 	HUD_ResetClientWeaponData();
 	gHUD.VidInit();
 	EV_VidInit();
@@ -891,6 +902,7 @@ void DLLEXPORT HUD_Init()
 	HOOK_MESSAGE( SaveDisable );
 
 	HookFXMessages();
+	CustomAudio_Init();
 }
 
 /*
@@ -965,6 +977,7 @@ void DLLEXPORT HUD_Frame( double time )
 	GetClientVoiceMgr()->Frame(time);
 
 	CHud::Renderer().HUD_Frame(time);
+	CustomAudio_Frame(time);
 }
 
 /*
@@ -1086,6 +1099,7 @@ void DLLEXPORT HUD_Shutdown()
 #if GOLDSOURCE_LINUX
 	UnloadSDL2();
 #endif
+	CustomAudio_Shutdown();
 	ShutdownInput();
 #if OPENGL_AVAILABLE
 	UnloadOpenGL();

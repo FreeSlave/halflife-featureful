@@ -24,6 +24,7 @@
 #include "util.h"
 
 #include "cbase.h"
+#include "custom_sound.h"
 #include "player.h"
 #include "trains.h"
 #include "nodes.h"
@@ -391,6 +392,7 @@ void LinkUserMessages()
 	gmsgAmmoX = REG_USER_MSG( "AmmoX", 3 );
 	gmsgTeamNames = REG_USER_MSG( "TeamNames", -1 );
 	gmsgPlayMP3 = REG_USER_MSG( "PlayMP3", -1 );
+	CustomSound_RegisterMessages();
 	gmsgWeapons = REG_USER_MSG( "Weapons", 8 );
 	gmsgMaxClip = REG_USER_MSG( "MaxClip", 3 );
 	gmsgMaxAmmo = REG_USER_MSG( "MaxAmmo", -1 );
@@ -6245,12 +6247,18 @@ void CBasePlayer::UpdateClientData()
 
 	if ( !m_bSentVisibilityMessages && g_PlayerFullyInitialized[ENTINDEX(edict())-1] )
 	{
-		if (!FStringNull(m_loopedMp3) && gmsgPlayMP3)
+		// this must precede the music below
+		if (m_playerRestored != PlayerRestored::Changelevel)
 		{
-			MESSAGE_BEGIN( MSG_ONE, gmsgPlayMP3, NULL, pev );
-				WRITE_STRING( STRING( m_loopedMp3 ) );
-				WRITE_BYTE( 1 );
-			MESSAGE_END();
+			NewMusicSession(edict());
+
+			if (!FStringNull(m_loopedMp3) && gmsgPlayMP3)
+			{
+				MESSAGE_BEGIN( MSG_ONE, gmsgPlayMP3, NULL, pev );
+					WRITE_STRING( STRING( m_loopedMp3 ) );
+					WRITE_BYTE( 1 );
+				MESSAGE_END();
+			}
 		}
 
 		m_bSentVisibilityMessages = true;

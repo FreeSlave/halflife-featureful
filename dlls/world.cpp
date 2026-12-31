@@ -23,6 +23,7 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "custom_sound.h"
 #include "nodes.h"
 #include "soundent.h"
 #include "client.h"

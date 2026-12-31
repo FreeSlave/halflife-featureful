@@ -99,6 +99,7 @@ set (CLDLL_SOURCES
 	cdll_int.cpp
 	cl_fx.cpp
 	cl_msg_fx.cpp
+	cl_sound.cpp
 	cmdkeys.cpp
 	com_weapons.cpp
 	death.cpp
@@ -212,6 +213,18 @@ list(APPEND CLDLL_SOURCES
 	voice_status.cpp
 )
 
+if (GOLDSOURCE_SUPPORT)
+	# custom audio engine
+	list(APPEND CLDLL_SOURCES
+		sound/snd_backend_miniaudio.cpp
+		sound/snd_decode.cpp
+		sound/snd_miniaudio_impl.cpp
+		sound/snd_mixer.cpp
+		sound/snd_platform.cpp
+		sound/snd_stream.cpp
+	)
+endif()
+
 include_directories (. hl/ ../dlls ../dlls/wpn_shared ../common ../engine ../pm_shared ../game_shared ../public particleman/)
 
 if (GOLDSOURCE_SUPPORT)
@@ -226,6 +239,10 @@ target_link_libraries(${CLDLL_LIBRARY} vcs_info)
 
 if (GOLDSOURCE_SUPPORT)
 	target_link_libraries( ${CLDLL_LIBRARY} ${CMAKE_DL_LIBS} )
+	if (NOT WIN32)
+		find_package(Threads REQUIRED)
+		target_link_libraries( ${CLDLL_LIBRARY} ${CMAKE_THREAD_LIBS_INIT} m )
+	endif()
 endif()
 
 target_link_libraries(${CLDLL_LIBRARY} vgui)

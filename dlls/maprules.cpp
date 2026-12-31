@@ -32,6 +32,7 @@
 #include "weapons.h"
 #include "game.h"
 #include "locus.h"
+#include "custom_sound.h"
 
 class CRuleEntity : public CBaseEntity
 {
@@ -347,6 +348,124 @@ void CGameText::TriggerThink()
 		SetThink(&CGameText::SUB_Remove);
 		pev->nextthink = gpGlobals->time + 0.1f;
 	}
+}
+
+#define SF_GAMESOUND_ALLPLAYERS		0x0001
+#define SF_GAMESOUND_ONLY_ONCE		0x0002
+
+#define GAMESOUND_WAIT_TIME			2.0f
+
+class CGameSound : public CPointEntity
+{
+public:
+	void Spawn() override;
+	void KeyValue( KeyValueData *pkvd ) override;
+	void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value ) override;
+
+	int Save( CSave &save ) override;
+	int Restore( CRestore &restore ) override;
+	static TYPEDESCRIPTION m_SaveData[];
+
+	void EXPORT WaitThink();
+
+private:
+	bool Send( CBaseEntity *pActivator, bool stop );
+	void Finish();
+
+	EHANDLE m_hActivator;
+	float m_flWaitUntil;
+};
+
+LINK_ENTITY_TO_CLASS( game_sound, CGameSound )
+
+TYPEDESCRIPTION CGameSound::m_SaveData[] =
+{
+	DEFINE_FIELD( CGameSound, m_hActivator, FIELD_EHANDLE ),
+	DEFINE_FIELD( CGameSound, m_flWaitUntil, FIELD_TIME ),
+};
+
+IMPLEMENT_SAVERESTORE( CGameSound, CPointEntity )
+
+void CGameSound::Spawn()
+{
+	CPointEntity::Spawn();
+	if (pev->health <= 0)
+		pev->health = 10;
+}
+
+void CGameSound::KeyValue( KeyValueData *pkvd )
+{
+	if (FStrEq( pkvd->szKeyName, "volume" ))
+	{
+		pev->health = atof( pkvd->szValue );
+		pkvd->fHandled = true;
+	}
+	else
+		CPointEntity::KeyValue( pkvd );
+}
+
+bool CGameSound::Send( CBaseEntity *pActivator, bool stop )
+{
+	const float volume = pev->health * 0.1f;
+	bool sent = false;
+
+	CBasePlayer *pSingle = nullptr;
+	if (!FBitSet( pev->spawnflags, SF_GAMESOUND_ALLPLAYERS ))
+		pSingle = g_pGameRules->EffectivePlayer( pActivator );
+
+	for (int i = 1; i <= gpGlobals->maxClients; ++i)
+	{
+		CBasePlayer *pPlayer = static_cast<CBasePlayer*>(UTIL_PlayerByIndex(i));
+		if (!pPlayer || !g_PlayerFullyInitialized[i - 1] || !pPlayer->IsNetClient())
+			continue;
+		if (!FBitSet( pev->spawnflags, SF_GAMESOUND_ALLPLAYERS ) && pPlayer != pSingle)
+			continue;
+
+		SendGameSound( pPlayer->edict(), STRING( pev->message ), volume, stop );
+		sent = true;
+	}
+	return sent;
+}
+
+void CGameSound::Finish()
+{
+	SetThink( nullptr );
+	if( FBitSet( pev->spawnflags, SF_GAMESOUND_ONLY_ONCE ) )
+		UTIL_Remove( this );
+}
+
+void CGameSound::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
+{
+	if (FStringNull( pev->message ) )
+		return;
+
+	if (useType == USE_OFF)
+	{
+		SetThink( nullptr );
+		Send(pActivator, true);
+		return;
+	}
+
+	if (Send(pActivator, false))
+	{
+		Finish();
+	}
+	else
+	{
+		// wait for player initialization, just in case
+		m_hActivator = pActivator;
+		m_flWaitUntil = gpGlobals->time + GAMESOUND_WAIT_TIME;
+		SetThink( &CGameSound::WaitThink );
+		pev->nextthink = gpGlobals->time + 0.1f;
+	}
+}
+
+void CGameSound::WaitThink()
+{
+	if (Send(m_hActivator, false) || gpGlobals->time >= m_flWaitUntil)
+		Finish();
+	else
+		pev->nextthink = gpGlobals->time + 0.1f;
 }
 
 //

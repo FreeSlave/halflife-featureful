@@ -21,6 +21,7 @@
 #include "hud.h"
 #include "cl_util.h"
 #include "parsemsg.h"
+#include "cl_sound.h"
 #include "parsetext.h"
 #include "arraysize.h"
 #include "clamp.h"
@@ -405,6 +406,10 @@ void PlayMP3( const char* pszMp3, bool loop = false )
 {
 	if( !IsAnyXash() )
 	{
+		// the custom engine keeps playing through level changes
+		if( CustomAudio_PlayMusic( pszMp3, loop ) )
+			return;
+
 		auto isSuspiciousPath = [](const char* path)
 		{
 			for (const char* p = path; *p; ++p)
@@ -435,6 +440,9 @@ void PlayMP3( const char* pszMp3, bool loop = false )
 
 void StopMp3()
 {
+	if( CustomAudio_StopMusic() )
+		return;
+
 	if( !IsAnyXash() )
 		gEngfuncs.pfnClientCmd( "mp3 stop\n" );
 	else

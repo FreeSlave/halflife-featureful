@@ -23,6 +23,7 @@
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
+#include "custom_sound.h"
 #include "player.h"
 #include "saverestore.h"
 #include "trains.h"			// trigger_camera has train functionality
@@ -1180,25 +1181,12 @@ void PlayCDTrack( int iTrack )
 		return;
 	}
 
-	char buffer[64];
-	const char* commandStr = nullptr;
-
-	if( iTrack == -1 )
-	{
-		commandStr = "cd stop\n";
-	}
-	else
-	{
-		sprintf( buffer, "cd play %3d\n", iTrack );
-		commandStr = buffer;
-	}
-
 	for (int i = 1; i <= gpGlobals->maxClients; i++)
 	{
 		CBaseEntity* pClient = UTIL_PlayerByIndex(i);
 		if (pClient)
 		{
-			CLIENT_COMMAND(pClient->edict(), commandStr);
+			SendCDTrack(pClient->edict(), iTrack);
 		}
 	}
 }

@@ -70,6 +70,7 @@ set (SVDLL_SOURCES
 	client.cpp
 	combat.cpp
 	common_soundscripts.cpp
+	custom_sound.cpp
 	controller.cpp
 	crossbow.cpp
 	crowbar.cpp

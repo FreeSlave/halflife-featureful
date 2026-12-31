@@ -4189,6 +4189,18 @@
 	master(string) : "Master"
 ]
 
+@PointClass base(Targetname) = game_sound : "Play a sound without attenuation and effects"
+[
+	spawnflags(flags) =
+	[
+		1: "All Players" : 0
+		2: "Only once" : 0
+	]
+	master(string) : "Master"
+	message(sound) : "Sound file (relative to sound/)"
+	volume(integer) : "Volume (10 = loudest)" : 10
+]
+
 @PointClass base(Targetname) = game_text : "HUD Text Message"
 [
 	spawnflags(flags) =
