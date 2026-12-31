@@ -440,6 +440,9 @@ void CBaseToggle::KeyValue( KeyValueData *pkvd )
 		CBaseDelay::KeyValue( pkvd );
 }
 
+static const int MAX_INSTANT_MOVES = 16;
+static int s_instantMoves;
+
 /*
 =============
 LinearMove
@@ -458,7 +461,18 @@ void CBaseToggle::LinearMove( Vector vecDest, float flSpeed )
 	// Already there?
 	if( vecDest == pev->origin )
 	{
+		// The callback may start the next move at once. Corners in one place never returned from that.
+		if( s_instantMoves >= MAX_INSTANT_MOVES )
+		{
+			ALERT( at_aiconsole, "%s \"%s\" moves endlessly in one place\n", STRING( pev->classname ), STRING( pev->targetname ));
+			pev->nextthink = pev->ltime + 0.1f;
+			SetThink( &CBaseToggle::LinearMoveDone );
+			return;
+		}
+
+		s_instantMoves++;
 		LinearMoveDone();
+		s_instantMoves--;
 		return;
 	}
 
@@ -522,7 +536,18 @@ void CBaseToggle::AngularMove( Vector vecDestAngle, float flSpeed )
 	// Already there?
 	if( vecDestAngle == pev->angles )
 	{
+		// The callback may start the next move at once. Corners in one place never returned from that.
+		if( s_instantMoves >= MAX_INSTANT_MOVES )
+		{
+			ALERT( at_aiconsole, "%s \"%s\" moves endlessly in one place\n", STRING( pev->classname ), STRING( pev->targetname ));
+			pev->nextthink = pev->ltime + 0.1f;
+			SetThink( &CBaseToggle::AngularMoveDone );
+			return;
+		}
+
+		s_instantMoves++;
 		AngularMoveDone();
+		s_instantMoves--;
 		return;
 	}
 
