@@ -3782,7 +3782,9 @@ void CTriggerChangeValue::ApplySourceValue(CBaseEntity* pTarget, const char* sou
 	}
 		break;
 	default:
-		error = TCV_ERROR_UNSUPPORTED_OPERATION;
+		// Keys that only the entity itself knows. Their old value can't be read, but it's not needed to replace it
+		if (keyValue.keyType != KEY_TYPE_NONE || m_iszValueType != ACTION_REPLACE)
+			error = TCV_ERROR_UNSUPPORTED_OPERATION;
 		break;
 	}
 
