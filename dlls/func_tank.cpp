@@ -1876,6 +1876,11 @@ void CTankSequence::KeyValue( KeyValueData *pkvd )
 		m_iszEnemy = ALLOC_STRING(pkvd->szValue);
 		pkvd->fHandled = true;
 	}
+	else if (FStrEq(pkvd->szKeyName, "m_fDuration"))
+	{
+		m_fDuration = atof(pkvd->szValue);
+		pkvd->fHandled = true;
+	}
 	else
 		CBaseEntity::KeyValue( pkvd );
 }
