@@ -538,6 +538,7 @@ bool CCalcPosition::CalcPosition( CBaseEntity *pLocus, Vector* outVector )
 		}
 		if (!pSubject->CalcPosition(pLocus, outVector))
 			return false;
+		*outVector = *outVector + vecOffset;
 		break;
 	case 11:
 		*outVector = vecOffset + pSubject->BodyTarget(pSubject->pev->origin);
